@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# The engine writes runs wherever you point --run; keep them out of the tree
+# unless you deliberately check one in as evidence (see examples/).
+/runs/
+
+# LaTeX build products from the .tex deliverable
+*.aux
+*.log
+*.out
+*.pdf
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

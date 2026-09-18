@@ -1,0 +1,39 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newtheorem{proposition}{Proposition}
+\title{Verify and formalize: sum\textbackslash _{k=0}^{n} C(n,k)^2 = C(2n,n)}
+\author{autonomous-research-loop}
+\date{2026-09-18T12:49:06}
+\begin{document}
+\maketitle
+\begin{abstract}
+Terminal state: SOLVED. Reason: 3 assertion(s) passed every verification channel. Phase transitions: 8. Iterations: 0. Verified: 3, refuted: 0, open: 0. Every numeric assertion below is traceable to an executed artifact; every formal assertion is checked by the Lean kernel without sorry.
+\end{abstract}
+\section{Claims and verification}
+\subsection*{C1 [verified]}
+\begin{equation*}
+\sum_{k=0}^{n}\binom{n}{k}^{2}=\binom{2n}{n}
+\end{equation*}
+Artifact: A1. Channels: determinism=PASS; hardcode_scan=PASS; probe_sensitivity=PASS; lean_kernel=SKIP; lean_statement_fidelity=SKIP; lean_obligations=SKIP; symbolic_identity=PASS; independent_recompute=PASS; limits_special_cases=SKIP; counterexample_search=PASS
+\subsection*{C2 [verified]}
+\begin{equation*}
+\sum_{k=0}^{n}\binom{n}{k}=2^{n}
+\end{equation*}
+Artifact: A1. Channels: determinism=PASS; hardcode_scan=PASS; probe_sensitivity=PASS; lean_kernel=SKIP; lean_statement_fidelity=SKIP; lean_obligations=SKIP; symbolic_identity=PASS; independent_recompute=PASS; limits_special_cases=SKIP; counterexample_search=SKIP
+\subsection*{C3 [verified]}
+\begin{equation*}
+a_n:=\sum_{k\le n}\binom{n}{k}^{2},\quad a_n=\binom{2n}{n}
+\end{equation*}
+Artifact: -. Channels: lean_kernel=PASS; lean_statement_fidelity=PASS; lean_obligations=PASS; symbolic_identity=SKIP; independent_recompute=SKIP; limits_special_cases=SKIP; counterexample_search=SKIP
+\section{Open problems}
+\begin{itemize}
+\end{itemize}
+\section{Failure archive}
+\begin{itemize}
+\item [LITERATURE/PRIOR_ART] sum_k C(n,k)^2 = C(2n,n) -- already in Mathlib as Nat.sum_range_choose_sq; novelty claim withdrawn, verification claim retained
+\item [VERIFY/FIDELITY] C3 round 1 -- formalized statement was a tautology (arA n = arA n); too-weak probe and anchor check both rejected it
+\end{itemize}
+\end{document}

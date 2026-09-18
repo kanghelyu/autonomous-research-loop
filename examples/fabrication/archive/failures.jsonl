@@ -1,0 +1,2 @@
+{"ts": "2026-09-18T12:42:58", "phase": "VERIFY", "kind": "GATE", "what": "G4", "why": "verified=0 failed=1 open=0", "detail": ""}
+{"ts": "2026-09-18T12:42:58", "phase": "VERIFY", "kind": "FABRICATION", "what": "C1", "why": "rejected by anti-fabrication channels; excluded from the paper", "detail": ""}

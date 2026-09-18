@@ -1,0 +1,244 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Automated research report: Verify and formalize: sum_{k=0}^{n} C(n,k)^2 = C(2n,n)</title>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css'>
+<style>
+:root{--bg:#141413;--panel:#1d1d1c;--panel2:#242422;--line:rgba(255,255,255,.14);
+--fg:#f0efe9;--fg2:#b4b2a9;--fg3:#888780;--ok:#5DCAA5;--bad:#F09595;--warn:#EF9F27}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.75}
+.wrap{max-width:900px;margin:0 auto;padding:52px 28px 90px}
+h1{font-size:26px;font-weight:600;margin:0 0 6px;line-height:1.35}
+h2{font-size:19px;font-weight:600;margin:44px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;font-weight:600;margin:26px 0 8px}
+.meta{color:var(--fg2);font-size:13px;margin:0 0 24px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:20px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0}
+.kpis div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpis b{display:block;font-size:20px;font-weight:600;margin-top:2px}
+.kpis span{font-size:12px;color:var(--fg2)}
+.claim{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+.claim.v{border-left:3px solid var(--ok)}
+.claim.f{border-left:3px solid var(--bad)}
+.claim.o{border-left:3px solid var(--warn)}
+.badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);color:var(--fg2);margin-right:6px}
+.badge.ok{color:var(--ok);border-color:#0F6E56}
+.badge.bad{color:var(--bad);border-color:#A32D2D}
+.badge.wa{color:var(--warn);border-color:#854F0B}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--fg2);font-weight:600;font-size:12px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{overflow:auto;font-size:12.5px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px}
+.note{font-size:13px;color:var(--fg2);border-left:2px solid var(--line);padding:2px 0 2px 14px;margin:14px 0}
+ul{margin:8px 0;padding-left:22px}li{margin:5px 0}
+footer{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--fg3)}
+</style></head><body><div class='wrap'>
+<h1>Automated research report: Verify and formalize: sum_{k=0}^{n} C(n,k)^2 = C(2n,n)</h1>
+<p class='meta'>Terminal state <strong>SOLVED</strong> -- 3 assertion(s) passed every verification channel -- 8 phase transition(s), 0 iteration(s) -- generated 2026-09-18T12:49:06</p>
+<div class='q'><strong>Research question</strong><br>Verify and formalize: sum_{k=0}^{n} C(n,k)^2 = C(2n,n)</div>
+<div class='kpis'>
+<div><span>verified</span><b>3</b></div>
+<div><span>refuted</span><b>0</b></div>
+<div><span>open</span><b>0</b></div>
+<div><span>failures archived</span><b>2</b></div>
+</div>
+<h2>Claims and verification channels</h2>
+<div class='claim v'>
+<h3>C1 <span class='badge ok'>verified</span><span class='badge'>artifact A1</span><span class='badge'>kind identity</span></h3>
+<div>\[\sum_{k=0}^{n}\binom{n}{k}^{2}=\binom{2n}{n}\]</div>
+<p>Main identity. Checked symbolically, recomputed row-wise and falsified over n &lt;= 200.</p>
+<table><thead><tr><th style='width:34%'>channel</th><th style='width:12%'>verdict</th><th>evidence</th></tr></thead><tbody>
+<tr><td><code>determinism</code></td><td><span class='badge ok'>PASS</span></td><td>two reruns produced byte-identical output</td></tr>
+<tr><td><code>hardcode_scan</code></td><td><span class='badge ok'>PASS</span></td><td>no high-precision literal in the output could be hardcoded</td></tr>
+<tr><td><code>probe_sensitivity</code></td><td><span class='badge ok'>PASS</span></td><td>perturbing a parameter changed the output, so the numbers are computed</td></tr>
+<tr><td><code>lean_kernel</code></td><td><span class='badge '>SKIP</span></td><td>no lean channel declared</td></tr>
+<tr><td><code>lean_statement_fidelity</code></td><td><span class='badge '>SKIP</span></td><td>lean channel not declared</td></tr>
+<tr><td><code>lean_obligations</code></td><td><span class='badge '>SKIP</span></td><td>lean channel not declared</td></tr>
+<tr><td><code>symbolic_identity</code></td><td><span class='badge ok'>PASS</span></td><td>symbolic difference is identically 0 (rung: combsimp)</td></tr>
+<tr><td><code>independent_recompute</code></td><td><span class='badge ok'>PASS</span></td><td>7 row(s) independently recomputed, max relative error 0.000e+00</td></tr>
+<tr><td><code>limits_special_cases</code></td><td><span class='badge '>SKIP</span></td><td>limits not declared</td></tr>
+<tr><td><code>counterexample_search</code></td><td><span class='badge ok'>PASS</span></td><td>no counterexample found (search scope: n = 0..200, exact integer arithmetic)</td></tr>
+</tbody></table>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>symbolic_identity raw evidence</summary><pre>{
+  &quot;lhs&quot;: &quot;Sum(binomial(n,k)**2,(k,0,n))&quot;,
+  &quot;rhs&quot;: &quot;binomial(2*n,n)&quot;,
+  &quot;assumptions&quot;: {
+    &quot;n&quot;: &quot;nonnegative&quot;
+  },
+  &quot;closed_by&quot;: &quot;combsimp&quot;,
+  &quot;attempts&quot;: {
+    &quot;combsimp&quot;: &quot;0&quot;
+  }
+}</pre></details>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>independent_recompute raw evidence</summary><pre>{
+  &quot;checked&quot;: 7,
+  &quot;max_rel_err&quot;: 0.0,
+  &quot;worst&quot;: null,
+  &quot;lhs_vs_rhs&quot;: {
+    &quot;columns&quot;: [
+      &quot;sum_sq_binom&quot;,
+      &quot;central_binom&quot;
+    ],
+    &quot;mismatch&quot;: null,
+    &quot;agree&quot;: true
+  }
+}</pre></details>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>counterexample_search raw evidence</summary><pre>&quot;n = 0..200, exact integer arithmetic&quot;</pre></details>
+</div>
+<div class='claim v'>
+<h3>C2 <span class='badge ok'>verified</span><span class='badge'>artifact A1</span><span class='badge'>kind identity</span></h3>
+<div>\[\sum_{k=0}^{n}\binom{n}{k}=2^{n}\]</div>
+<p>Second identity, sharing the same executed artifact as C1.</p>
+<table><thead><tr><th style='width:34%'>channel</th><th style='width:12%'>verdict</th><th>evidence</th></tr></thead><tbody>
+<tr><td><code>determinism</code></td><td><span class='badge ok'>PASS</span></td><td>two reruns produced byte-identical output</td></tr>
+<tr><td><code>hardcode_scan</code></td><td><span class='badge ok'>PASS</span></td><td>no high-precision literal in the output could be hardcoded</td></tr>
+<tr><td><code>probe_sensitivity</code></td><td><span class='badge ok'>PASS</span></td><td>perturbing a parameter changed the output, so the numbers are computed</td></tr>
+<tr><td><code>lean_kernel</code></td><td><span class='badge '>SKIP</span></td><td>no lean channel declared</td></tr>
+<tr><td><code>lean_statement_fidelity</code></td><td><span class='badge '>SKIP</span></td><td>lean channel not declared</td></tr>
+<tr><td><code>lean_obligations</code></td><td><span class='badge '>SKIP</span></td><td>lean channel not declared</td></tr>
+<tr><td><code>symbolic_identity</code></td><td><span class='badge ok'>PASS</span></td><td>symbolic difference is identically 0 (rung: combsimp)</td></tr>
+<tr><td><code>independent_recompute</code></td><td><span class='badge ok'>PASS</span></td><td>7 row(s) independently recomputed, max relative error 0.000e+00</td></tr>
+<tr><td><code>limits_special_cases</code></td><td><span class='badge '>SKIP</span></td><td>limits not declared</td></tr>
+<tr><td><code>counterexample_search</code></td><td><span class='badge '>SKIP</span></td><td>no counterexample search scheduled</td></tr>
+</tbody></table>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>symbolic_identity raw evidence</summary><pre>{
+  &quot;lhs&quot;: &quot;Sum(binomial(n,k),(k,0,n))&quot;,
+  &quot;rhs&quot;: &quot;2**n&quot;,
+  &quot;assumptions&quot;: {
+    &quot;n&quot;: &quot;nonnegative&quot;
+  },
+  &quot;closed_by&quot;: &quot;combsimp&quot;,
+  &quot;attempts&quot;: {
+    &quot;combsimp&quot;: &quot;0&quot;
+  }
+}</pre></details>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>independent_recompute raw evidence</summary><pre>{
+  &quot;checked&quot;: 7,
+  &quot;max_rel_err&quot;: 0.0,
+  &quot;worst&quot;: null,
+  &quot;lhs_vs_rhs&quot;: {
+    &quot;columns&quot;: [
+      &quot;sum_binom&quot;,
+      &quot;pow2&quot;
+    ],
+    &quot;mismatch&quot;: null,
+    &quot;agree&quot;: true
+  }
+}</pre></details>
+</div>
+<div class='claim v'>
+<h3>C3 <span class='badge ok'>verified</span><span class='badge'>artifact -</span><span class='badge'>kind formal</span></h3>
+<div>\[a_n:=\sum_{k\le n}\binom{n}{k}^{2},\quad a_n=\binom{2n}{n}\]</div>
+<p>Lean 4 + Mathlib formalization. The definition a_n is absent from Mathlib and is written from scratch.</p>
+<table><thead><tr><th style='width:34%'>channel</th><th style='width:12%'>verdict</th><th>evidence</th></tr></thead><tbody>
+<tr><td><code>lean_kernel</code></td><td><span class='badge ok'>PASS</span></td><td>Lean kernel passed: compiles, no `sorry`, no user axioms, statement matches the declaration</td></tr>
+<tr><td><code>lean_statement_fidelity</code></td><td><span class='badge ok'>PASS</span></td><td>anchors preserved, back-translation agrees with the original, no weak tactic closes it</td></tr>
+<tr><td><code>lean_obligations</code></td><td><span class='badge ok'>PASS</span></td><td>no unclosed obligations</td></tr>
+<tr><td><code>symbolic_identity</code></td><td><span class='badge '>SKIP</span></td><td>sympy.lhs / sympy.rhs not declared</td></tr>
+<tr><td><code>independent_recompute</code></td><td><span class='badge '>SKIP</span></td><td>sympy.rhs not declared</td></tr>
+<tr><td><code>limits_special_cases</code></td><td><span class='badge '>SKIP</span></td><td>limits not declared</td></tr>
+<tr><td><code>counterexample_search</code></td><td><span class='badge '>SKIP</span></td><td>no counterexample search scheduled</td></tr>
+</tbody></table>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>lean_kernel raw evidence</summary><pre>{
+  &quot;lake&quot;: &quot;~/.elan/toolchains/leanprover--lean4---v4.35.tmp/bin/lake&quot;,
+  &quot;mathlib&quot;: &quot;<mathlib4>&quot;,
+  &quot;returncode&quot;: 0,
+  &quot;sorry_lines&quot;: [],
+  &quot;errors&quot;: [],
+  &quot;log_tail&quot;: &quot;&quot;
+}</pre></details>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>lean_statement_fidelity raw evidence</summary><pre>{
+  &quot;anchor&quot;: {
+    &quot;actual_statement&quot;: &quot;\ntheorem ar_sum_sq_choose (n : Nat) : arA n = (2 * n).choose n&quot;,
+    &quot;must&quot;: [
+      &quot;arA&quot;,
+      &quot;(2 * n).choose n&quot;
+    ],
+    &quot;must_not&quot;: [
+      &quot;arA n = arA n&quot;
+    ],
+    &quot;missing&quot;: [],
+    &quot;forbidden_present&quot;: [],
+    &quot;dropped_numbers&quot;: []
+  },
+  &quot;roundtrip&quot;: {
+    &quot;original_nl&quot;: &quot;For every natural number n, the sum over k from 0 to n of the square of the binomial coefficient C(n,k) equals the central binomial coefficient C(2n,n).&quot;,
+    &quot;informal&quot;: &quot;For every natural number n, arA n equals the binomial coefficient (2 * n) choose n, where arA n is the sum over k in range (n+1) of (n choose k) squared.&quot;,
+    &quot;verdict&quot;: &quot;match&quot;,
+    &quot;differences&quot;: [],
+    &quot;lost_numbers&quot;: [],
+    &quot;gained_numbers&quot;: []
+  },
+  &quot;too_weak&quot;: {
+    &quot;tried&quot;: [
+      &quot;rfl&quot;,
+      &quot;trivial&quot;,
+      &quot;simp&quot;,
+      &quot;simp_all&quot;,
+      &quot;decide&quot;,
+      &quot;norm_num&quot;,
+      &quot;omega&quot;,
+      &quot;tauto&quot;,
+      &quot;positivity&quot;,
+      &quot;ring&quot;
+    ],
+    &quot;probe_file&quot;: &quot;lean/probes/C3.weak.lean&quot;
+  }
+}</pre></details>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>lean_obligations raw evidence</summary><pre>{
+  &quot;status&quot;: &quot;PASS&quot;,
+  &quot;why&quot;: &quot;no unclosed obligations&quot;,
+  &quot;items&quot;: [],
+  &quot;diagnostics&quot;: {
+    &quot;returncode&quot;: 0,
+    &quot;error_count&quot;: 0,
+    &quot;sorry_count&quot;: 0
+  }
+}</pre></details>
+</div>
+<h2>Open problems</h2>
+<p>No gap was explicitly registered. This is not the same as having none.</p>
+<h2>Assumption ledger (where the loop would have asked the user)</h2>
+<pre>and never blocks waiting for input.
+
+
+## D1 -- 2026-09-18T12:43:06 -- SCOPE
+
+- **Question that would have gone to the user**: Which variant of the question should be researched, and at what generality?
+- **Default assumption taken**: Target the sharp identity sum_k C(n,k)^2 = C(2n,n) for all n &gt;= 0, plus its Lean formalization; treat the n &lt;= 7 table as evidence, not as proof.
+- **Risk if the assumption is wrong**: If the intended question was a different variant, the formalization will be correct but off-target.
+
+## D2 -- 2026-09-18T12:43:06 -- SCOPE
+
+- **Question that would have gone to the user**: What counts as solved?
+- **Default assumption taken**: Solved = every registered claim passes all channels and no gate is unmet. Anything less is reported as PARTIAL or EXHAUSTED rather than rounded up.
+- **Risk if the assumption is wrong**: A weaker success criterion would let a partially verified result be presented as final.
+
+## D3 -- 2026-09-18T12:43:07 -- LITERATURE
+
+- **Question that would have gone to the user**: Is this already known? Should the run switch to a reproduction track?
+- **Default assumption taken**: Known: the identity is a classical Vandermonde consequence and Mathlib carries Nat.sum_range_choose_sq. Keep the run on the verification track: the deliverable is a checked formalization, not a claimed new discovery.
+- **Risk if the assumption is wrong**: Presenting a known identity as a new result would be a misrepresentation.
+
+## D4 -- 2026-09-18T12:45:58 -- REVIEW
+
+- **Question that would have gone to the user**: Should the counterexample search be widened to n &lt;= 10^6?
+- **Default assumption taken**: No. n &lt;= 200 with exact integer arithmetic plus a kernel-checked proof is strictly stronger than any finite search; widening the search would add cost without adding confidence.
+- **Risk if the assumption is wrong**: If the formal statement were mistranslated, the finite search would not catch it; that risk is covered by the fidelity channels instead.</pre>
+<h2>Failure archive (paths that did not work)</h2>
+<table><thead><tr><th style='width:12%'>phase</th><th style='width:16%'>kind</th><th>what</th><th>why</th></tr></thead><tbody>
+<tr><td>LITERATURE</td><td>PRIOR_ART</td><td>sum_k C(n,k)^2 = C(2n,n)</td><td>already in Mathlib as Nat.sum_range_choose_sq; novelty claim withdrawn, verification claim retained</td></tr>
+<tr><td>VERIFY</td><td>FIDELITY</td><td>C3 round 1</td><td>formalized statement was a tautology (arA n = arA n); too-weak probe and anchor check both rejected it</td></tr>
+</tbody></table>
+<h2>Provenance</h2><table><thead><tr><th>artifact</th><th>script</th><th>exit</th><th>output sha</th></tr></thead><tbody>
+<tr><td><code>A1</code></td><td><code>artifacts/scripts/a1.py</code></td><td>0</td><td><code>e0e6c05f20be2ecc</code></td></tr>
+<tr><td><code>CE1</code></td><td><code>artifacts/scripts/ce1.py</code></td><td>0</td><td><code>a7f84e0496f208ce</code></td></tr>
+<tr><td><code>CE1</code></td><td><code>artifacts/scripts/ce1.py</code></td><td>0</td><td><code>a7f84e0496f208ce</code></td></tr>
+<tr><td><code>CE1</code></td><td><code>artifacts/scripts/ce1.py</code></td><td>0</td><td><code>a7f84e0496f208ce</code></td></tr>
+</tbody></table>
+<footer>Generated by autonomous-research-loop -- run directory ~/WorkBuddy AI/2026-09-18-10-49-16/autoresearch/runs/final_solved -- budget left {&#x27;iterations&#x27;: 20, &#x27;minutes&#x27;: 113.99}</footer>
+<script src='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js'></script>
+<script>document.addEventListener('DOMContentLoaded',function(){renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});});</script>
+</div></body></html>

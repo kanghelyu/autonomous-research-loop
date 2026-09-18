@@ -1,0 +1,234 @@
+"""Command line interface: ``ar <command>``.
+
+Every command is non-interactive. There is no prompt, no confirmation and no
+question anywhere in this CLI, by design: the loop must never block on input.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+
+from . import driver as drv
+from . import exec as ex
+from . import render as rd
+from . import roundtrip as rt
+from . import state as st
+from . import verify as vf
+
+
+def _run(path) -> st.Run:
+    return st.Run(path).load()
+
+
+def cmd_init(a) -> int:
+    run = st.Run.create(a.run, a.question, subject=a.subject,
+                        budgets={"max_iterations": a.max_iterations,
+                                 "wall_clock_min": a.budget_min})
+    print(f"run created: {run.root}")
+    print(run.summary())
+    return 0
+
+
+def cmd_status(a) -> int:
+    run = _run(a.run)
+    print(run.summary())
+    hb = run.heartbeats()
+    if hb:
+        last = hb[-1]
+        print(f"last beat     : {last['ts']} ({last['elapsed_min']}m) "
+              f"{last['event']} {last.get('result', '')}".rstrip())
+        print(f"beats written : {len(hb)}   (full log: progress.log, or `ar progress`)")
+    else:
+        print("last beat     : none recorded yet")
+    print()
+    print(vf.claims_report(run))
+    return 0
+
+
+def cmd_progress(a) -> int:
+    """Print the heartbeat log -- the answer to 'is it working or wedged?'."""
+    run = _run(a.run)
+    hb = run.heartbeats()
+    if not hb:
+        print("no heartbeats recorded")
+        return 1
+    if a.json:
+        print(json.dumps(hb, indent=2, ensure_ascii=False))
+        return 0
+    shown = hb[-a.tail:] if a.tail else hb
+    if a.tail and len(hb) > a.tail:
+        print(f"... {len(hb) - a.tail} earlier beat(s) omitted ...")
+    for r in shown:
+        extra = " ".join(f"{k}={v}" for k, v in r.items()
+                         if k not in ("ts", "elapsed_min", "phase", "iteration", "event"))
+        print(f"{r['ts']}  {r['elapsed_min']:>7.2f}m  {r['phase']:<10s} "
+              f"{r['event']:<16s} {extra}".rstrip())
+    return 0
+
+
+def cmd_next(a) -> int:
+    run = _run(a.run)
+    p = drv.agent_next(run)
+    print(p.read_text(encoding="utf-8"))
+    return 0
+
+
+def cmd_exec(a) -> int:
+    run = _run(a.run)
+    rec = ex.run_script(run, pathlib.Path(a.script), a.artifact, probe=a.probe)
+    print(json.dumps({k: rec[k] for k in ("artifact", "exit", "out", "out_sha", "duration_s")}, indent=2))
+    if rec["exit"] != 0:
+        print("stderr tail:\n" + rec["stderr_tail"], file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_add_claim(a) -> int:
+    run = _run(a.run)
+    claim = json.loads(pathlib.Path(a.json).read_text(encoding="utf-8"))
+    if "script" in claim and not claim.get("artifact"):
+        print("claim declares a script but no artifact id", file=sys.stderr)
+        return 2
+    run.add_claim(claim)
+    print(f"claim {claim.get('id')} registered")
+    return 0
+
+
+def cmd_roundtrip(a) -> int:
+    run = _run(a.run)
+    res = rt.record_roundtrip(run, a.claim, a.informal, a.verdict, a.differences)
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+def cmd_verify(a) -> int:
+    run = _run(a.run)
+    n = vf.run_battery(run)
+    print(json.dumps(n, indent=2))
+    print()
+    print(vf.claims_report(run))
+    return 0 if n.get("open", 0) == 0 else 1
+
+
+def cmd_render(a) -> int:
+    run = _run(a.run)
+    written = []
+    if run.meta.get("terminal") == "EXHAUSTED":
+        written.append(rd.render_negative(run))
+    written += [rd.render_html(run), rd.render_tex(run)]
+    for p in written:
+        print(p)
+
+    # Same post-condition the fixtures enforce: the deliverable must state the
+    # run's real outcome. Rendering a finished run before its terminal state was
+    # set once produced a report announcing `Terminal state None`.
+    term = run.meta.get("terminal")
+    bad = []
+    for p in written:
+        c = drv.deliverable_check(run, p, term)
+        if c["status"] == "FAIL":
+            bad.append(c)
+            print(f"POST-CONDITION FAILED: {c['file']}: {c['why']}", file=sys.stderr)
+    return 1 if bad else 0
+
+
+def cmd_run(a) -> int:
+    """Run a canned fixture plan end to end, without any user interaction."""
+    run = _run(a.run)
+    out = drv.run_fixture(run, a.fixture)
+    for line in out["log"]:
+        print("  " + line)
+    print()
+    for c in out.get("deliverable_checks", []):
+        print(f"  deliverable {c['status']:4s} {c['file']}: {c['why']}")
+    print()
+    print(run.summary())
+    return 0 if all(c["status"] == "PASS" for c in out.get("deliverable_checks", [])) else 1
+
+
+def cmd_finish(a) -> int:
+    run = _run(a.run)
+    term = run.decide_terminal()
+    if not term:
+        print("no terminal condition reached yet", file=sys.stderr)
+        return 1
+    run.finish(*term)
+    print(run.summary())
+    return 0
+
+
+def build() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="ar", description="autonomous research loop")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    q = sub.add_parser("init", help="create a run")
+    q.add_argument("--run", required=True)
+    q.add_argument("--question", required=True)
+    q.add_argument("--subject", default="mathematical physics")
+    q.add_argument("--max-iterations", type=int, default=st.DEFAULTS["max_iterations"])
+    q.add_argument("--budget-min", type=float, default=st.DEFAULTS["wall_clock_min"])
+    q.set_defaults(fn=cmd_init)
+
+    q = sub.add_parser("status", help="show run state")
+    q.add_argument("--run", required=True)
+    q.set_defaults(fn=cmd_status)
+
+    q = sub.add_parser("progress", help="print the heartbeat log")
+    q.add_argument("--run", required=True)
+    q.add_argument("--tail", type=int, default=0,
+                   help="show only the last N beats (0 = all)")
+    q.add_argument("--json", action="store_true")
+    q.set_defaults(fn=cmd_progress)
+
+    q = sub.add_parser("next", help="emit the instruction for the current phase")
+    q.add_argument("--run", required=True)
+    q.set_defaults(fn=cmd_next)
+
+    q = sub.add_parser("exec", help="run a script and record provenance")
+    q.add_argument("--run", required=True)
+    q.add_argument("--script", required=True)
+    q.add_argument("--artifact", required=True)
+    q.add_argument("--probe", action="store_true")
+    q.set_defaults(fn=cmd_exec)
+
+    q = sub.add_parser("add-claim", help="register a claim from a JSON file")
+    q.add_argument("--run", required=True)
+    q.add_argument("--json", required=True)
+    q.set_defaults(fn=cmd_add_claim)
+
+    q = sub.add_parser("roundtrip", help="record a back-translation verdict")
+    q.add_argument("--run", required=True)
+    q.add_argument("--claim", required=True)
+    q.add_argument("--informal", required=True)
+    q.add_argument("--verdict", required=True, choices=["match", "mismatch"])
+    q.add_argument("--differences", nargs="*", default=[])
+    q.set_defaults(fn=cmd_roundtrip)
+
+    q = sub.add_parser("verify", help="run the verification battery")
+    q.add_argument("--run", required=True)
+    q.set_defaults(fn=cmd_verify)
+
+    q = sub.add_parser("render", help="write the deliverable")
+    q.add_argument("--run", required=True)
+    q.set_defaults(fn=cmd_render)
+
+    q = sub.add_parser("run", help="execute a canned fixture plan")
+    q.add_argument("--run", required=True)
+    q.add_argument("--fixture", default="solved", choices=sorted(drv.FIXTURES))
+    q.set_defaults(fn=cmd_run)
+
+    q = sub.add_parser("finish", help="close the run at its terminal state")
+    q.add_argument("--run", required=True)
+    q.set_defaults(fn=cmd_finish)
+    return p
+
+
+def main(argv=None) -> int:
+    args = build().parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

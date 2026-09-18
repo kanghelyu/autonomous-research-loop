@@ -1,0 +1,37 @@
+#!/bin/sh
+# Entry point for the autonomous research loop.
+#
+# Resolves a Python interpreter and puts arlib on the import path.
+#
+# Search order, and why: `AR_PYTHON` first so a caller can pin an interpreter,
+# then the isolated venv if this is a WorkBuddy AI install, then whatever
+# python3 is on PATH. An earlier version hardcoded one absolute path into one
+# machine's venv, so the entry point worked on exactly one computer.
+set -eu
+
+ARLIB_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+PY=""
+for candidate in "${AR_PYTHON:-}" \
+                 "${HOME:-}/.workbuddy-ai/binaries/python/envs/default/bin/python" \
+                 "$(command -v python3 2>/dev/null || true)" \
+                 "$(command -v python 2>/dev/null || true)"; do
+    [ -n "$candidate" ] || continue
+    if [ -x "$candidate" ]; then
+        PY="$candidate"
+        break
+    fi
+done
+
+if [ -z "$PY" ]; then
+    echo "ar: no Python interpreter found. Install python3, or set AR_PYTHON." >&2
+    exit 127
+fi
+
+if ! "$PY" -c 'import sympy' >/dev/null 2>&1; then
+    echo "ar: warning: $PY cannot import sympy; the symbolic channels will SKIP." >&2
+    echo "ar:          install it with: $PY -m pip install sympy" >&2
+fi
+
+export PYTHONPATH="$ARLIB_DIR${PYTHONPATH:+:$PYTHONPATH}"
+exec "$PY" -c 'import sys; from arlib.cli import main; sys.exit(main())' "$@"

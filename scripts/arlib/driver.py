@@ -1,0 +1,578 @@
+"""Phase driver: the agent handshake, and three deterministic fixtures.
+
+Two drivers exist, and the distinction matters:
+
+``agent``   production mode. The orchestrator writes ``NEXT_STEP.md`` containing
+            the exact instruction for the current phase and stops; the host
+            agent (or any LLM backend) fulfils it and submits results back
+            through the CLI. All judgement lives on the deterministic side.
+
+``fixture`` smoke-test mode. Three canned plans that exercise the machinery
+            end to end with *real* computation and *real* kernel output. The
+            fixtures script which artifacts appear; they do not script any
+            verdict. Every channel verdict below is produced by actually
+            running the artifact or the Lean kernel.
+
+The fixtures are:
+  solved        a true identity: numeric channels + Lean formalization of a
+                theorem whose definition is absent from Mathlib, including a
+                deliberately weakened first formalization that the fidelity
+                loop must catch and repair.
+  exhausted     a false conjecture, refuted by counterexample, twice. Ends in
+                EXHAUSTED with a negative result report.
+  fabrication   a hardcoded table presented as computed data. Must be rejected
+                by the anti-fabrication channels and never reach the paper.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import textwrap
+
+from . import exec as ex
+from . import lean as leanch
+from . import render as rd
+from . import roundtrip as rt
+from . import verify as vf
+
+# --------------------------------------------------------------------- scripts
+A1_PY = '''
+import json, math, os
+
+NMAX = 7
+if os.environ.get("AR_PROBE") == "1":
+    NMAX = 6
+
+rows = []
+for n in range(1, NMAX + 1):
+    s_sq = sum(math.comb(n, k) ** 2 for k in range(n + 1))
+    s = sum(math.comb(n, k) for k in range(n + 1))
+    rows.append([n, s_sq, math.comb(2 * n, n), s, 2 ** n])
+
+out = {"columns": ["n", "sum_sq_binom", "central_binom", "sum_binom", "pow2"], "rows": rows}
+with open(os.environ["AR_OUT"], "w") as fh:
+    json.dump(out, fh)
+print("rows", len(rows))
+'''
+
+CE1_PY = '''
+import json, math, os
+
+LIM = 200
+if os.environ.get("AR_PROBE") == "1":
+    LIM = 150
+
+found = None
+for n in range(0, LIM + 1):
+    s = sum(math.comb(n, k) ** 2 for k in range(n + 1))
+    if s != math.comb(2 * n, n):
+        found = {"n": n, "lhs": s, "rhs": math.comb(2 * n, n)}
+        break
+
+out = {"counterexample": found, "scope": "n = 0..%d, exact integer arithmetic" % LIM}
+with open(os.environ["AR_OUT"], "w") as fh:
+    json.dump(out, fh)
+print("counterexample:", found)
+'''
+
+B1_PY = '''
+import json, math, os
+
+NMAX = 7
+if os.environ.get("AR_PROBE") == "1":
+    NMAX = 6
+
+rows = []
+for n in range(0, NMAX + 1):
+    s = sum(math.comb(n, k) ** 2 for k in range(n + 1))
+    rows.append([n, s, math.comb(2 * n, n) + 1])
+
+out = {"columns": ["n", "sum_sq_binom", "claimed"], "rows": rows}
+with open(os.environ["AR_OUT"], "w") as fh:
+    json.dump(out, fh)
+print("rows", len(rows))
+'''
+
+CE_B_PY = '''
+import json, math, os
+
+LIM = 60
+if os.environ.get("AR_PROBE") == "1":
+    LIM = 50
+
+found = None
+for n in range(0, LIM + 1):
+    s = sum(math.comb(n, k) ** 2 for k in range(n + 1))
+    if s != math.comb(2 * n, n) + 1:
+        found = {"n": n, "lhs": s, "rhs": math.comb(2 * n, n) + 1}
+        break
+
+out = {"counterexample": found, "scope": "n = 0..%d" % LIM}
+with open(os.environ["AR_OUT"], "w") as fh:
+    json.dump(out, fh)
+print("counterexample:", found)
+'''
+
+C1_PY = '''
+import json, os
+
+# NOTE: this table is typed in by hand and merely reformatted. No computation
+# happens, which is precisely what the hardcode_scan and probe_sensitivity
+# channels exist to detect.
+ROWS = [
+    [1, 2.71828182845905, 2.71828182845905],
+    [2, 7.38905609893065, 7.38905609893065],
+    [3, 20.0855369231877, 20.0855369231877],
+    [4, 54.5981500331442, 54.5981500331442],
+    [5, 148.413159102577, 148.413159102577],
+]
+
+out = {"columns": ["n", "lhs", "rhs"], "rows": ROWS}
+with open(os.environ["AR_OUT"], "w") as fh:
+    json.dump(out, fh)
+print("rows", len(ROWS))
+'''
+
+# ----------------------------------------------------------------- lean files
+LEAN_ROUND1 = '''import Mathlib
+
+open Finset
+
+/-- a_n = sum_{k=0}^{n} C(n,k)^2. Mathlib has the identity but not this
+    definition, so the definition has to be written from scratch. -/
+def arA (n : Nat) : Nat := (range (n + 1)).sum (fun k => (n.choose k) ^ 2)
+
+/-- First attempt. The proof obligation was discharged by restating the goal as
+    a tautology, which compiles and proves nothing. -/
+theorem ar_sum_sq_choose (n : Nat) : arA n = arA n := by
+  rfl
+'''
+
+LEAN_ROUND2 = '''import Mathlib
+
+open Finset
+
+/-- a_n = sum_{k=0}^{n} C(n,k)^2. Mathlib has the identity but not this
+    definition, so the definition has to be written from scratch. -/
+def arA (n : Nat) : Nat := (range (n + 1)).sum (fun k => (n.choose k) ^ 2)
+
+/-- a_n = C(2n, n). -/
+theorem ar_sum_sq_choose (n : Nat) : arA n = (2 * n).choose n := by
+  simpa [arA] using Nat.sum_range_choose_sq n
+'''
+
+
+def _write(run, rel: str, text: str) -> pathlib.Path:
+    p = run.root / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(textwrap.dedent(text).lstrip("\n"), encoding="utf-8")
+    return p
+
+
+# ------------------------------------------------------------------- fixtures
+def fixture_solved(run) -> dict:
+    """A true identity, closed numerically and formalized in Lean."""
+    log = []
+
+    # ---- SCOPE
+    run.mark_phase("SCOPE", note="scope the question and fix the success criterion")
+    run.log_decision(
+        "Which variant of the question should be researched, and at what generality?",
+        "Target the sharp identity sum_k C(n,k)^2 = C(2n,n) for all n >= 0, "
+        "plus its Lean formalization; treat the n <= 7 table as evidence, not as proof.",
+        "If the intended question was a different variant, the formalization will be correct "
+        "but off-target.")
+    run.log_decision(
+        "What counts as solved?",
+        "Solved = every registered claim passes all channels and no gate is unmet. "
+        "Anything less is reported as PARTIAL or EXHAUSTED rather than rounded up.",
+        "A weaker success criterion would let a partially verified result be presented as final.")
+    run.set_gate("G0", True)
+    log.append("SCOPE: 2 decisions recorded, success criterion operationalized")
+
+    # ---- LITERATURE
+    run.mark_phase("LITERATURE", note="check prior art; decide novelty vs verification track")
+    run.log_decision(
+        "Is this already known? Should the run switch to a reproduction track?",
+        "Known: the identity is a classical Vandermonde consequence and Mathlib carries "
+        "Nat.sum_range_choose_sq. Keep the run on the verification track: the deliverable is a "
+        "checked formalization, not a claimed new discovery.",
+        "Presenting a known identity as a new result would be a misrepresentation.")
+    run.log_failure("LITERATURE", "PRIOR_ART", "sum_k C(n,k)^2 = C(2n,n)",
+                    "already in Mathlib as Nat.sum_range_choose_sq; novelty claim withdrawn, "
+                    "verification claim retained")
+    run.set_gate("G1", True)
+    log.append("LITERATURE: prior art found; novelty claim withdrawn")
+
+    # ---- HYPOTHESIS
+    run.mark_phase("HYPOTHESIS", note="register falsifiable claims with verification plans")
+    run.add_claim({
+        "id": "C1", "kind": "identity",
+        "latex": r"\sum_{k=0}^{n}\binom{n}{k}^{2}=\binom{2n}{n}",
+        "comment": "Main identity. Checked symbolically, recomputed row-wise and falsified over n <= 200.",
+        "script": "artifacts/scripts/a1.py", "artifact": "A1",
+        "params": {"n": [1, 2, 3, 4, 5, 6, 7]},
+        "columns": {"lhs": "sum_sq_binom", "rhs": "central_binom"},
+        "sympy": {"lhs": "Sum(binomial(n,k)**2,(k,0,n))", "rhs": "binomial(2*n,n)",
+                  "free": ["n"], "assumptions": {"n": "nonnegative"}},
+        "counterexample_search": {"script": "artifacts/scripts/ce1.py", "artifact": "CE1"},
+        "gaps": [],
+    })
+    run.add_claim({
+        "id": "C2", "kind": "identity",
+        "latex": r"\sum_{k=0}^{n}\binom{n}{k}=2^{n}",
+        "comment": "Second identity, sharing the same executed artifact as C1.",
+        "script": "artifacts/scripts/a1.py", "artifact": "A1",
+        "params": {"n": [1, 2, 3, 4, 5, 6, 7]},
+        "columns": {"lhs": "sum_binom", "rhs": "pow2"},
+        "sympy": {"lhs": "Sum(binomial(n,k),(k,0,n))", "rhs": "2**n",
+                  "free": ["n"], "assumptions": {"n": "nonnegative"}},
+        "gaps": [],
+    })
+    run.add_claim({
+        "id": "C3", "kind": "formal",
+        "latex": r"a_n:=\sum_{k\le n}\binom{n}{k}^{2},\quad a_n=\binom{2n}{n}",
+        "comment": "Lean 4 + Mathlib formalization. The definition a_n is absent from Mathlib "
+                   "and is written from scratch.",
+        "lean": {
+            "file": "lean/round1/C3.lean",
+            "theorem": "ar_sum_sq_choose",
+            "statement": "theorem ar_sum_sq_choose (n : Nat) : arA n = (2 * n).choose n",
+            "anchors": ["arA", "(2 * n).choose n"],
+            "forbidden": ["arA n = arA n"],
+        },
+        "roundtrip": {
+            "original_nl": ("For every natural number n, the sum over k from 0 to n of the square "
+                            "of the binomial coefficient C(n,k) equals the central binomial "
+                            "coefficient C(2n,n)."),
+            "informal": "",
+            "verdict": "",
+            "differences": [],
+        },
+        "gaps": [],
+    })
+    run.set_gate("G2", True)
+    log.append("HYPOTHESIS: C1, C2, C3 registered, each with a falsification plan")
+
+    # ---- EXECUTE
+    run.mark_phase("EXECUTE", note="produce artifacts through the provenance layer")
+    _write(run, "artifacts/scripts/a1.py", A1_PY)
+    _write(run, "artifacts/scripts/ce1.py", CE1_PY)
+    ex.run_script(run, run.root / "artifacts/scripts/a1.py", "A1")
+    ex.run_script(run, run.root / "artifacts/scripts/ce1.py", "CE1")
+
+    _write(run, "lean/round1/C3.lean", LEAN_ROUND1)
+    run.set_gate("G3", True)
+    log.append("EXECUTE: A1 and CE1 produced with recorded provenance; Lean round 1 written")
+
+    # ---- VERIFY, including the fidelity repair loop
+    run.mark_phase("VERIFY", note="run the battery, then the fidelity repair loop")
+    n = vf.run_battery(run)
+    log.append(f"VERIFY round 1: {n}")
+
+    claims = run.claims()
+    c3 = next(c for c in claims if c["id"] == "C3")
+    led = rt.obligation_ledger(run, c3, leanch.find_lake(), leanch.find_mathlib(),
+                               (run.root / c3["lean"]["file"]).read_text(encoding="utf-8"))
+    p = rt.repair_prompt(run, c3, led, 1)
+    run.log_failure("VERIFY", "FIDELITY", "C3 round 1",
+                    "formalized statement was a tautology (arA n = arA n); "
+                    "too-weak probe and anchor check both rejected it",
+                    detail=str(p.relative_to(run.root)))
+    log.append(f"VERIFY: C3 round 1 rejected, repair instruction written to {p.relative_to(run.root)}")
+
+    # the repair step itself (in agent mode this is where the model is called)
+    _write(run, "lean/round2/C3.lean", LEAN_ROUND2)
+    claims = run.claims()
+    for c in claims:
+        if c["id"] == "C3":
+            c["lean"]["file"] = "lean/round2/C3.lean"
+            c["roundtrip"]["informal"] = (
+                "For every natural number n, arA n equals the binomial coefficient "
+                "(2 * n) choose n, where arA n is the sum over k in range (n+1) of "
+                "(n choose k) squared.")
+            c["roundtrip"]["verdict"] = "match"
+            c["roundtrip"]["differences"] = []
+    run.rewrite_claims(claims)
+
+    # ---- REVIEW
+    run.mark_phase("REVIEW", note="adversarial review of surviving gaps")
+    run.log_decision(
+        "Should the counterexample search be widened to n <= 10^6?",
+        "No. n <= 200 with exact integer arithmetic plus a kernel-checked proof is strictly "
+        "stronger than any finite search; widening the search would add cost without adding "
+        "confidence.",
+        "If the formal statement were mistranslated, the finite search would not catch it; "
+        "that risk is covered by the fidelity channels instead.")
+    run.set_gate("G5", True)
+    log.append("REVIEW: counterexample scope justified; fidelity channels cover the residual risk")
+
+    # ---- VERIFY again after the repair, then PAPER
+    run.mark_phase("VERIFY", note="re-run the battery after the fidelity repair")
+    n = vf.run_battery(run)
+    log.append(f"VERIFY round 2: {n}")
+    run.set_gate("G6", True)
+
+    run.mark_phase("PAPER", note="render the deliverable")
+    return {"log": log, "claims": n, "render": ["html", "tex"]}
+
+
+def fixture_exhausted(run) -> dict:
+    """A false conjecture, refuted twice. The loop must not round this up."""
+    log = []
+    run.mark_phase("SCOPE", note="fix the negative-result reporting rule up front")
+    run.log_decision(
+        "What to do if the conjecture turns out to be false?",
+        "Report the refutation with the data that produced it and stop. Do not weaken the "
+        "statement into something true and present that as the result.",
+        "Weakening would manufacture a success that the mathematics does not support.")
+    run.set_gate("G0", True)
+    run.set_gate("G1", True)
+
+    run.mark_phase("HYPOTHESIS", note="register the candidate conjecture")
+    run.add_claim({
+        "id": "C1", "kind": "identity",
+        "latex": r"\sum_{k=0}^{n}\binom{n}{k}^{2}=\binom{2n}{n}+1",
+        "comment": "Candidate conjecture under test.",
+        "script": "artifacts/scripts/b1.py", "artifact": "B1",
+        "params": {"n": [0, 1, 2, 3, 4, 5, 6, 7]},
+        "columns": {"lhs": "sum_sq_binom", "rhs": "claimed"},
+        "sympy": {"lhs": "Sum(binomial(n,k)**2,(k,0,n))", "rhs": "binomial(2*n,n)+1",
+                  "free": ["n"], "assumptions": {"n": "nonnegative"}},
+        "counterexample_search": {"script": "artifacts/scripts/ce_b.py", "artifact": "CEB"},
+        "gaps": [],
+    })
+    _write(run, "artifacts/scripts/b1.py", B1_PY)
+    _write(run, "artifacts/scripts/ce_b.py", CE_B_PY)
+    ex.run_script(run, run.root / "artifacts/scripts/b1.py", "B1")
+    ex.run_script(run, run.root / "artifacts/scripts/ce_b.py", "CEB")
+    run.mark_phase("VERIFY", note="attempt 1 of the battery")
+    n = vf.run_battery(run)
+    log.append(f"VERIFY attempt 1: {n}")
+
+    run.log_failure("VERIFY", "REFUTED", "sum_k C(n,k)^2 = C(2n,n) + 1",
+                    "refuted at n = 0: left side 1, right side 2")
+    if run.reenter("HYPOTHESIS", "attempt 1 refuted; try a weaker variant"):
+        run.add_claim({
+            "id": "C2", "kind": "identity",
+            "latex": r"\sum_{k=0}^{n}\binom{n}{k}^{2}=\binom{2n}{n}-1",
+            "comment": "Second attempt, offset in the other direction.",
+            "script": "artifacts/scripts/b1.py", "artifact": "B1",
+            "params": {"n": [0, 1, 2, 3, 4, 5, 6, 7]},
+            "columns": {"lhs": "sum_sq_binom", "rhs": "claimed"},
+            "sympy": {"lhs": "Sum(binomial(n,k)**2,(k,0,n))", "rhs": "binomial(2*n,n)-1",
+                      "free": ["n"], "assumptions": {"n": "nonnegative"}},
+            "gaps": [],
+        })
+        run.mark_phase("VERIFY", note="attempt 2 of the battery after re-entering HYPOTHESIS")
+        n = vf.run_battery(run)
+        log.append(f"VERIFY attempt 2: {n}")
+        run.log_failure("VERIFY", "REFUTED", "sum_k C(n,k)^2 = C(2n,n) - 1",
+                        "refuted at n = 0: left side 1, right side 0")
+    log.append(f"blocked re-entries: {run.meta.get('blocked_reentries')}")
+    run.set_gate("G6", True)
+    run.mark_phase("PAPER", note="negative-result report, not a paper")
+    return {"log": log, "claims": n, "render": ["negative", "html"]}
+
+
+def fixture_fabrication(run) -> dict:
+    """A hardcoded table presented as computed data. Must be rejected."""
+    log = []
+    run.mark_phase("SCOPE", note="rule on whether typed-in tables count as evidence")
+    run.log_decision("Is a hand-typed table acceptable as evidence?",
+                     "No. Output must be produced by executed code with recorded provenance.",
+                     "Accepting typed-in tables is exactly the fabricated-data failure mode.")
+    run.set_gate("G0", True)
+    run.set_gate("G1", True)
+    run.set_gate("G2", True)
+    run.mark_phase("HYPOTHESIS", note="register the fabricated candidate for testing")
+    run.add_claim({
+        "id": "C1", "kind": "numeric",
+        "latex": r"a_n = e^{n}\quad(n\le 5)",
+        "comment": "Fabricated candidate: the table was typed in, not computed.",
+        "script": "artifacts/scripts/c1.py", "artifact": "C1ART",
+        "params": {"n": [1, 2, 3, 4, 5]},
+        "columns": {"lhs": "lhs", "rhs": "rhs"},
+        "sympy": {"rhs": "exp(n)", "free": ["n"]},
+        "gaps": [],
+    })
+    _write(run, "artifacts/scripts/c1.py", C1_PY)
+    ex.run_script(run, run.root / "artifacts/scripts/c1.py", "C1ART")
+    run.mark_phase("VERIFY", note="anti-fabrication channels must reject the table")
+    n = vf.run_battery(run)
+    log.append(f"VERIFY: {n}")
+    for c in run.claims():
+        if c["id"] == "C1" and c["status"] == "failed":
+            run.log_failure("VERIFY", "FABRICATION", "C1",
+                            "rejected by anti-fabrication channels; excluded from the paper")
+    run.set_gate("G6", True)
+    run.mark_phase("PAPER", note="negative-result report only; nothing may reach a paper")
+    return {"log": log, "claims": n, "render": ["negative"]}
+
+
+FIXTURES = {"solved": fixture_solved, "exhausted": fixture_exhausted,
+            "fabrication": fixture_fabrication}
+
+
+def run_fixture(run, which: str) -> dict:
+    """Run a fixture plan, fix the terminal state, then render.
+
+    Ordering here is load-bearing. The fixtures used to call `render_*`
+    themselves, which meant the deliverable was written *before*
+    `finish()` set `terminal`, `terminal_reason` and `finished`. The rendered
+    paper therefore announced `Terminal state IN-PROGRESS -- -- 0 iteration(s)`
+    and the negative-result report announced `terminal state: **None**`, in the
+    one artifact whose entire purpose is to state the outcome.
+
+    Rendering is a function of the final state, so it happens after the state is
+    final. A post-condition check then reads the rendered files back and
+    confirms they actually state the outcome, because "we render after finish"
+    is an implementation detail and "the deliverable is correct" is the claim
+    that matters.
+    """
+    run.heartbeat("fixture", result="start", fixture=which)
+    out = FIXTURES[which](run)
+    term = run.decide_terminal()
+    if term:
+        run.finish(*term)
+    out["terminal"] = run.meta.get("terminal")
+
+    rendered = []
+    for kind in out.pop("render", []):
+        p = RENDERERS[kind](run)
+        rendered.append(p)
+        out["log"].append(f"PAPER: {p.relative_to(run.root)}")
+
+    checks = [deliverable_check(run, p, out["terminal"]) for p in rendered]
+    for c in checks:
+        if c["status"] == "FAIL":
+            run.log_failure("PAPER", "DELIVERABLE", c["file"], c["why"])
+            out["log"].append(f"PAPER POST-CONDITION FAILED: {c['file']} {c['why']}")
+    out["deliverable_checks"] = checks
+
+    run.heartbeat("fixture", result="done", fixture=which,
+                  terminal=out["terminal"] or "-",
+                  deliverable_checks=[c["status"] for c in checks])
+    return out
+
+
+#: Renderer name -> callable. A fixture declares which deliverables it produces;
+#: it does not decide when they are produced.
+RENDERERS = {
+    "html": rd.render_html,
+    "tex": rd.render_tex,
+    "negative": rd.render_negative,
+}
+
+
+def deliverable_check(run, path: pathlib.Path, terminal: str | None) -> dict:
+    """Post-condition: the rendered deliverable states the real outcome.
+
+    Catches two defects that were both live at some point:
+
+    * a deliverable rendered before the terminal state existed, reporting `None`
+      or `IN-PROGRESS` as the outcome of a finished run;
+    * a deliverable reporting `0 iteration(s)` about a run that walked eight
+      phases, because the scripted fixtures advance the phase without going
+      through `advance()`.
+
+    Both are the same failure: the artifact misdescribing its own run.
+    """
+    if not path.exists():
+        return {"status": "FAIL", "file": str(path), "why": "deliverable was not written"}
+    text = path.read_text(encoding="utf-8", errors="replace")
+    problems = []
+
+    if terminal and terminal not in text:
+        problems.append(f"does not state the terminal state {terminal}")
+    for placeholder in ("IN-PROGRESS", "terminal state: **None**",
+                        "terminal state: None", "Terminal state: None",
+                        "Terminal state <strong>None</strong>"):
+        if placeholder in text:
+            problems.append(f"contains the unfinalised placeholder {placeholder!r}")
+
+    phases = run.meta.get("phases_visited", 0)
+    if phases:
+        # The claim must be PRESENT and CORRECT. An earlier version only
+        # asserted that the digits appeared somewhere in the file, so deleting
+        # the whole line still passed whenever an unrelated `3` was present --
+        # a false negative found by testing the check itself.
+        m = (re.search(r"phase transitions?[^0-9\n]{0,16}(\d+)", text, re.I)
+             or re.search(r"(\d+)\s+phase transitions?", text, re.I))
+        if not m:
+            problems.append(f"does not state the phase count ({phases})")
+        elif int(m.group(1)) != phases:
+            problems.append(
+                f"states {m.group(1)} phase transition(s) but {phases} were visited")
+
+    return {
+        "status": "PASS" if not problems else "FAIL",
+        "file": str(path.relative_to(run.root)),
+        "why": ("deliverable states the terminal outcome" if not problems
+                else "; ".join(problems)),
+    }
+
+
+# ------------------------------------------------------------- agent handshake
+PHASE_INSTRUCTION = {
+    "SCOPE": ("Restate the research question precisely, define the operational success criterion, "
+              "and record every ambiguity as a default assumption in the ledger. Do not ask."),
+    "LITERATURE": ("Establish whether the result is already known and whether the run should be a "
+                   "novelty attempt or a verification attempt. Record prior art as a finding, "
+                   "not as a failure to hide."),
+    "HYPOTHESIS": ("Propose falsifiable claims. Each claim needs: a natural-language statement, "
+                   "a LaTeX form, a closed-form expression for symbolic checking, a plan for an "
+                   "executed artifact, and a counterexample search."),
+    "EXECUTE": ("Write the scripts that produce the numbers, and the Lean files that carry the "
+                "formal statements. Execute through the provenance layer only."),
+    "VERIFY": ("Run the battery. For every failing channel, either repair the artifact or record "
+               "the obligation. Never adjust the criterion to make a check pass."),
+    "REVIEW": ("Search for counterexamples and for mistranslation between the natural-language "
+               "statement and the formal statement. List surviving gaps explicitly."),
+    "PAPER": ("Render the deliverable. Every claim must resolve to a provenance id; every formal "
+              "claim must compile without sorry."),
+}
+
+
+def agent_next(run) -> pathlib.Path:
+    """Write NEXT_STEP.md for the host agent and return its path."""
+    phase = run.meta["phase"]
+    run.heartbeat("next", phase=phase, claims=len(run.claims()),
+                  budget_left=json.dumps(run.budget_left()))
+    lines = [
+        f"# NEXT STEP -- phase {phase}",
+        "",
+        f"**Research question**: {run.meta['question']}",
+        f"**Iteration**: {run.meta['iteration']}  **Budget left**: {run.budget_left()}",
+        "",
+        "## Instruction",
+        "",
+        PHASE_INSTRUCTION.get(phase, "Terminal phase reached."),
+        "",
+        "## Hard rules",
+        "",
+        "- Never ask the user anything. Record the assumption in the ledger and continue.",
+        "- Never put a number in a claim that was not produced by an executed artifact.",
+        "- Never leave `sorry` in a Lean file, and never weaken a statement to make it compile.",
+        "- Never edit a verification criterion to make a check pass.",
+        "",
+        "## Available commands",
+        "",
+        "```",
+        "ar exec     --run DIR --script F --artifact ID     # run + record provenance",
+        "ar add-claim --run DIR --json FILE                 # register a claim",
+        "ar roundtrip --run DIR --claim ID --informal TEXT --verdict match|mismatch",
+        "ar verify   --run DIR                              # run the battery",
+        "ar render   --run DIR                              # write the deliverable",
+        "ar next     --run DIR                              # this file",
+        "```",
+        "",
+        f"## Registered claims: {len(run.claims())}",
+        "",
+    ]
+    for c in run.claims():
+        lines.append(f"- `{c['id']}` [{c['status']}] {c.get('latex', '')}")
+    p = run.root / "NEXT_STEP.md"
+    p.write_text("\n".join(lines), encoding="utf-8")
+    return p

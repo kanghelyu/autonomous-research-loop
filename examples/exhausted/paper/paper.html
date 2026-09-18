@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Automated research report: fixture exhausted</title>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css'>
+<style>
+:root{--bg:#141413;--panel:#1d1d1c;--panel2:#242422;--line:rgba(255,255,255,.14);
+--fg:#f0efe9;--fg2:#b4b2a9;--fg3:#888780;--ok:#5DCAA5;--bad:#F09595;--warn:#EF9F27}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.75}
+.wrap{max-width:900px;margin:0 auto;padding:52px 28px 90px}
+h1{font-size:26px;font-weight:600;margin:0 0 6px;line-height:1.35}
+h2{font-size:19px;font-weight:600;margin:44px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;font-weight:600;margin:26px 0 8px}
+.meta{color:var(--fg2);font-size:13px;margin:0 0 24px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:20px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0}
+.kpis div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpis b{display:block;font-size:20px;font-weight:600;margin-top:2px}
+.kpis span{font-size:12px;color:var(--fg2)}
+.claim{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+.claim.v{border-left:3px solid var(--ok)}
+.claim.f{border-left:3px solid var(--bad)}
+.claim.o{border-left:3px solid var(--warn)}
+.badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);color:var(--fg2);margin-right:6px}
+.badge.ok{color:var(--ok);border-color:#0F6E56}
+.badge.bad{color:var(--bad);border-color:#A32D2D}
+.badge.wa{color:var(--warn);border-color:#854F0B}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--fg2);font-weight:600;font-size:12px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{overflow:auto;font-size:12.5px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px}
+.note{font-size:13px;color:var(--fg2);border-left:2px solid var(--line);padding:2px 0 2px 14px;margin:14px 0}
+ul{margin:8px 0;padding-left:22px}li{margin:5px 0}
+footer{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--fg3)}
+</style></head><body><div class='wrap'>
+<h1>Automated research report: fixture exhausted</h1>
+<p class='meta'>Terminal state <strong>EXHAUSTED</strong> -- every candidate assertion was refuted; negative result report produced -- 1 iteration(s) -- generated 2026-09-18T12:35:35</p>
+<div class='q'><strong>Research question</strong><br>fixture exhausted</div>
+<div class='kpis'>
+<div><span>verified</span><b>0</b></div>
+<div><span>refuted</span><b>2</b></div>
+<div><span>open</span><b>0</b></div>
+<div><span>failures archived</span><b>5</b></div>
+</div>
+<h2>Claims and verification channels</h2>
+<div class='claim f'>
+<h3>C1 <span class='badge bad'>refuted</span><span class='badge'>artifact B1</span><span class='badge'>kind identity</span></h3>
+<div>\[\sum_{k=0}^{n}\binom{n}{k}^{2}=\binom{2n}{n}+1\]</div>
+<p>Candidate conjecture under test.</p>
+<table><thead><tr><th style='width:34%'>channel</th><th style='width:12%'>verdict</th><th>evidence</th></tr></thead><tbody>
+<tr><td><code>determinism</code></td><td><span class='badge ok'>PASS</span></td><td>two reruns produced byte-identical output</td></tr>
+<tr><td><code>hardcode_scan</code></td><td><span class='badge ok'>PASS</span></td><td>no high-precision literal in the output could be hardcoded</td></tr>
+<tr><td><code>probe_sensitivity</code></td><td><span class='badge ok'>PASS</span></td><td>perturbing a parameter changed the output, so the numbers are computed</td></tr>
+<tr><td><code>lean_kernel</code></td><td><span class='badge '>SKIP</span></td><td>no lean channel declared</td></tr>
+<tr><td><code>lean_statement_fidelity</code></td><td><span class='badge '>SKIP</span></td><td>lean channel not declared</td></tr>
+<tr><td><code>lean_obligations</code></td><td><span class='badge '>SKIP</span></td><td>lean channel not declared</td></tr>
+<tr><td><code>symbolic_identity</code></td><td><span class='badge bad'>FAIL</span></td><td>symbolic difference does not vanish after the full ladder: -1</td></tr>
+<tr><td><code>independent_recompute</code></td><td><span class='badge bad'>FAIL</span></td><td>8 row(s) independently recomputed, max relative error 0.000e+00; the claim does not survive recomputation</td></tr>
+<tr><td><code>limits_special_cases</code></td><td><span class='badge '>SKIP</span></td><td>limits not declared</td></tr>
+<tr><td><code>counterexample_search</code></td><td><span class='badge bad'>FAIL</span></td><td>counterexample search found a counterexample</td></tr>
+</tbody></table>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>symbolic_identity raw evidence</summary><pre>{
+  &quot;lhs&quot;: &quot;Sum(binomial(n,k)**2,(k,0,n))&quot;,
+  &quot;rhs&quot;: &quot;binomial(2*n,n)+1&quot;,
+  &quot;assumptions&quot;: {
+    &quot;n&quot;: &quot;nonnegative&quot;
+  },
+  &quot;attempts&quot;: {
+    &quot;combsimp&quot;: &quot;-1&quot;,
+    &quot;powsimp&quot;: &quot;-1&quot;,
+    &quot;doit&quot;: &quot;-1&quot;,
+    &quot;simplify&quot;: &quot;-binomial(2*n, n) - 1 + gamma(2*n + 1)/gamma(n + 1)**2&quot;
+  }
+}</pre></details>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>independent_recompute raw evidence</summary><pre>{
+  &quot;checked&quot;: 8,
+  &quot;max_rel_err&quot;: 0.0,
+  &quot;worst&quot;: null,
+  &quot;lhs_vs_rhs&quot;: {
+    &quot;columns&quot;: [
+      &quot;sum_sq_binom&quot;,
+      &quot;claimed&quot;
+    ],
+    &quot;mismatch&quot;: {
+      &quot;params&quot;: {
+        &quot;n&quot;: 0
+      },
+      &quot;sum_sq_binom&quot;: &quot;1&quot;,
+      &quot;claimed&quot;: &quot;2&quot;
+    },
+    &quot;agree&quot;: false
+  }
+}</pre></details>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>counterexample_search raw evidence</summary><pre>{
+  &quot;n&quot;: 0,
+  &quot;lhs&quot;: 1,
+  &quot;rhs&quot;: 2
+}</pre></details>
+</div>
+<div class='claim f'>
+<h3>C2 <span class='badge bad'>refuted</span><span class='badge'>artifact B1</span><span class='badge'>kind identity</span></h3>
+<div>\[\sum_{k=0}^{n}\binom{n}{k}^{2}=\binom{2n}{n}-1\]</div>
+<p>Second attempt, offset in the other direction.</p>
+<table><thead><tr><th style='width:34%'>channel</th><th style='width:12%'>verdict</th><th>evidence</th></tr></thead><tbody>
+<tr><td><code>determinism</code></td><td><span class='badge ok'>PASS</span></td><td>two reruns produced byte-identical output</td></tr>
+<tr><td><code>hardcode_scan</code></td><td><span class='badge ok'>PASS</span></td><td>no high-precision literal in the output could be hardcoded</td></tr>
+<tr><td><code>probe_sensitivity</code></td><td><span class='badge ok'>PASS</span></td><td>perturbing a parameter changed the output, so the numbers are computed</td></tr>
+<tr><td><code>lean_kernel</code></td><td><span class='badge '>SKIP</span></td><td>no lean channel declared</td></tr>
+<tr><td><code>lean_statement_fidelity</code></td><td><span class='badge '>SKIP</span></td><td>lean channel not declared</td></tr>
+<tr><td><code>lean_obligations</code></td><td><span class='badge '>SKIP</span></td><td>lean channel not declared</td></tr>
+<tr><td><code>symbolic_identity</code></td><td><span class='badge bad'>FAIL</span></td><td>symbolic difference does not vanish after the full ladder: 1</td></tr>
+<tr><td><code>independent_recompute</code></td><td><span class='badge bad'>FAIL</span></td><td>8 row(s) independently recomputed, max relative error 1.000e+00; the claim does not survive recomputation</td></tr>
+<tr><td><code>limits_special_cases</code></td><td><span class='badge '>SKIP</span></td><td>limits not declared</td></tr>
+<tr><td><code>counterexample_search</code></td><td><span class='badge '>SKIP</span></td><td>no counterexample search scheduled</td></tr>
+</tbody></table>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>symbolic_identity raw evidence</summary><pre>{
+  &quot;lhs&quot;: &quot;Sum(binomial(n,k)**2,(k,0,n))&quot;,
+  &quot;rhs&quot;: &quot;binomial(2*n,n)-1&quot;,
+  &quot;assumptions&quot;: {
+    &quot;n&quot;: &quot;nonnegative&quot;
+  },
+  &quot;attempts&quot;: {
+    &quot;combsimp&quot;: &quot;1&quot;,
+    &quot;powsimp&quot;: &quot;1&quot;,
+    &quot;doit&quot;: &quot;1&quot;,
+    &quot;simplify&quot;: &quot;-binomial(2*n, n) + 1 + gamma(2*n + 1)/gamma(n + 1)**2&quot;
+  }
+}</pre></details>
+<details><summary style='cursor:pointer;color:var(--fg2);font-size:13px'>independent_recompute raw evidence</summary><pre>{
+  &quot;checked&quot;: 8,
+  &quot;max_rel_err&quot;: 1.0,
+  &quot;worst&quot;: {
+    &quot;params&quot;: {
+      &quot;n&quot;: 0
+    },
+    &quot;table&quot;: &quot;2.00000000000000000000000000000&quot;,
+    &quot;sympy&quot;: &quot;0&quot;
+  },
+  &quot;lhs_vs_rhs&quot;: {
+    &quot;columns&quot;: [
+      &quot;sum_sq_binom&quot;,
+      &quot;claimed&quot;
+    ],
+    &quot;mismatch&quot;: {
+      &quot;params&quot;: {
+        &quot;n&quot;: 0
+      },
+      &quot;sum_sq_binom&quot;: &quot;1&quot;,
+      &quot;claimed&quot;: &quot;2&quot;
+    },
+    &quot;agree&quot;: false
+  }
+}</pre></details>
+</div>
+<h2>Open problems</h2>
+<p>No gap was explicitly registered. This is not the same as having none.</p>
+<h2>Assumption ledger (where the loop would have asked the user)</h2>
+<pre>and never blocks waiting for input.
+
+
+## D1 -- 2026-09-18T12:35:25 -- SCOPE
+
+- **Question that would have gone to the user**: What to do if the conjecture turns out to be false?
+- **Default assumption taken**: Report the refutation with the data that produced it and stop. Do not weaken the statement into something true and present that as the result.
+- **Risk if the assumption is wrong**: Weakening would manufacture a success that the mathematics does not support.</pre>
+<h2>Failure archive (paths that did not work)</h2>
+<table><thead><tr><th style='width:12%'>phase</th><th style='width:16%'>kind</th><th>what</th><th>why</th></tr></thead><tbody>
+<tr><td>VERIFY</td><td>GATE</td><td>G4</td><td>verified=0 failed=1 open=0</td></tr>
+<tr><td>VERIFY</td><td>REFUTED</td><td>sum_k C(n,k)^2 = C(2n,n) + 1</td><td>refuted at n = 0: left side 1, right side 2</td></tr>
+<tr><td>VERIFY</td><td>TRANSITION</td><td>VERIFY -&gt; HYPOTHESIS</td><td>attempt 1 refuted; try a weaker variant</td></tr>
+<tr><td>VERIFY</td><td>GATE</td><td>G4</td><td>verified=0 failed=2 open=0</td></tr>
+<tr><td>VERIFY</td><td>REFUTED</td><td>sum_k C(n,k)^2 = C(2n,n) - 1</td><td>refuted at n = 0: left side 1, right side 0</td></tr>
+</tbody></table>
+<h2>Provenance</h2><table><thead><tr><th>artifact</th><th>script</th><th>exit</th><th>output sha</th></tr></thead><tbody>
+<tr><td><code>B1</code></td><td><code>artifacts/scripts/b1.py</code></td><td>0</td><td><code>71052f3b2433463d</code></td></tr>
+<tr><td><code>CEB</code></td><td><code>artifacts/scripts/ce_b.py</code></td><td>0</td><td><code>7634706eeae4c8da</code></td></tr>
+<tr><td><code>CEB</code></td><td><code>artifacts/scripts/ce_b.py</code></td><td>0</td><td><code>7634706eeae4c8da</code></td></tr>
+<tr><td><code>CEB</code></td><td><code>artifacts/scripts/ce_b.py</code></td><td>0</td><td><code>7634706eeae4c8da</code></td></tr>
+</tbody></table>
+<footer>Generated by autonomous-research-loop -- run directory ~/WorkBuddy AI/2026-09-18-10-49-16/autoresearch/runs/fix_exhausted -- budget left {&#x27;iterations&#x27;: 11, &#x27;minutes&#x27;: 239.82}</footer>
+<script src='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js'></script>
+<script>document.addEventListener('DOMContentLoaded',function(){renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});});</script>
+</div></body></html>

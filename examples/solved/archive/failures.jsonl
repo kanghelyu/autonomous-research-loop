@@ -1,0 +1,2 @@
+{"ts": "2026-09-18T12:43:07", "phase": "LITERATURE", "kind": "PRIOR_ART", "what": "sum_k C(n,k)^2 = C(2n,n)", "why": "already in Mathlib as Nat.sum_range_choose_sq; novelty claim withdrawn, verification claim retained", "detail": ""}
+{"ts": "2026-09-18T12:45:58", "phase": "VERIFY", "kind": "FIDELITY", "what": "C3 round 1", "why": "formalized statement was a tautology (arA n = arA n); too-weak probe and anchor check both rejected it", "detail": "roundtrip/C3/round_01.md"}

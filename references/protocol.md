@@ -1,0 +1,156 @@
+# Protocol specification
+
+## Phases
+
+The loop advances through eight phases. `DONE` is terminal. A phase may be
+re-entered at most `max_phase_attempts` times (default 3); further re-entries are
+recorded in `run.json:blocked_reentries` and force the run toward a terminal
+state.
+
+| Phase | Purpose | Gate it sets |
+|---|---|---|
+| `SCOPE` | make the question precise, define what "solved" means | G0 |
+| `LITERATURE` | establish prior art; decide novelty vs verification track | G1 |
+| `HYPOTHESIS` | register falsifiable claims with verification plans | G2 |
+| `EXECUTE` | produce scripts and Lean sources through the provenance layer | G3 |
+| `VERIFY` | run the battery; repair or record obligations | G4 |
+| `REVIEW` | counterexample search, fidelity audit, list surviving gaps | G5 |
+| `PAPER` | render the deliverable | G6 |
+| `DONE` | terminal | — |
+
+## Gates
+
+```
+G0  the research question is precise and the success criterion is operational
+G1  literature checked: is the result already known, or is a weaker version known
+G2  the conjecture or candidate solution is falsifiable and carries a verification plan
+G3  every numeric/symbolic assertion has traceable provenance from an executed artifact
+G4  the battery passed: rerun-stable, no hardcoding, probe-sensitive,
+    plus at least one independent mathematical channel
+G5  adversarial review ran a counterexample search and listed surviving gaps
+G6  the deliverable is written, including open problems, assumption ledger
+    and failure archive
+```
+
+`SOLVED` requires G0..G6 all true. Any unmet gate forces `PARTIAL` at best.
+
+## Claim schema
+
+```jsonc
+{
+  "id": "C1",
+  "kind": "identity",              // identity | numeric | formal | conjecture | context
+  "latex": "\\sum_{k=0}^{n}\\binom{n}{k}^{2}=\\binom{2n}{n}",
+  "comment": "free-text rationale shown in the deliverable",
+
+  // --- executed evidence (optional; omit for purely formal claims)
+  "script": "artifacts/scripts/a1.py",   // must honour AR_OUT and AR_PROBE
+  "artifact": "A1",
+  "params": {"n": [1, 2, 3, 4, 5, 6, 7]},      // columns holding the parameters
+  "columns": {"lhs": "sum_sq_binom", "rhs": "central_binom"},
+  "probe_waiver": "why the probe does not apply, if it genuinely does not",
+
+  // --- symbolic checks
+  // `assumptions` declares the domain the identity is decided on. It is
+  // required whenever the expression has a symbolic Sum/Product bound: sympy
+  // cannot evaluate `Sum(binomial(n,k)**2,(k,0,n))` with an unsigned `n`, so it
+  // returns a Piecewise and the ladder does not terminate over it. Declaring
+  // `nonnegative` decides the same identity in under 0.3s.
+  // Accepted kinds: integer | nonnegative | positive | real | complex.
+  // Undeclared variables stay plain symbols and are never silently upgraded.
+  "sympy": {
+    "lhs": "Sum(binomial(n,k)**2,(k,0,n))",
+    "rhs": "binomial(2*n,n)",
+    "free": ["n"],
+    "assumptions": {"n": "nonnegative"}
+  },
+  "limits": [
+    {"desc": "q -> 1 recovers the classical count",
+     "lhs": "([n]_q)", "rhs": "n", "var": "q", "to": "1"}
+  ],
+
+  // --- falsification
+  "counterexample_search": {"script": "artifacts/scripts/ce1.py", "artifact": "CE1"},
+
+  // --- Lean 4 formalization (optional)
+  "lean": {
+    "file": "lean/round2/C3.lean",
+    "theorem": "ar_sum_sq_choose",
+    "statement": "theorem ar_sum_sq_choose (n : Nat) : arA n = (2 * n).choose n",
+    "anchors": ["arA", "(2 * n).choose n"],   // must appear in the Lean statement
+    "forbidden": ["arA n = arA n"],           // must not appear
+    "deep_weak_probe": false,                 // adds aesop / exact? to the probe
+    "weak_probe_waiver": "reason the probe does not apply"
+  },
+
+  // --- statement fidelity
+  "roundtrip": {
+    "original_nl": "For every natural number n, the sum ... equals C(2n,n).",
+    "informal": "back-translation of the Lean statement",
+    "verdict": "match",              // match | mismatch
+    "differences": []
+  },
+
+  "gaps": ["anything still open, stated explicitly"]
+}
+```
+
+### The `AR_OUT` / `AR_PROBE` contract
+
+A script registered as evidence must:
+
+- write `{"columns": [...], "rows": [[...], ...]}` to the path in `AR_OUT`;
+- be deterministic (fixed seeds, no wall-clock or hash-order dependence);
+- when `AR_PROBE=1`, perturb one internal parameter by roughly 3 percent and
+  still write a table of the same shape.
+
+A script that ignores `AR_PROBE` will have an output identical to the baseline,
+which is the signature of a hardcoded answer.
+
+## Channel-to-failure-mode mapping
+
+The PRBench taxonomy of agent failures in physics-paper reproduction, and the
+channel that catches each one:
+
+| PRBench failure mode | Channel | Detection |
+|---|---|---|
+| fabricated data | `hardcode_scan`, `probe_sensitivity`, `determinism` | literals shared between output and source; identical output under perturbation; non-reproducible reruns |
+| formula implementation error | `symbolic_identity`, `independent_recompute` | the closed form is recomputed independently and compared row by row |
+| algorithm fidelity drift | `counterexample_search`, `limits_special_cases` | a widened exact-arithmetic search, and behaviour in declared limiting regimes |
+| parameterization convention mismatch | `limits_special_cases`, `sympy.free` | the claim must state which convention it uses; limits pin it down |
+| unable to debug silent failure | `lean_obligations`, `counterexample_search` | every obligation is enumerated; silence is not an outcome |
+| environment constraint mismatch | `determinism` (timeout/exit recorded) | a script that cannot run is a recorded failure, not a pass |
+
+## Strategy ladder for unclosed Lean obligations
+
+Ordered by cost. "Not in Mathlib" is never a terminal answer; step 5 is to write
+the missing object from scratch.
+
+1. `exact?` / `apply?` / `rw?` — let Lean find the existing lemma.
+2. `aesop` / `simp` / `omega` / `norm_num` / `positivity` / `linarith`.
+3. `#check` / `exact?` to pin the lemma name and its typeclass assumptions. A
+   missing instance is a frequent cause of failure.
+4. Split the goal into local `have` statements and close them one at a time.
+5. **Write the missing definition or lemma from scratch.** Give a minimal
+   `def` / `structure` / `instance`, then prove the lemmas needed. Definitions
+   may not use `sorry`; lemmas may temporarily, but every one must be
+   discharged before the claim counts.
+6. Still open: record the obligation precisely (goal state, strategies tried,
+   why each failed), mark it OPEN, and downgrade the parent claim to `PARTIAL`.
+
+## Forbidden moves
+
+- silently leaving `sorry` in place;
+- weakening the statement until it compiles;
+- switching to a different, easier proposition;
+- declaring success without a compile;
+- editing the original statement instead of the Lean statement;
+- relaxing a channel threshold to make a failing check pass.
+
+## Anti-fabrication summary
+
+A number enters the deliverable only through `ar exec`. If a claim cites an
+artifact with no provenance record, the structural channels SKIP, and a claim
+with a declared script and fewer than two passing structural channels is
+`open`, not `verified`. There is no path by which a typed-in number becomes a
+verified claim.

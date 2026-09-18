@@ -1,0 +1,261 @@
+---
+name: autonomous-research-loop
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, or when a formalization keeps stalling because the needed lemma is absent from Mathlib. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, 全自动科研, 自动出论文, 不要问我.
+agent_created: true
+version: 1.0.0
+---
+
+# Autonomous Research Loop
+
+Turn one research question into a verified deliverable, unattended. The loop
+never asks the user anything and never runs forever.
+
+## When to use
+
+- The user wants an unattended run: "input a question, come back to a paper".
+- A formalization keeps stalling because the required lemma or definition is not
+  in Mathlib, and the model gives up instead of writing it.
+- The user needs a machine-checkable guarantee that a formal statement was not
+  silently weakened relative to the original natural-language statement.
+- The user wants a negative result reported honestly instead of a weakened
+  success.
+
+Not for: literature-only summaries, one-off computations, or questions where
+the answer is already known and no verification is wanted.
+
+## The two hard guarantees, and how they are implemented
+
+**It never asks.** Any point that would otherwise be a question becomes a
+recorded entry in `decisions.md`: the question, the default assumption taken,
+and the risk if the assumption is wrong. The loop proceeds on the assumption.
+The ledger is a mandatory section of the deliverable, so the user audits the
+assumptions afterwards instead of being interrupted during the run.
+
+**It never hangs.** Three budgets plus a per-phase attempt cap. A phase may not
+be re-entered more than `max_phase_attempts` times; when the cap is hit, the
+blocked re-entry is recorded and the run is forced toward a terminal state. This
+is the direct answer to the non-termination / death-spiral failure mode of
+iterative-review architectures.
+
+**It never hangs invisibly.** Bounds only help if a spent bound can be observed.
+Every phase transition and every long-running step (Lean compile, script
+execution, each claim in the battery) writes a flushed heartbeat to
+`progress.log` before and after, with a duration and, where applicable, the
+timeout that will fire. A `start` beat without a matching `done` is a wedged
+step, stated as a fact rather than inferred from silence.
+
+Terminal states are exactly three, and none of them is "asked the user":
+
+| State | Condition | Deliverable |
+|---|---|---|
+| `SOLVED` | every claim verified, no gate unmet | `paper/paper.html` + `paper/paper.tex` |
+| `PARTIAL` | some claims verified, some refuted or open | paper with an explicit open-problem section |
+| `EXHAUSTED` | budget spent, or every candidate refuted | `paper/negative_result.md` |
+
+## Layout
+
+```
+<run>/
+  run.json                 phase, iteration, budgets, gate flags, terminal state
+  progress.log             flushed heartbeat: one JSON line per step, with timings
+  decisions.md             assumption ledger (append-only)
+  claims.jsonl             one claim per line, with channel verdicts
+  archive/failures.jsonl   append-only failure archive
+  artifacts/scripts/*.py   every script that produced a number
+  artifacts/out/*.json     its output tables
+  artifacts/provenance.jsonl  argv, exit code, stdout hash, output hash
+  lean/<round>/<claim>.lean   Lean sources, one round per repair iteration
+  lean/probes/             generated weak-tactic probes
+  roundtrip/<claim>/round_NN.md   repair instructions
+  paper/                   deliverable
+  NEXT_STEP.md             instruction for the current phase (agent mode)
+```
+
+## Commands
+
+```sh
+ar init     --run DIR --question "..." [--max-iterations N] [--budget-min M]
+ar status   --run DIR
+ar progress --run DIR [--tail N] [--json]  # heartbeat log: working or wedged?
+ar next     --run DIR                     # write NEXT_STEP.md for the current phase
+ar exec     --run DIR --script F --artifact ID [--probe]
+ar add-claim --run DIR --json FILE
+ar roundtrip --run DIR --claim ID --informal TEXT --verdict match|mismatch
+ar verify   --run DIR
+ar render   --run DIR                     # write the deliverable; exits non-zero if it
+                                          # does not state the run's real outcome
+ar run      --run DIR --fixture solved|exhausted|fabrication
+ar finish   --run DIR
+```
+
+**Ordering rule.** A deliverable is a function of the terminal state, so it is
+written *after* `finish()` has fixed that state. Rendering earlier produced a
+paper announcing `Terminal state IN-PROGRESS` and a report announcing
+`terminal state: None` — see `references/pitfalls.md`, item 17. `ar render`
+applies a post-condition that reads the written file back and fails if it does
+not state the real outcome.
+
+## Monitoring a live run
+
+A `lake env lean` compile that imports Mathlib writes nothing to disk for
+minutes, so absence of writes is not evidence of progress — and, critically, it
+is not evidence of a hang either. Every long-running step therefore brackets
+itself with a start and a finish beat in `progress.log`, carrying a duration:
+
+```
+ar progress --run DIR --tail 20
+2026-09-18T11:41:02  3.41m  VERIFY  lean.compile  file=C3.weak.lean result=start timeout_s=300
+2026-09-18T11:44:19  3.69m  VERIFY  lean.compile  file=C3.weak.lean result=done seconds=197.3 errors=0
+```
+
+A `start` beat with no matching `done` is the signature of a genuinely wedged
+step, and the `timeout_s` on the `start` beat tells you when the bound will
+fire. `ar status` prints the last beat and the beat count. The heartbeat is
+diagnostic only: no verdict reads `progress.log`.
+
+## Operating procedure
+
+1. `ar init` with the user's question verbatim.
+2. `ar next` and carry out the instruction for the current phase.
+3. Register claims with `ar add-claim`. A claim needs a closed form for symbolic
+   checking and a script for numeric checking; a formal claim needs a Lean file.
+4. Produce every number through `ar exec`. A number without a provenance record
+   does not exist.
+5. `ar verify`. For each FAIL: repair the artifact, or record the obligation.
+   Never relax a criterion to make a check pass.
+6. `ar render`, then report the terminal state to the user.
+
+## Hard rules
+
+- Never ask the user anything during a run. Record the assumption and continue.
+- Never put a number in a claim that was not produced by an executed artifact.
+- Never leave `sorry` in a Lean file. A file with `sorry` compiles with exit
+  code 0 in Lean 4.35, so the exit code alone proves nothing.
+- Never weaken a formal statement so that it compiles. Write the missing
+  definition or lemma instead; the strategy ladder in `references/protocol.md`
+  spells out the order.
+- Never edit a verification criterion to make a check pass. If a check fails,
+  state whether the mathematics or the criterion is wrong.
+- A definition in a formal statement may not use `sorry`. If it does, the
+  statement is vacuous and the whole formalization is worthless.
+
+## The verification battery
+
+Ten channels: three structural, six independent mathematical, one falsification.
+
+A claim is `verified` only when **at least two of the three structural channels**
+return `PASS` or `WAIVED`, and **at least one independent mathematical channel**
+returns `PASS`. Two rules override that:
+
+- Any `FAIL` in a structural or independent channel forces `failed`.
+- A `FAIL` in `counterexample_search` forces `failed` on its own, because a
+  counterexample refutes the claim regardless of what the other channels say.
+
+`SKIP` never counts as a pass. So a claim whose only available channels `SKIP`
+stays `open`, and the run cannot reach `SOLVED` by omission — it degrades to
+`PARTIAL`. This is the guard against reporting a result that nothing actually
+checked.
+
+Structural channels only run when the claim declares a `script`; a purely formal
+claim has no numbers to check for fabrication and is judged on the independent
+channels alone.
+
+| Channel | Prevents | Mechanism |
+|---|---|---|
+| `determinism` | nondeterministic or fabricated results | two reruns must be byte-identical |
+| `hardcode_scan` | output typed into the source | high-precision literals in output must not appear in the script |
+| `probe_sensitivity` | no real computation | rerun with `AR_PROBE=1` must change the output |
+| `lean_kernel` | fake proofs | `lake env lean` inside Mathlib; no `sorry`, no custom `axiom`, statement pinned |
+| `lean_statement_fidelity` | silently weakened goals | anchors + back-translation vs original + weak-tactic probe |
+| `lean_obligations` | giving up quietly | every error and `sorry` site listed; none may remain |
+| `symbolic_identity` | wrong algebra | bounded worker process; ladder `combsimp` -> `powsimp` -> `doit` -> `simplify` on the declared domain |
+| `independent_recompute` | wrong tables | closed form recomputed per row; lhs vs rhs compared on the table |
+| `limits_special_cases` | wrong regime | declared limits and special cases evaluated symbolically |
+| `counterexample_search` | false conjectures | an executed search that reports the first counterexample |
+
+## Declaring the symbolic domain
+
+A symbolic identity is only decidable once the domain is known. sympy cannot
+evaluate `Sum(binomial(n,k)**2,(k,0,n))` unconditionally with an unsigned `n`; it
+returns a `Piecewise` whose fallback branch still contains the sum, and
+escalating over that expression does not terminate. The same identity decides in
+under 0.3s once `n` is declared nonnegative.
+
+So the domain is a required declaration, not an inference:
+
+```json
+"sympy": {
+  "lhs": "Sum(binomial(n,k)**2,(k,0,n))",
+  "rhs": "binomial(2*n,n)",
+  "free": ["n"],
+  "assumptions": {"n": "nonnegative"}
+}
+```
+
+Accepted kinds: `integer`, `nonnegative`, `positive`, `real`, `complex`. An
+undeclared variable stays a plain symbol and is never silently upgraded -- a
+false statement about real arguments must not be reported as a verified
+identity.
+
+Two consequences, both deliberate:
+
+- **A `Sum`/`Product` bound with no declared domain is refused up front** with an
+  actionable SKIP, rather than being attempted and abandoned on the timeout.
+- **The verdict is conditional on the declared domain.** Declaring
+  `nonnegative` when the statement only holds for `n >= 1` yields a symbolic
+  PASS that is wrong at `n = 0`. The declaration is echoed into the evidence, and
+  the numeric table and counterexample search remain independent channels.
+
+An undecided or killed decision is `SKIP`, never `FAIL`. An unfinished
+computation is evidence of nothing; the claim stays `open`.
+
+## Statement fidelity: the round-trip loop
+
+The failure this targets: an LLM asked to formalize a theorem silently weakens
+it until something compiles, producing a green file that proves a different,
+usually trivial theorem.
+
+The loop is three machine checks plus a bounded repair cycle:
+
+1. **Anchors.** Numbers and identifiers from the original statement must appear
+   in the Lean statement; forbidden ones must not. Numbers present in the
+   original but absent from the formal statement are flagged as dropped
+   constants.
+2. **Weak-tactic probe.** The target theorem is replicated once per weak tactic
+   in a single generated file and compiled once. Any replica that compiles means
+   a weak tactic proved the statement, i.e. it is weaker than the original.
+3. **Back-translation.** The Lean statement is translated back to natural
+   language and compared with the original on quantifiers, range, constants,
+   inequality direction, hypotheses and strictness. The verdict is recorded
+   through `ar roundtrip`, and the numeric anchors of the two texts are compared
+   mechanically.
+4. **Repair cycle.** On failure, `roundtrip/<claim>/round_NN.md` is written with
+   the exact instruction, and the loop re-formalizes. Bounded by
+   `max_roundtrip_rounds`; on exhaustion the claim degrades to `PARTIAL` with the
+   mismatch recorded, never to a silent pass.
+
+The probe layout requirement: the target theorem must be the last declaration in
+the file and must be proved in tactic mode (`:= by`). Imports, definitions and
+auxiliary lemmas above it are preserved by the probe.
+
+## Prerequisites
+
+- Lean 4 with Mathlib, discoverable via `AR_LAKE` and `AR_MATHLIB`, or found
+  automatically under `~/.elan/toolchains/*/bin/lake` and
+  `~/WorkBuddy AI/*/lean/mathlib4`. Without Mathlib the Lean channels report
+  SKIP and the run still completes on the numeric and symbolic channels.
+- `sympy` in the isolated interpreter. Without it the symbolic channels SKIP.
+- `pdflatex` for the `.tex` deliverable is optional; the `.tex` is written as
+  pure ASCII and asserted by byte scan.
+
+## Reference material
+
+- `references/protocol.md` — phase and gate specification, claim schema,
+  strategy ladder, and the mapping from the PRBench failure taxonomy to
+  individual channels.
+- `references/pitfalls.md` — defects found while building and testing this
+  engine, each with the false verdict it would have produced.
+- `scripts/check_docs.py` — asserts that the channel set, the CLI surface and
+  the documented run layout agree with the implementation, in both directions.
+  Run it after changing any of them; its own failure modes are recorded as
+  pitfalls item 16.

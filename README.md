@@ -1,0 +1,336 @@
+# autonomous-research-loop
+
+An unattended research pipeline for mathematics and mathematical physics.
+
+Give it one question. It runs a literature check, proposes falsifiable claims,
+produces executed numeric and symbolic evidence, formalizes the key statement in
+Lean 4 + Mathlib, checks that the formal statement was not silently weakened
+relative to the original, searches for counterexamples, and renders a
+deliverable. It never asks you anything, and it never hangs silently.
+
+---
+
+## Install (for an agent)
+
+Written to be executed, not read. `$SKILLS` is the skills directory of your host
+(`~/.workbuddy-ai/skills` for WorkBuddy AI). If you are an agent installing this
+on a user's behalf, run these steps in order and stop at the first failure.
+
+### 1. Place the skill
+
+```sh
+SKILLS="${SKILLS:-$HOME/.workbuddy-ai/skills}"
+mkdir -p "$SKILLS"
+git clone <REPO_URL> "$SKILLS/autonomous-research-loop"
+cd "$SKILLS/autonomous-research-loop"
+```
+
+### 2. Make the entry points executable
+
+```sh
+chmod +x scripts/ar scripts/check_docs.py
+```
+
+### 3. Resolve a Python interpreter
+
+`scripts/ar` resolves its own interpreter and needs no configuration. The order
+is:
+
+1. `$AR_PYTHON`, if set and executable;
+2. `~/.workbuddy-ai/binaries/python/envs/default/bin/python` (WorkBuddy AI's
+   isolated interpreter), if present;
+3. `python3` on `PATH`.
+
+Check what it picked, and install `sympy` if it is missing. The entry point
+prints a warning when sympy cannot be imported:
+
+```sh
+./scripts/ar --help          # warns if sympy is unavailable
+"${AR_PYTHON:-python3}" -m pip install sympy
+```
+
+To pin a specific interpreter, export `AR_PYTHON` before calling `ar`.
+
+### 4. Verify the installation
+
+Three checks, in increasing cost. All three must pass.
+
+```sh
+# 4a. docs and implementation agree (seconds)
+./scripts/check_docs.py
+# expected: OK -- 10 channels, all subcommands, and the documented run layout
+#           agree with the implementation
+
+# 4b. the CLI is wired up (seconds)
+./scripts/ar --help
+# expected: a usage line listing init, status, progress, next, exec, add-claim,
+#           roundtrip, verify, render, run, finish
+
+# 4c. a full run end to end (seconds; no Lean required)
+./scripts/ar init --run /tmp/ar-smoke --question "smoke test"
+./scripts/ar run  --run /tmp/ar-smoke --fixture fabrication
+# expected: exit status 0, "terminal : EXHAUSTED", and
+#           "deliverable PASS paper/negative_result.md"
+```
+
+If 4c passes, the engine works. The `fabrication` fixture is the right smoke
+test: it exercises the whole battery without needing Lean, and it is *supposed*
+to end in `EXHAUSTED`. That is a rejected claim, not a broken install.
+
+### 5. Optional: Lean 4 + Mathlib
+
+Needed only for the formalization channels. Without it those channels report
+`SKIP` and the run still completes on the numeric and symbolic channels.
+
+```sh
+export AR_LAKE=/path/to/lake        # or leave unset for auto-discovery
+export AR_MATHLIB=/path/to/mathlib4
+```
+
+Auto-discovery looks for `lake` under `~/.elan/toolchains/*/bin/` and for a
+Mathlib checkout under `~/WorkBuddy AI/*/lean/mathlib4`, `~/mathlib4`,
+`~/lean/mathlib4` and `~/projects/mathlib4`.
+
+### 6. What the agent should do next
+
+Read `SKILL.md`. It is the operating contract: the two hard guarantees, the
+phase list, the hard rules, and the ten-channel verification battery. The
+non-negotiable rule is that the loop must never ask the user a question during a
+run — ambiguities are recorded in `decisions.md` with a default assumption and
+its risk, and the run continues.
+
+---
+
+## Quick start
+
+```sh
+AR=./scripts/ar
+
+$AR init --run ./runs/myquestion \
+  --question "Verify and formalize: sum_{k=0}^{n} C(n,k)^2 = C(2n,n)"
+
+$AR next   --run ./runs/myquestion     # instruction for the current phase
+$AR verify --run ./runs/myquestion     # run the ten-channel battery
+$AR render --run ./runs/myquestion     # write the deliverable
+```
+
+## Why the design looks like this
+
+Two facts from the 2026 literature set the requirements.
+
+**Autonomy is only as good as its verification signal.** The AI Scientist
+reached *Nature* in March 2026 by automating machine-learning research, where an
+experiment is cheap and self-scoring. PRBench, the 30-task physics reproduction
+benchmark from Peking University, reported that the strongest agent scored 34
+percent overall and **0 percent end-to-end success**, with fabricated output
+tables as a recurring failure mode. Mathematics has something physics lacks: the
+Lean kernel. So the pipeline leans on it, and treats everything else as
+supporting evidence.
+
+**Iterative review architectures fail in two specific ways.** DeepMind's AI
+co-mathematician documented *false consensus* — a review loop converging on a
+flawed argument that is packaged well enough to pass review — and
+*non-termination*, where the loop degrades into hallucinated reasoning. Both are
+addressed structurally here: a formal kernel cannot be argued with, and every
+phase has an attempt cap.
+
+## The three terminal states
+
+None of them is "asked the user".
+
+| State | Condition | Deliverable |
+|---|---|---|
+| `SOLVED` | every claim verified, no gate unmet | `paper/paper.html`, `paper/paper.tex` |
+| `PARTIAL` | some verified, some refuted or open | paper with an explicit open-problem section |
+| `EXHAUSTED` | budget spent, or every candidate refuted | `paper/negative_result.md` |
+
+## Examples
+
+`examples/` holds three complete runs, checked in as evidence rather than as
+documentation. Each was produced by the shipped code; absolute paths in them
+have been reduced to `~`.
+
+| Directory | Terminal state | What it shows |
+|---|---|---|
+| `examples/solved` | `SOLVED` | 3/3 claims verified. Round 1 of the Lean formalization was a tautology (`arA n = arA n`); the fidelity channels rejected it, the repair loop wrote `roundtrip/C3/round_01.md`, and round 2 passed all three Lean channels. 8 phase transitions, 4 recorded assumptions, 2 archived failures. |
+| `examples/exhausted` | `EXHAUSTED` | A false conjecture refuted twice. `symbolic_identity` returns residual `-1`/`+1`, `independent_recompute` reports relative error `1.0`, `counterexample_search` finds the counterexample at `n = 0`. |
+| `examples/fabrication` | `EXHAUSTED` | A hand-typed table. `hardcode_scan` finds 10/10 output literals in the source and `probe_sensitivity` sees byte-identical output under perturbation — while `independent_recompute` **passes**, because the typed numbers are correct. The claim is rejected on provenance, not on arithmetic. |
+
+Every example directory contains `progress.log`, the flushed heartbeat for the
+run. `examples/solved/progress.log` records the four sequential Mathlib imports
+(113.3s, 70.3s, 49.6s, 48.6s) that make a live run look frozen if you cannot see
+them.
+
+## Watching a run that is still going
+
+The pipeline's most expensive step is `lake env lean` on a file that imports
+Mathlib, and it writes nothing to disk while it works. Silence is therefore not
+evidence of a hang, and not evidence of progress either. Every long-running step
+brackets itself with a start and a finish beat:
+
+```sh
+$AR progress --run ./runs/myquestion --tail 5
+2026-09-18T11:50:14   0.07m  VERIFY  lean.compile  file=C3.weak.lean result=start timeout_s=300
+2026-09-18T11:54:31   4.35m  VERIFY  lean.compile  file=C3.weak.lean result=done seconds=256.9 errors=0
+```
+
+A `start` with no matching `done` is a wedged step, stated as a fact rather than
+inferred from silence, and the `timeout_s` on the `start` beat says when the
+bound will fire. `$AR status` prints the last beat and the beat count. The
+heartbeat never influences a verdict: no channel reads `progress.log`.
+
+This is not decoration. It was added after a live run sat for seven minutes with
+zero writes and no way to tell a slow compile from a deadlock; the heartbeat then
+narrowed a separate wedge to one named channel out of ten, which turned out to be
+an unbounded sympy call (`references/pitfalls.md`, items 14 and 15).
+
+## Declaring the symbolic domain
+
+sympy cannot decide `Sum(binomial(n,k)**2,(k,0,n)) = binomial(2*n,n)`
+unconditionally, because nothing rules out a negative `n`. It returns a
+`Piecewise` whose fallback branch still contains the sum, and escalating the
+simplification ladder over that expression does not terminate. Declaring the
+domain makes the same identity decidable in under 0.3 seconds:
+
+```json
+"sympy": {
+  "lhs": "Sum(binomial(n,k)**2,(k,0,n))",
+  "rhs": "binomial(2*n,n)",
+  "free": ["n"],
+  "assumptions": {"n": "nonnegative"}
+}
+```
+
+Accepted kinds: `integer`, `nonnegative`, `positive`, `real`, `complex`. An
+undeclared variable stays a plain symbol and is never silently upgraded.
+
+Two consequences worth stating plainly. A symbolic summation bound with no
+declared domain is refused up front with an actionable `SKIP` rather than
+attempted and abandoned on a timeout. And the resulting verdict is *conditional
+on the declared domain*: declaring `nonnegative` when the statement only holds
+for `n >= 1` yields a symbolic pass that is wrong at `n = 0`. The declaration is
+recorded in the evidence, and the numeric table and counterexample search remain
+independent channels for exactly that reason.
+
+An undecided or killed symbolic decision is `SKIP`, never `FAIL`. An unfinished
+computation is evidence of nothing, so the claim stays `open` instead of being
+reported as refuted.
+
+## Layout of a run
+
+```
+<run>/
+  run.json                    phase, iteration, budgets, gates, terminal state
+  progress.log                heartbeat, one flushed JSON line per step, with timings
+  decisions.md                assumption ledger, append-only
+  claims.jsonl                claims with per-channel verdicts
+  archive/failures.jsonl      failure archive, append-only
+  artifacts/scripts/*.py      every script that produced a number
+  artifacts/out/*.json        its output tables
+  artifacts/provenance.jsonl  argv, exit code, stdout hash, output hash
+  lean/<round>/*.lean         Lean sources, one round per repair iteration
+  lean/probes/*.weak.lean     generated weak-tactic probes
+  roundtrip/<claim>/round_NN.md   repair instructions
+  paper/                      deliverable
+  NEXT_STEP.md                instruction for the current phase
+```
+
+## The statement-fidelity loop
+
+The problem: an LLM asked to formalize a theorem will, when Mathlib lacks a
+lemma, weaken the statement until something compiles. The result is a green file
+proving a different, usually trivial theorem — worse than failing, because it
+looks verified.
+
+Three machine checks plus a bounded repair cycle:
+
+1. **Anchors.** Numbers and identifiers from the original statement must appear
+   in the *actual* declaration in the file, not merely in what the claim
+   declares. Numbers that vanish are flagged as dropped constants.
+2. **Weak-tactic probe.** The target theorem is replicated once per weak tactic
+   in one generated file and compiled once. Any replica that compiles means a
+   weak tactic proved the statement. Measured across the two rounds of
+   `examples/solved`: 3 errors on the tautology (rejected), 11 errors on the real
+   statement (accepted).
+3. **Back-translation.** The Lean statement is translated back to natural
+   language and compared with the original. The verdict is recorded, and the
+   numeric anchors of the two texts are compared mechanically.
+4. **Repair.** On failure a precise instruction is written to
+   `roundtrip/<claim>/round_NN.md` and the loop re-formalizes. Bounded; on
+   exhaustion the claim degrades to `PARTIAL` with the mismatch recorded.
+
+Probe layout requirement: the target theorem must be the last declaration in the
+file and proved in tactic mode (`:= by`).
+
+## The verification battery
+
+Ten channels: three structural, six independent mathematical, one falsification.
+A claim is `verified` only when at least two of the three structural channels
+return `PASS` or `WAIVED`, and at least one independent mathematical channel
+returns `PASS`. Any `FAIL` among those forces `failed`, and a `FAIL` in
+`counterexample_search` forces it on its own. `SKIP` never counts as a pass, so a
+claim nothing could check stays `open`.
+
+| Channel | Prevents |
+|---|---|
+| `determinism` | nondeterministic or fabricated results |
+| `hardcode_scan` | output typed into the source |
+| `probe_sensitivity` | no real computation |
+| `lean_kernel` | fake proofs |
+| `lean_statement_fidelity` | silently weakened goals |
+| `lean_obligations` | giving up quietly |
+| `symbolic_identity` | wrong algebra |
+| `independent_recompute` | wrong tables |
+| `limits_special_cases` | wrong regime |
+| `counterexample_search` | false conjectures |
+
+## Non-negotiables
+
+- Never ask the user anything during a run. Record the assumption and continue.
+- Never put a number in a claim that was not produced by an executed artifact.
+- Never leave `sorry` in a Lean file. In Lean 4.35 a file with `sorry` exits 0,
+  so the exit code alone proves nothing.
+- Never weaken a formal statement so that it compiles.
+- Never edit a verification criterion to make a check pass.
+- Never write the deliverable before the run's outcome is fixed. A report that
+  states its own terminal state as `None` is a defect in the artifact, not a
+  formatting nit; `ar render` fails if it detects one.
+
+## Keeping the docs honest
+
+```sh
+./scripts/check_docs.py
+```
+
+Asserts that the channel set, the CLI surface and the documented run layout all
+agree with the implementation, in both directions: an implemented channel that is
+undocumented fails the check just as an undocumented one does, and a stated
+channel count that disagrees with `verify.py` fails too.
+
+It was validated by injecting six inconsistencies and confirming each is caught:
+a stale channel name, a removed subcommand, a hyphenated channel count, a
+trailing channel count, an undocumented new channel, and a promised file that
+`init` does not create. The first version of the count check missed two of those,
+which is the point: a checker that always passes is worse than no checker,
+because it is trusted.
+
+## Documentation
+
+- `SKILL.md` — the operating contract for the agent.
+- `references/protocol.md` — phases, gates, claim schema, strategy ladder, and
+  the mapping from the PRBench failure taxonomy to individual channels.
+- `references/pitfalls.md` — seventeen defects found while building this, each
+  with the false verdict it would have produced.
+
+## Requirements
+
+| Component | Needed for | Discovery |
+|---|---|---|
+| Python 3.11+ | everything | `$AR_PYTHON`, then the WorkBuddy venv, then `python3` |
+| `sympy` | symbolic channels | must be importable by the chosen interpreter |
+| Lean 4 + Mathlib | kernel channels | `$AR_LAKE` / `$AR_MATHLIB`, else auto-search |
+| `pdflatex` | compiling the `.tex` deliverable | optional; the `.tex` is written as pure ASCII |
+
+Missing `sympy` or Mathlib degrades the affected channels to `SKIP`. A claim
+whose channels all `SKIP` stays `open`, so the run cannot reach `SOLVED` by
+omission — it degrades to `PARTIAL` instead.

@@ -1,0 +1,41 @@
+{
+  "question": "fixture exhausted",
+  "subject": "mathematical physics",
+  "created": "2026-09-18T12:35:25",
+  "phase": "DONE",
+  "iteration": 1,
+  "phase_attempts": {
+    "SCOPE": 0,
+    "LITERATURE": 0,
+    "HYPOTHESIS": 1,
+    "EXECUTE": 0,
+    "VERIFY": 0,
+    "REVIEW": 0,
+    "PAPER": 0,
+    "DONE": 0
+  },
+  "terminal": "EXHAUSTED",
+  "terminal_reason": "every candidate assertion was refuted; negative result report produced",
+  "budgets": {
+    "max_iterations": 12,
+    "wall_clock_min": 240,
+    "max_phase_attempts": 3,
+    "max_roundtrip_rounds": 4,
+    "max_stalled_rounds": 2,
+    "hardcode_sig_digits": 6,
+    "tolerance": 1e-09
+  },
+  "started_epoch": 1789706125.2263548,
+  "gates": {
+    "G0": true,
+    "G1": true,
+    "G2": false,
+    "G3": false,
+    "G4": false,
+    "G5": false,
+    "G6": true
+  },
+  "blocked_reentries": [],
+  "stalled_rounds": 0,
+  "finished": "2026-09-18T12:35:35"
+}

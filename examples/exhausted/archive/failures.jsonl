@@ -1,0 +1,5 @@
+{"ts": "2026-09-18T12:35:29", "phase": "VERIFY", "kind": "GATE", "what": "G4", "why": "verified=0 failed=1 open=0", "detail": ""}
+{"ts": "2026-09-18T12:35:29", "phase": "VERIFY", "kind": "REFUTED", "what": "sum_k C(n,k)^2 = C(2n,n) + 1", "why": "refuted at n = 0: left side 1, right side 2", "detail": ""}
+{"ts": "2026-09-18T12:35:29", "phase": "VERIFY", "kind": "TRANSITION", "what": "VERIFY -> HYPOTHESIS", "why": "attempt 1 refuted; try a weaker variant", "detail": ""}
+{"ts": "2026-09-18T12:35:35", "phase": "VERIFY", "kind": "GATE", "what": "G4", "why": "verified=0 failed=2 open=0", "detail": ""}
+{"ts": "2026-09-18T12:35:35", "phase": "VERIFY", "kind": "REFUTED", "what": "sum_k C(n,k)^2 = C(2n,n) - 1", "why": "refuted at n = 0: left side 1, right side 0", "detail": ""}

@@ -1,0 +1,474 @@
+"""The verification battery.
+
+Nine channels, each returning PASS / FAIL / WAIVED / SKIP with machine-readable
+evidence. The battery exists to make three failure modes impossible to hide.
+All three are taken from the PRBench taxonomy of agent failures:
+
+  fabricated data        -> determinism + hardcode_scan + probe_sensitivity
+  formula implementation -> symbolic_identity + independent_recompute
+  algorithm fidelity     -> limits_special_cases + counterexample_search
+  silently weakened goal -> lean_kernel + lean_statement_fidelity + lean_obligations
+
+A claim is marked "verified" only when it survives the structural channels
+(execution integrity) AND at least one independent mathematical channel.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+# sympy is optional. The docs promise that a missing dependency degrades the
+# affected channels to SKIP rather than breaking the tool, and that promise was
+# false: importing sympy at module level meant a machine without it could not
+# run `ar` at all -- `ar --help` raised ImportError. A dependency that is
+# genuinely optional must not be imported as if it were required.
+try:
+    import sympy as sp
+    from . import symbolic as symb
+except ImportError:  # pragma: no cover - exercised by running without sympy
+    sp = None
+    symb = None
+
+from . import exec as ex
+from . import lean as leanch
+from . import roundtrip as rt
+
+#: Returned by every channel that needs sympy when sympy is unavailable.
+#: SKIP, never FAIL: an absent tool is not a refuted claim, and SKIP does not
+#: satisfy `_aggregate`, so the claim stays open instead of being blessed.
+NO_SYMPY = {
+    "status": "SKIP",
+    "why": "sympy is not importable in this interpreter, so this channel cannot "
+           "run; install it with `python -m pip install sympy`. The claim stays "
+           "open rather than being treated as verified or refuted.",
+}
+
+
+def _parse(text: str, free: list[str], assumptions=None):
+    """Parse a claim expression.
+
+    Delegates to `symbolic.parse` so that the symbol-assumption logic exists in
+    exactly one place. The previous local version here built integer symbols and
+    then overwrote them with plain ones, silently discarding every assumption;
+    that bug is the root cause of the symbolic channel hanging. See
+    references/pitfalls.md, item 15.
+    """
+    if symb is None:
+        raise RuntimeError("sympy is unavailable in this interpreter")
+    return symb.parse(text, free, assumptions)
+
+
+def _rel_err(a, b) -> float:
+    a, b = sp.N(a, 30), sp.N(b, 30)
+    if a == b:
+        return 0.0
+    denom = max(abs(a), abs(b), sp.Float(1e-30))
+    return float(abs(sp.N(a - b, 30) / denom))
+
+
+# ---------------------------------------------------------------- structural
+def ch_determinism(run, claim) -> dict:
+    script = run.root / claim["script"]
+    if not script.exists():
+        return {"status": "SKIP", "why": f"script missing: {claim['script']}"}
+    a = ex.run_script(run, script, claim["artifact"] + ".rerun_a", probe=False)
+    b = ex.run_script(run, script, claim["artifact"] + ".rerun_b", probe=False)
+    same = a["out_sha"] == b["out_sha"] and a["out_sha"] is not None
+    return {
+        "status": "PASS" if same else "FAIL",
+        "why": ("two reruns produced byte-identical output" if same
+                else "reruns disagree; the result is not reproducible"),
+        "evidence": {"sha_a": a["out_sha"], "sha_b": b["out_sha"]},
+    }
+
+
+def ch_hardcode(run, claim) -> dict:
+    """A genuinely computed table does not have its own values typed into the source."""
+    rec = ex.get_provenance(run, claim["artifact"])
+    if not rec:
+        return {"status": "SKIP", "why": "no provenance record"}
+    if not rec.get("out_sha"):
+        return {"status": "SKIP",
+                "why": "the recorded run did not produce a fresh output file, so there is "
+                       "nothing this run can vouch for"}
+    out_p = run.root / rec["out"]
+    sp_ = run.root / rec["script"]
+    script_p = sp_ if sp_.exists() else pathlib.Path(rec["script"])
+    if not out_p.exists() or not script_p.exists():
+        return {"status": "SKIP", "why": "artifact or script file missing"}
+    src = script_p.read_text(encoding="utf-8")
+    lits = ex.numeric_literals(out_p.read_text(encoding="utf-8"), run.meta["budgets"]["hardcode_sig_digits"])
+    if not lits:
+        return {"status": "PASS", "why": "no high-precision literal in the output could be hardcoded",
+                "evidence": {"literals": 0}}
+    hits = [s for s in lits if s in src]
+    ratio = len(hits) / len(lits)
+    ok = ratio < 0.5
+    return {
+        "status": "PASS" if ok else "FAIL",
+        "why": (f"{len(hits)}/{len(lits)} output literals appear verbatim in the script source"
+                + ("" if ok else "; classified as fabricated output")),
+        "evidence": {"literals": len(lits), "in_source": len(hits),
+                     "ratio": round(ratio, 3), "sample": hits[:5]},
+    }
+
+
+def ch_probe(run, claim) -> dict:
+    if claim.get("probe_waiver"):
+        return {"status": "WAIVED", "why": claim["probe_waiver"]}
+    script = run.root / claim["script"]
+    if not script.exists():
+        return {"status": "SKIP", "why": "script missing"}
+    base = ex.get_provenance(run, claim["artifact"])
+    p = ex.run_script(run, script, claim["artifact"] + ".probe", probe=True)
+    if p["out_sha"] is None:
+        return {"status": "FAIL", "why": "probe run produced no output"}
+    changed = base is None or p["out_sha"] != base["out_sha"]
+    return {
+        "status": "PASS" if changed else "FAIL",
+        "why": ("perturbing a parameter changed the output, so the numbers are computed"
+                if changed else
+                "output is byte-identical under perturbation; suspected hardcoding or no real computation"),
+        "evidence": {"base_sha": base["out_sha"] if base else None, "probe_sha": p["out_sha"]},
+    }
+
+
+# ------------------------------------------------------------------- symbolic
+def ch_symbolic_identity(claim, tol, timeout: float | None = None) -> dict:
+    """Prove or refute an identity symbolically, inside a bounded worker process.
+
+    A naive `simplify(lhs - rhs)` gives false negatives on summation
+    identities: `Sum(binomial(n,k)^2,(k,0,n)) - binomial(2*n,n)` leaves a
+    gamma/factorial difference that is identically zero but does not simplify
+    to 0. So the check escalates through a ladder; see `symbolic.LADDER`.
+
+    The decision runs in a subprocess with a wall-clock deadline. A single
+    sympy call cannot be interrupted from inside the process, and the observed
+    failure was a `combsimp` call that never returned, wedging the whole run.
+    A killed decision is reported as SKIP -- never PASS, never FAIL -- because
+    an unfinished computation is evidence of nothing. SKIP does not satisfy
+    `_aggregate`, so the claim stays open rather than being silently blessed.
+    """
+    sym = claim.get("sympy") or {}
+    if not (sym.get("lhs") and sym.get("rhs")):
+        return {"status": "SKIP", "why": "sympy.lhs / sympy.rhs not declared"}
+    if sp is None:
+        return dict(NO_SYMPY)
+    free = sym.get("free", [])
+    assumptions = sym.get("assumptions") or {}
+
+    if timeout is None:
+        timeout = float(os.environ.get("AR_SYMBOLIC_TIMEOUT_S", "120"))
+
+    spec = {
+        "lhs": sym["lhs"],
+        "rhs": sym["rhs"],
+        "free": free,
+        "assumptions": assumptions,
+        "max_seconds": max(1.0, timeout - 10.0),
+    }
+    work = pathlib.Path(tempfile.mkdtemp(prefix="ar-symbolic-"))
+    proc = None
+    try:
+        spec_p = work / "spec.json"
+        spec_p.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+
+        env = dict(os.environ)
+        pkg_root = str(pathlib.Path(__file__).resolve().parent.parent)
+        env["PYTHONPATH"] = pkg_root + os.pathsep + env.get("PYTHONPATH", "")
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-m", "arlib.symbolic", str(spec_p)],
+                capture_output=True, text=True, timeout=timeout, env=env, cwd=str(work),
+            )
+        except subprocess.TimeoutExpired:
+            return {
+                "status": "SKIP",
+                "why": f"symbolic decision did not finish within {timeout:.0f}s and was killed; "
+                       f"undecided, and an unfinished computation is not a refutation",
+                "evidence": {"lhs": sym["lhs"], "rhs": sym["rhs"],
+                             "assumptions": assumptions, "timeout_s": timeout},
+            }
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+    if proc is None or proc.returncode != 0:
+        return {
+            "status": "SKIP",
+            "why": "symbolic worker failed: "
+                   + (proc.stderr.strip()[:300] if proc else "no result"),
+            "evidence": {"lhs": sym["lhs"], "rhs": sym["rhs"]},
+        }
+    try:
+        out = json.loads(proc.stdout.strip().splitlines()[-1])
+    except Exception as e:  # noqa: BLE001
+        return {"status": "SKIP", "why": f"unreadable worker verdict: {e}",
+                "evidence": {"stdout_tail": proc.stdout[-500:]}}
+    out.setdefault("evidence", {})
+    out["evidence"]["assumptions"] = assumptions
+    return out
+
+
+def ch_independent_recompute(run, claim, tol) -> dict:
+    """Recompute the closed form with sympy and compare against the executed table."""
+    sym = claim.get("sympy") or {}
+    if not sym.get("rhs"):
+        return {"status": "SKIP", "why": "sympy.rhs not declared"}
+    if sp is None:
+        return dict(NO_SYMPY)
+    table = ex.load_table(run, claim["artifact"])
+    if not table:
+        return {"status": "SKIP", "why": "artifact table unreadable"}
+    cols = table["columns"]
+    params = claim.get("params", {})
+    if not params:
+        return {"status": "SKIP", "why": "params not declared"}
+    free = list(params.keys())
+    assumptions = sym.get("assumptions") or {}
+    try:
+        expr = _parse(sym["rhs"], free + sym.get("free", []), assumptions)
+    except Exception as e:  # noqa: BLE001
+        return {"status": "SKIP", "why": f"parse failed: {e}"}
+    target_col = (claim.get("columns") or {}).get("rhs")
+    if target_col not in cols:
+        return {"status": "SKIP", "why": f"table has no column {target_col}"}
+
+    # Substitution symbols must be built by the SAME rule as the parse symbols.
+    # In sympy two symbols with the same name but different assumptions are
+    # distinct objects, so substituting a bare `Symbol('n', integer=True)` into
+    # an expression whose `n` was built with `nonnegative=True` silently matches
+    # nothing and the row is skipped -- which would quietly reduce `checked` to 0
+    # and turn the channel into a SKIP.
+    subs_symbols = {k: symb.build_symbol(k, assumptions.get(k)) for k in free}
+
+    worst, worst_row, checked = 0.0, None, 0
+    for row in table["rows"]:
+        rec = dict(zip(cols, row))
+        subs = {subs_symbols[k]: sp.Integer(rec[k]) for k in free}
+        try:
+            expected = sp.N(expr.subs(subs), 30)
+        except Exception:  # noqa: BLE001
+            continue
+        got = sp.N(rec[target_col], 30)
+        e = _rel_err(got, expected)
+        checked += 1
+        if e > worst:
+            worst = e
+            worst_row = {"params": {k: rec[k] for k in free},
+                         "table": str(got), "sympy": str(expected)}
+    if checked == 0:
+        return {"status": "SKIP", "why": "no comparable rows"}
+    ok = worst <= tol
+
+    # If the claim declares both an lhs and an rhs column, compare them directly.
+    # This is the on-table form of the identity: it fails on the first row that
+    # disagrees, which is exactly how a false conjecture gets refuted.
+    lhs_col = (claim.get("columns") or {}).get("lhs")
+    table_vs = None
+    if lhs_col in cols:
+        mismatch = None
+        for row in table["rows"]:
+            rec = dict(zip(cols, row))
+            if sp.N(rec[lhs_col], 30) != sp.N(rec[target_col], 30):
+                mismatch = {"params": {k: rec[k] for k in free},
+                            lhs_col: str(rec[lhs_col]), target_col: str(rec[target_col])}
+                break
+        table_vs = {"columns": [lhs_col, target_col], "mismatch": mismatch,
+                    "agree": mismatch is None}
+        if mismatch is not None:
+            ok = False
+
+    return {
+        "status": "PASS" if ok else "FAIL",
+        "why": (f"{checked} row(s) independently recomputed, max relative error {worst:.3e}"
+                + ("" if ok else "; the claim does not survive recomputation")),
+        "evidence": {"checked": checked, "max_rel_err": worst, "worst": worst_row,
+                     "lhs_vs_rhs": table_vs},
+    }
+
+
+def ch_limits(claim, tol) -> dict:
+    limits = claim.get("limits") or []
+    if not limits:
+        return {"status": "SKIP", "why": "limits not declared"}
+    if sp is None:
+        return dict(NO_SYMPY)
+    results, all_ok = [], True
+    for item in limits:
+        var = item["var"]
+        try:
+            lhs = _parse(item["lhs"], [var] + item.get("free", []))
+            rhs = _parse(item["rhs"], item.get("free", []))
+            got = sp.limit(lhs, sp.Symbol(var), sp.sympify(item["to"]))
+            diff = sp.simplify(got - rhs)
+            ok = diff == 0
+        except Exception as e:  # noqa: BLE001
+            ok, got, diff = False, None, str(e)
+        all_ok &= ok
+        results.append({"desc": item.get("desc", f"{var} -> {item['to']}"),
+                        "ok": ok, "limit": str(got), "diff": str(diff)})
+    return {"status": "PASS" if all_ok else "FAIL",
+            "why": f"{len(results)} limit / special-case check(s)", "evidence": results}
+
+
+def ch_counterexample(run, claim) -> dict:
+    ce = claim.get("counterexample_search")
+    if not ce:
+        return {"status": "SKIP", "why": "no counterexample search scheduled"}
+    script = run.root / ce["script"]
+    if not script.exists():
+        return {"status": "SKIP", "why": f"counterexample script missing: {ce['script']}"}
+    art = ce.get("artifact", claim["id"] + "_CE")
+    rec = ex.run_script(run, script, art, probe=False)
+    if rec["exit"] != 0:
+        return {"status": "FAIL", "why": f"counterexample search exited {rec['exit']}",
+                "evidence": {"stderr": rec["stderr_tail"]}}
+    table = ex.load_table(run, art) or {}
+    found = table.get("counterexample")
+    if found:
+        return {"status": "FAIL", "why": "counterexample search found a counterexample",
+                "evidence": found}
+    return {"status": "PASS",
+            "why": f"no counterexample found (search scope: {table.get('scope', 'n/a')})",
+            "evidence": table.get("scope")}
+
+
+# --------------------------------------------------------------- Lean channels
+def ch_lean_kernel(run, claim) -> dict:
+    return leanch.check(run, claim)
+
+
+def ch_statement_fidelity(run, claim) -> dict:
+    """Anchor + back-translation + too-weak probe, aggregated to the worst verdict.
+
+    This is the channel that stops an LLM from silently weakening a statement
+    until it compiles. It cannot be satisfied by asserting success.
+    """
+    if not claim.get("lean"):
+        return {"status": "SKIP", "why": "lean channel not declared"}
+    rep = rt.fidelity_report(run, claim)
+    parts = {"anchor": rep["anchor"], "roundtrip": rep["roundtrip"], "too_weak": rep["too_weak"]}
+    fails = [k for k, v in parts.items() if v["status"] == "FAIL"]
+    if fails:
+        return {
+            "status": "FAIL",
+            "why": "; ".join(f"[{k}] {parts[k]['why']}" for k in fails),
+            "evidence": {k: parts[k].get("evidence") for k in fails},
+        }
+    if all(parts[k]["status"] == "SKIP" for k in parts):
+        return {"status": "SKIP", "why": "; ".join(parts[k]["why"] for k in parts)}
+    return {
+        "status": "PASS",
+        "why": "anchors preserved, back-translation agrees with the original, no weak tactic closes it",
+        "evidence": {k: parts[k].get("evidence") for k in parts if parts[k]["status"] == "PASS"},
+    }
+
+
+def ch_obligations(run, claim) -> dict:
+    if not claim.get("lean"):
+        return {"status": "SKIP", "why": "lean channel not declared"}
+    lake, mathlib = leanch.find_lake(), leanch.find_mathlib()
+    spec = claim.get("lean") or {}
+    src_p = run.root / spec["file"] if spec.get("file") else None
+    src = src_p.read_text(encoding="utf-8") if src_p and src_p.exists() else ""
+    led = rt.obligation_ledger(run, claim, lake, mathlib, src)
+    if led["status"] == "SKIP":
+        return {"status": "SKIP", "why": led["why"]}
+    return {"status": led["status"], "why": led["why"], "evidence": led}
+
+
+# ---------------------------------------------------------------------- driver
+STRUCTURAL = ("determinism", "hardcode_scan", "probe_sensitivity")
+INDEPENDENT = ("lean_kernel", "lean_statement_fidelity", "lean_obligations",
+               "symbolic_identity", "independent_recompute", "limits_special_cases")
+
+
+def verify_claim(run, claim) -> dict:
+    tol = run.meta["budgets"]["tolerance"]
+    channels = {}
+    cid = claim.get("id")
+    has_script = bool(claim.get("script"))
+
+    def _ch(name, fn):
+        """Run one channel with a start/finish beat around it.
+
+        A channel that wedges must be identifiable by name from progress.log
+        alone. Without this, a stalled battery is a single opaque gap.
+        """
+        run.heartbeat("channel", result="start", id=cid, channel=name)
+        t0 = time.time()
+        v = fn()
+        run.heartbeat("channel", result=v["status"], id=cid, channel=name,
+                      seconds=round(time.time() - t0, 2))
+        return v
+
+    if claim.get("kind") != "context":
+        if has_script:
+            channels["determinism"] = _ch("determinism", lambda: ch_determinism(run, claim))
+            channels["hardcode_scan"] = _ch("hardcode_scan", lambda: ch_hardcode(run, claim))
+            channels["probe_sensitivity"] = _ch("probe_sensitivity", lambda: ch_probe(run, claim))
+        channels["lean_kernel"] = _ch("lean_kernel", lambda: ch_lean_kernel(run, claim))
+        channels["lean_statement_fidelity"] = _ch("lean_statement_fidelity",
+                                                  lambda: ch_statement_fidelity(run, claim))
+        channels["lean_obligations"] = _ch("lean_obligations", lambda: ch_obligations(run, claim))
+        channels["symbolic_identity"] = _ch("symbolic_identity", lambda: ch_symbolic_identity(claim, tol))
+        channels["independent_recompute"] = _ch("independent_recompute",
+                                                lambda: ch_independent_recompute(run, claim, tol))
+        channels["limits_special_cases"] = _ch("limits_special_cases", lambda: ch_limits(claim, tol))
+        channels["counterexample_search"] = _ch("counterexample_search", lambda: ch_counterexample(run, claim))
+
+    status = "context" if claim.get("kind") == "context" else _aggregate(channels, has_script)
+    claim["channels"] = {k: {"status": v["status"], "why": v["why"]} for k, v in channels.items()}
+    claim["status"] = status
+    claim["channel_evidence"] = channels
+    return claim
+
+
+def _aggregate(channels, has_script: bool) -> str:
+    if channels.get("counterexample_search", {}).get("status") == "FAIL":
+        return "failed"
+    if any(channels.get(k, {}).get("status") == "FAIL" for k in STRUCTURAL + INDEPENDENT):
+        return "failed"
+    structural_ok = [k for k in STRUCTURAL if channels.get(k, {}).get("status") in ("PASS", "WAIVED")]
+    independent_ok = [k for k in INDEPENDENT if channels.get(k, {}).get("status") == "PASS"]
+    if has_script and len(structural_ok) < 2:
+        return "open"
+    if not independent_ok:
+        return "open"
+    return "verified"
+
+
+def run_battery(run) -> dict:
+    claims = run.claims()
+    run.heartbeat("battery", result="start", claims=len(claims))
+    out = []
+    for i, c in enumerate(claims, 1):
+        run.heartbeat("battery.claim", result="start", id=c.get("id"),
+                      index=f"{i}/{len(claims)}", kind=c.get("kind"))
+        v = verify_claim(run, c)
+        out.append(v)
+        run.heartbeat("battery.claim", result=v["status"], id=c.get("id"))
+    run.rewrite_claims(out)
+    n = {s: sum(1 for c in out if c["status"] == s)
+         for s in ("verified", "failed", "open", "context")}
+    run.set_gate("G4", n["open"] == 0 and n["verified"] > 0,
+                 note=f"verified={n['verified']} failed={n['failed']} open={n['open']}")
+    run.heartbeat("battery", result="done", **n)
+    return n
+
+
+def claims_report(run) -> str:
+    lines = []
+    for c in run.claims():
+        lines.append(f"[{c['status']:8s}] {c['id']}  {c.get('latex', '')}")
+        for k, v in (c.get("channels") or {}).items():
+            lines.append(f"            - {k:26s} {v['status']:6s} {v['why']}")
+    return "\n".join(lines) if lines else "(no claims)"
