@@ -498,8 +498,19 @@ def deliverable_check(run, path: pathlib.Path, terminal: str | None) -> dict:
         # asserted that the digits appeared somewhere in the file, so deleting
         # the whole line still passed whenever an unrelated `3` was present --
         # a false negative found by testing the check itself.
-        m = (re.search(r"phase transitions?[^0-9\n]{0,16}(\d+)", text, re.I)
-             or re.search(r"(\d+)\s+phase transitions?", text, re.I))
+        #
+        # Both orders are needed, and the gap between the phrase and the number
+        # is NOT a wildcard. The renderers disagree on placement: the LaTeX and
+        # markdown deliverables write "Phase transitions: N" (number last), the
+        # HTML deliverable writes "N phase transition(s), M iteration(s)"
+        # (number first, with a pluralising "(s)" before the comma). A
+        # permissive `[^0-9\n]{0,16}` gap matched the HTML form, skipped over
+        # "(s), " and captured the ITERATION count, so `ar render` reported a
+        # false post-condition failure on every run whose phase count differed
+        # from its iteration count -- the deliverable was correct and the
+        # checker was wrong. See references/pitfalls.md, item 19.
+        m = (re.search(r"phase transitions?(?:\(s\))?[\s:=\-]*(\d+)", text, re.I)
+             or re.search(r"(\d+)\s+phase transitions?(?:\(s\))?", text, re.I))
         if not m:
             problems.append(f"does not state the phase count ({phases})")
         elif int(m.group(1)) != phases:

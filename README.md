@@ -41,6 +41,19 @@ is:
    isolated interpreter), if present;
 3. `python3` on `PATH`.
 
+Note the exact directory name. On a machine that has run both generations of the
+tool, `~/.workbuddy-ai/` and `~/.workbuddy/` can both exist and both can contain
+a `binaries/python/envs/default/bin/python`. Only `~/.workbuddy-ai/` is searched.
+If the venv you installed `sympy` into is the other one, the resolution above
+does **not** fail — it silently falls through to system `python3`, and the six
+symbolic and recompute channels degrade to `SKIP` with no error. Confirm which
+interpreter was chosen before trusting a `SKIP`:
+
+```sh
+./scripts/ar --help                    # printed by the entry point when sympy is missing
+AR_PYTHON=~/.workbuddy/binaries/python/envs/default/bin/python ./scripts/ar --help
+```
+
 Check what it picked, and install `sympy` if it is missing. The entry point
 prints a warning when sympy cannot be imported:
 
@@ -71,11 +84,27 @@ Three checks, in increasing cost. All three must pass.
 ./scripts/ar run  --run /tmp/ar-smoke --fixture fabrication
 # expected: exit status 0, "terminal : EXHAUSTED", and
 #           "deliverable PASS paper/negative_result.md"
+
+# 4d. the phase-count post-condition on a run whose phase count differs from its
+#     iteration count (seconds; no Lean required). `fabrication` cannot catch a
+#     defect here because it renders no HTML.
+./scripts/ar init --run /tmp/ar-smoke2 --question "smoke test"
+./scripts/ar run  --run /tmp/ar-smoke2 --fixture exhausted
+# expected: exit status 0, "terminal : EXHAUSTED", and
+#           "deliverable PASS paper/negative_result.md" *and*
+#           "deliverable PASS paper/paper.html"
 ```
 
 If 4c passes, the engine works. The `fabrication` fixture is the right smoke
 test: it exercises the whole battery without needing Lean, and it is *supposed*
 to end in `EXHAUSTED`. That is a rejected claim, not a broken install.
+
+Keep 4d. The two fixtures fail differently on purpose: `fabrication` renders no
+HTML, and in `solved` the phase count and the iteration count happen to be equal,
+so neither one distinguishes "the deliverable misstates its run" from "the check
+that reads it misparses a correct file". `exhausted` walks six phases in one
+iteration, which separates the two numbers and exposes exactly that confusion —
+the false `FAIL` recorded as pitfalls item 19.
 
 ### 5. Optional: Lean 4 + Mathlib
 
@@ -326,8 +355,8 @@ because it is trusted.
 
 | Component | Needed for | Discovery |
 |---|---|---|
-| Python 3.11+ | everything | `$AR_PYTHON`, then the WorkBuddy venv, then `python3` |
-| `sympy` | symbolic channels | must be importable by the chosen interpreter |
+| Python 3.11+ | everything | `$AR_PYTHON`, then `~/.workbuddy-ai/binaries/python/envs/default/bin/python`, then `python3` on `PATH` |
+| `sympy` | symbolic channels | must be importable by the chosen interpreter — verify it is the one you think it is, see step 3 |
 | Lean 4 + Mathlib | kernel channels | `$AR_LAKE` / `$AR_MATHLIB`, else auto-search |
 | `pdflatex` | compiling the `.tex` deliverable | optional; the `.tex` is written as pure ASCII |
 

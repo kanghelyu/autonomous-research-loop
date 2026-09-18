@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, or when a formalization keeps stalling because the needed lemma is absent from Mathlib. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, 全自动科研, 自动出论文, 不要问我.
 agent_created: true
-version: 1.0.0
+version: 1.0.1
 ---
 
 # Autonomous Research Loop
@@ -245,6 +245,11 @@ auxiliary lemmas above it are preserved by the probe.
   `~/WorkBuddy AI/*/lean/mathlib4`. Without Mathlib the Lean channels report
   SKIP and the run still completes on the numeric and symbolic channels.
 - `sympy` in the isolated interpreter. Without it the symbolic channels SKIP.
+  The interpreter is `$AR_PYTHON`, else
+  `~/.workbuddy-ai/binaries/python/envs/default/bin/python`, else `python3` on
+  `PATH`. On a machine where `~/.workbuddy-ai/` and `~/.workbuddy/` both exist,
+  only the former is searched and a miss falls through silently — check that the
+  `SKIP` you are reading is about the mathematics and not about the interpreter.
 - `pdflatex` for the `.tex` deliverable is optional; the `.tex` is written as
   pure ASCII and asserted by byte scan.
 

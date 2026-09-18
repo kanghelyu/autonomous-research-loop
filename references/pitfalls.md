@@ -438,3 +438,64 @@ actually exists; it must not be manufactured to satisfy the state machine.
 Either treat `open` as compatible with `PARTIAL`
 (`if open_ and not verified: return None`, else fall through), or add an explicit
 `ar finish --state PARTIAL` override that records the reason verbatim.
+
+
+## 19. The deliverable post-condition reported a false `FAIL` on `paper.html`
+
+**What the code did.** `driver.py:deliverable_check` confirms that each rendered
+deliverable states the run's real phase count. It read the number with a permissive gap:
+
+```python
+m = (re.search(r"phase transitions?[^0-9\n]{0,16}(\d+)", text, re.I)
+     or re.search(r"(\d+)\s+phase transitions?", text, re.I))
+```
+
+The renderers do not agree on where the number goes. `render_tex` and `render_negative` put
+it last (`Phase transitions: 6`), but `render_html` puts it first and inserts a pluralising
+`(s)` between the phrase and the comma:
+
+```html
+6 phase transition(s), 1 iteration(s)
+```
+
+The `[^0-9\n]{0,16}` gap consumed `(s), ` and captured the **iteration** count, because the
+only numbers inside the window were the phase count on the left and the iteration count on
+the right. The first alternative therefore returned `1` where the true value was `6`.
+
+**How it was found.** `ar run --run DIR --fixture exhausted` on a clean install. The fixture
+walks six phases in one iteration, so phases (`6`) and iteration (`1`) differ and the
+collision is exposed:
+
+```
+PAPER POST-CONDITION FAILED: paper/paper.html states 1 phase transition(s) but 6 were visited
+```
+
+The rendered file was in fact correct — it said `6 phase transition(s), 1 iteration(s)`. The
+checker was wrong. Earlier fixtures had not exposed this because `fabrication` renders no
+HTML, and in `solved` the two counts coincide.
+
+**False verdict it produces.** A correct deliverable is reported as a failure of its own
+post-condition, and `run_fixture` then writes that verdict into `archive/failures.jsonl` with
+`kind: DELIVERABLE`. The archive is declared append-only first-class evidence, so the false
+verdict is permanent and indistinguishable from a real one; the `failures archived` KPI is
+inflated by the same amount. A check that cannot distinguish "the deliverable is wrong" from
+"my regex is wrong" is the mirror image of item 16 -- that one could not fail, this one fails
+when it should pass.
+
+**Fix (applied).** Both orders are kept, but the gap is no longer a wildcard, and the plural
+marker is a non-capturing optional group:
+
+```python
+m = (re.search(r"phase transitions?(?:\(s\))?[\s:=\-]*(\d+)", text, re.I)
+     or re.search(r"(\d+)\s+phase transitions?(?:\(s\))?", text, re.I))
+```
+
+Note the parenthesisation: `\(s\)?` would make the `?` bind to `)` alone, so the pattern
+would *require* a literal `(` and would then silently fail every non-HTML deliverable --
+`re.search` would fall through to the second alternative, so the mistake would not announce
+itself on the HTML path that is being tested. `(?:\(s\))?` is the intended group.
+
+Verified against all four rendered forms: `6 phase transition(s), 1 iteration(s)`,
+`Phase transitions: 6. Iterations: 1.`, `- phase transitions: 6`, and a text with no count at
+all (which must still be reported as "does not state the phase count").
+
