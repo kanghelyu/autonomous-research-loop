@@ -19,7 +19,6 @@ a warning is emitted.
 **Secondary trap.** In Lean 4.35 the warning uses backticks, not single quotes.
 A regex written for `'sorry'` silently matches nothing, and the check degrades
 to "always passes".
-
 ## 2. Truncating the proof must keep `:= by`
 
 **Symptom.** The weak-tactic probe cut the file at the last `:= by` and appended
@@ -32,7 +31,6 @@ appearing to work.
 
 **Fix.** Keep `:= by` in the retained prefix. Verified by confirming that `rfl`
 closes `arA n = arA n` and that `simp` does *not* close the real statement.
-
 ## 3. `simplify(lhs - rhs)` is not a decision procedure for summation identities
 
 **Symptom.** For `Sum(binomial(n,k)^2, (k,0,n)) = binomial(2*n,n)`, sympy returns
@@ -45,7 +43,6 @@ identically zero but does not simplify to 0.
 **Fix.** Escalate through a ladder: `simplify` -> `doit` -> `combsimp` ->
 `powsimp`. Confirmed that a deliberately false variant still returns `-1` after
 the full ladder, so the fix does not introduce false positives.
-
 ## 4. One compile per weak tactic is fragile and slow
 
 **Symptom.** Compiling each weak-tactic variant separately meant ten Mathlib
@@ -59,7 +56,6 @@ the goal.
 
 **Note.** `aesop` and `exact?` are opt-in (`lean.deep_weak_probe`) because they
 can dominate compile time.
-
 ## 5. A SKIP is not a PASS
 
 **Symptom.** If `lake` or Mathlib is unavailable, the Lean channels return SKIP.
@@ -69,7 +65,6 @@ mathematical channel at all.
 **Fix.** `_aggregate` requires at least one channel in the `INDEPENDENT` set to
 return PASS. SKIP does not satisfy it. A claim whose only channels SKIP remains
 `open`, and the run cannot reach `SOLVED`.
-
 ## 6. Structural channels must not apply to purely formal claims
 
 **Symptom.** A claim carrying only a Lean formalization has no script, so
@@ -79,7 +74,6 @@ passing structural channels would have made every formal claim permanently
 
 **Fix.** Structural channels run only when the claim declares a `script`. A
 formal-only claim is judged on the independent mathematical channels alone.
-
 ## 7. The counterexample search must not share the buggy implementation
 
 **Symptom.** If the falsification script reuses the same helper as the artifact,
@@ -90,7 +84,6 @@ a wrong implementation is confirmed rather than exposed.
 disagreeing `n` with both sides printed. In the `exhausted` fixture this is what
 refutes the conjecture at `n = 0` instead of letting a consistent-but-wrong table
 pass.
-
 ## 8. Vacuity via `sorry` in a definition
 
 **Symptom.** A definition written with `sorry` makes every statement about it
@@ -99,7 +92,6 @@ compile while meaning nothing.
 **Fix.** The forbidden-token scan runs over the whole file, not just proof
 bodies, so a `sorry` inside a `def` is rejected as well. The protocol states the
 rule explicitly: definitions may not use `sorry`.
-
 ## 9. Statement pinning must be verbatim
 
 **Symptom.** Without pinning, the file can define a different `arA`, or prove a
@@ -109,7 +101,6 @@ statement with the same name but different content, and still compile.
 whitespace and requires the declared statement to appear in the file. This is
 cheap and catches the crude substitution case. The weak-tactic probe and the
 anchor check cover the subtler weakenings.
-
 ## 10. Budget caps must be checked before, not after, the work
 
 **Symptom.** Checking the budget only at the end of a phase lets a run exceed its
@@ -118,7 +109,6 @@ wall-clock limit while waiting for a long compile.
 **Fix.** `decide_terminal` is consulted at every phase boundary and
 `budget_exhausted` is evaluated first, so a spent budget forces `EXHAUSTED` and a
 negative-result report rather than a truncated success.
-
 ## 11. The weak-tactic probe needs a cost bound
 
 **Symptom.** Ten weak tactics on a goal with a free variable took about 85
@@ -135,7 +125,6 @@ that cap (measured: `rfl`, `trivial`, `simp`, `simp_all`, `norm_num`, `omega`,
 makes the probe more permissive, not less. This is a deliberate trade-off, and it
 is the reason the anchor check and the back-translation comparison are separate
 guards rather than being folded into the probe.
-
 ## 12. The anchor check must read the file, not the claim
 
 **Symptom.** The first version compared anchors against
@@ -150,7 +139,6 @@ claim, so the anchors matched.
 anchors are matched against that. The declared statement is still used, but only
 by `lean_kernel` for the verbatim pinning check, where the point is to detect a
 mismatch between declaration and file.
-
 ## 13. Probe blocks must not re-include the file context
 
 **Symptom.** The probe's per-tactic block was built from `prefix`, which is the
@@ -170,7 +158,6 @@ appears exactly once in the probe file.
 **Related trap.** `^\s*` in the declaration regex matches the newline that ends
 the previous line, because `\s` includes `\n`. The declaration match then starts
 one line early, shifting every span. Use `^[ \t]*`.
-
 ## 14. A run with no heartbeat cannot be distinguished from a wedged run
 
 **Symptom.** A live `solved` run showed zero file writes for 7 minutes 24
@@ -228,7 +215,6 @@ failure to record a beat can never itself abort a run.
 **Design note.** The heartbeat is diagnostic only. It must not influence any
 verdict: no channel reads `progress.log`, and nothing in the termination logic
 depends on it.
-
 ## 15. The symbolic channel was unbounded, and its symbol assumptions were being discarded
 
 This is the defect that the heartbeat was built to find, and it is three faults
@@ -311,7 +297,6 @@ substituted `sp.Symbol(k, integer=True)` into an expression parsed with
 assumptions are *distinct objects*, so the substitution matches nothing, every
 row is skipped, `checked` falls to 0 and the channel degrades to SKIP. The
 substitution symbols are now built by the same rule as the parse symbols.
-
 ## 16. A docs-consistency checker that cannot fail
 
 **Symptom.** `scripts/check_docs.py` was written to stop the docs drifting from
@@ -349,7 +334,6 @@ shown to fail. Every check in `check_docs.py` is now exercised by injecting a
 deliberate inconsistency and confirming the failure is reported: six injections,
 six caught. An always-green checker is worse than no checker, because it is
 trusted.
-
 ## 17. The deliverable announced its own outcome as `None`
 
 **Symptom.** A run that had reached `SOLVED` produced a paper whose header read:
@@ -402,8 +386,6 @@ now checked directly.
 returns `FAIL -- contains the unfinalised placeholder 'terminal state: **None**'`,
 and re-rendering the same run after `finish()` returns `PASS`. A post-condition
 that cannot fail is decoration.
-
-
 ## 18. `decide_terminal` cannot reach `PARTIAL` when a claim is legitimately open
 
 **What the docs say.** `SKILL.md` and `README.md` both list three terminal states, with
@@ -438,8 +420,6 @@ actually exists; it must not be manufactured to satisfy the state machine.
 Either treat `open` as compatible with `PARTIAL`
 (`if open_ and not verified: return None`, else fall through), or add an explicit
 `ar finish --state PARTIAL` override that records the reason verbatim.
-
-
 ## 19. The deliverable post-condition reported a false `FAIL` on `paper.html`
 
 **What the code did.** `driver.py:deliverable_check` confirms that each rendered
@@ -498,8 +478,6 @@ itself on the HTML path that is being tested. `(?:\(s\))?` is the intended group
 Verified against all four rendered forms: `6 phase transition(s), 1 iteration(s)`,
 `Phase transitions: 6. Iterations: 1.`, `- phase transitions: 6`, and a text with no count at
 all (which must still be reported as "does not state the phase count").
-
-
 ## 20. The MathAtlas bridge would have written bytecode into the vendored snapshot
 
 **What the code did.** `mathatlas_bridge._load` imports the vendored modules with
@@ -537,4 +515,314 @@ restores the previous value in a `finally`, so the invariant does not depend on 
 process was started. The check that catches a regression is the byte-level `diff -r`
 against the fork, which is how this was confirmed; by design `check_docs` cannot catch
 it, so that diff — not the checker — is the evidence.
+## 21. `extract_statement` truncates a wrapped declaration, failing correct proofs
 
+**What happens.** `roundtrip.extract_statement` cuts the declaration at the first of
+`"\n  "`, `" := "`, `":= by"`, `":="`, `"\nwhere"`, `"\n\n"`. A theorem whose signature is
+wrapped over several lines -- the ordinary formatting of any statement long enough to
+matter -- is therefore read only up to the end of its **first line**. The anchor check then
+compares the claim's anchors against that fragment.
+
+**False verdict it produces.** A correct formalization with a wrapped signature reports
+`lean_statement_fidelity = FAIL`, with the message "Lean statement is missing required
+anchors: [...]", and the claim is marked `failed` even though the kernel channel PASSes and
+the file is exactly right. The direction is the opposite of the usual one: instead of
+letting a weakened statement through, it **blocks a correct proof**. Observed on a
+four-line `theorem ... (h1 : ...) (h2 : ...) : conclusion := by` whose conclusion and two
+hypotheses fell on continuation lines.
+
+**Fix used.** Write the target theorem's statement on a single line. This is a workaround,
+not a fix: it constrains formatting for a reason that has nothing to do with mathematics,
+and a statement long enough to exceed the line width cannot avoid wrapping.
+
+**Fix (not applied, same reason as item 18 -- it changes a verdict-bearing check).**
+Truncate at the proof instead: find the declaration's `:=` that is *not* inside parentheses,
+or parse balanced delimiters and stop at the first `:=` at nesting depth 0. The current
+token list cannot distinguish `(hu1' : u1 ≤ 1)` from the start of a proof.
+## 22. Agent mode has no way to advance the phase machine, and the deliverable check notices
+
+**What happens.** The eight phases advance through `state.Run.advance()`, which increments
+`iteration`, `phases_visited` and `phase_attempts` and logs a `TRANSITION` failure record.
+`advance()` is called only from `driver.run_fixture` -- the scripted fixtures. `ar next`
+merely writes `NEXT_STEP.md` and does not advance anything, and no CLI subcommand reaches
+`advance()` or `mark_phase()`. An agent driving the loop must therefore call
+`state.Run.mark_phase()` itself, as the fixtures do.
+
+**False verdict it produces.** `mark_phase` increments `phases_visited` but deliberately
+leaves `iteration` alone ("Set the current phase WITHOUT touching iteration, attempts or
+budgets"). The renderer prints `iteration` as the run's length; `deliverable_check`
+compares `phases_visited`. After five real phase advances the paper says
+"0 phase transitions" while five were visited, so `ar render` exits 1 with
+"states 0 phase transition(s) but 5 were visited" -- and the deliverable is correct in
+every other respect, including the terminal state. The same divergence means
+`budget_left.iterations` never falls in agent mode, so the iteration budget cannot
+actually stop an agent-driven run.
+
+**Fix used.** Set `iteration` equal to `phases_visited` in `run.json` through the API,
+which is truthful (five advances did happen) but is bookkeeping by hand.
+
+**Fix (not applied).** Give `ar next` an `--advance` flag that calls `advance()`, or have
+`mark_phase` bump `iteration` too. Either makes agent mode and fixture mode agree; the
+current state means the two documented ways to drive the loop produce run states that the
+deliverable check treats differently.
+## 23. `counterexample_search` FAIL means "the claim is false", so a claim *about* an
+exception cannot be verified through it
+
+**What happens.** `_aggregate` returns `failed` the moment
+`channels["counterexample_search"]["status"] == "FAIL"`, before any other channel is
+consulted. `ch_counterexample` returns FAIL precisely when the search *finds* what it was
+asked to look for. That is the right semantics for a claim of the form "X never happens":
+finding X refutes it. It is the wrong semantics for a claim of the form "X happens here",
+which is exactly the shape of a negative-result or classification claim -- the kind this
+loop exists to report honestly.
+
+**False verdict it produces.** A claim whose content is "the exceptional case really is
+exceptional" schedules a counterexample search for the exception, the search succeeds, and
+the claim is marked `failed`. The run's terminal state then reads "refuted by
+counterexample" although nothing was refuted. Worse, this interacts with item 18: a
+`failed` claim is one of the two ways to reach `PARTIAL`, so the wrong verdict is also
+load-bearing for the terminal state.
+
+**Workaround used.** Put the *positive* content in the executed table (the count, the
+measured value, the orbit number) and verify it through `independent_recompute`; then point
+`counterexample_search` at the NEGATION of the claim -- hunt for a violation. The search
+now passes by finding nothing, and a genuine violation still produces FAIL.
+
+**Fix (not applied).** Let the claim declare the polarity, e.g.
+`"counterexample_search": {"script": ..., "artifact": ..., "finding_refutes": false}`,
+defaulting to the current behaviour so existing claims keep their meaning.
+## 24. `sympy.rhs` is an expression in the declared params, not necessarily a constant
+
+Worth recording because it is undocumented and it decides whether a claim can use the
+`independent_recompute` channel at all. `ch_independent_recompute` parses `sympy.rhs` with
+the free symbols taken from `params.keys()`, then substitutes each row's own parameter
+values. So a claim whose expected value *varies from row to row* is expressible: declare
+the varying quantity as a column, list it in `params`, and write `sympy.rhs` as an
+expression in it. A claim asserting "the count is 1 generically and 2 in the exceptional
+case" is one table and one expression, `1 + at_critical_ratio`, rather than two claims.
+
+Two related details of the same channel. `columns.lhs` is an optional second on-table
+check: if the table carries both a predicted and a measured column, the channel compares
+them row by row and fails on the first disagreement, which is a sharper test than the
+expression comparison. And a bare constant is allowed (`sympy.rhs = "1"` with `free: []`),
+which is the right way to assert that a measured column is uniformly equal to one value.
+## 25. The budget check short-circuits the content check, so a FINISHED run is reported
+EXHAUSTED and filed as a negative result
+
+**What happens.** `decide_terminal` asks `budget_exhausted()` first and returns
+`("EXHAUSTED", reason)` the moment it fires, before it ever looks at the claims:
+
+```python
+ex = self.budget_exhausted()
+if ex:
+    return "EXHAUSTED", ex
+...
+if verified and failed:
+    return "PARTIAL", f"{len(verified)} passed, {len(failed)} refuted by counterexample"
+```
+
+`budget_exhausted` fires on either the iteration budget or the wall-clock budget
+(`left["minutes"] <= 0`).
+
+**False verdict it produces.** A run whose claims are all resolved -- 12 verified, 1 refuted,
+0 open, no gate unmet, which is the documentation's own definition of `PARTIAL` -- is
+reported `EXHAUSTED` merely because the wall clock passed the configured limit. And the
+terminal state selects the DELIVERABLE, so `ar render` writes `paper/negative_result.md`,
+whose body states "terminal state: **EXHAUSTED**" and "every candidate assertion was
+refuted" while listing all twelve claims as **verified**. The report contradicts itself, and
+it contradicts itself in the direction that matters: a successful run is filed as a negative
+result. That is the failure mode the loop exists to prevent, and it is the most consequential
+defect found so far.
+
+The specification is wrong too, not only the code: the table lists `EXHAUSTED` as "budget
+spent, or every candidate refuted". "Budget spent" should mean "stopped early with the
+question unresolved", not "resolved the question, slowly". The open-claims branch
+(`if open_: return None`) shows the intended design -- the budget is the fallback for when
+the content CANNOT be resolved.
+
+**Why it fires in practice.** The budget is consumed by the verification battery, which
+re-executes every claim's script twice plus a probe run, and recompiles every Lean claim.
+With 13 claims and two Lean files that is 7-9 minutes per `ar verify`, so a handful of verify
+cycles exhausts a default wall-clock budget without a minute of wasted work.
+
+**Workaround used.** Raise `wall_clock_min` above the elapsed time. This is truthful in the
+case at hand (128 minutes of real work had been done and every claim was resolved), and it
+restores the `PARTIAL` verdict and the paper deliverable. Note also that `ar render` does NOT
+remove the deliverable of a previous terminal state: the stale `negative_result.md` had to be
+moved aside by hand, and it was moved to `archive/` rather than deleted so the record of the
+transient misreport survives.
+
+**Fix (not applied -- same reason as items 18, 21 and 23: it changes a verdict-bearing
+check).** Decide the content first and consult the budget only when the content is
+unresolved, e.g. return `None` from the content branches when a claim is open and let the
+budget check follow them; and have `ar render` remove or supersede the previous terminal
+state's deliverable.
+## 26. Re-registering a claim discards its verdicts, so a one-word fix costs a full
+battery re-run
+
+**What happens.** `ar add-claim` writes a fresh record from the definition file. The verdict
+fields (`status`, `channels`, `channel_evidence`) belong to the BATTERY, not to the
+definition, so the new record starts `open`. There is no `ar update-claim` and no in-place
+edit.
+
+**Cost.** Correcting one character of a claim's prose -- in the case observed, a
+cross-reference inside the `comment` field, which the renderer prints into the paper --
+reset a `verified` claim to `open`. An open claim fails gate G4 and forces a full
+`ar verify`: with 13 claims and two Lean files, 7-9 minutes of recomputation to change a word
+that no channel reads.
+
+**Worse: it APPENDS.** `ar add-claim` does not replace a record with the same `id`; it
+appends a second one. The run then carried `C13` twice, both `verified`, and the summary
+reported "13 passed" where there are 13 claims in total -- a count that is wrong in the
+flattering direction, which is the direction that matters. The battery re-verifies every
+record it finds, so the duplicate is genuinely verified twice and nothing flags it. The
+duplicate had to be removed through `Run.rewrite_claims` with the stale record filtered out.
+Note that the two records are distinguishable only by their CONTENT, not by any id or
+timestamp, so removing the right one means diffing the prose.
+
+**Fix (not applied -- it does not change a verdict, but it does touch claim storage).** Let
+`ar add-claim` replace an existing record with the same `id` in place, and preserve
+`channels`, `channel_evidence` and `status` when the claim's *verifiable* fields (`script`,
+`artifact`, `params`, `columns`, `sympy`, `lean`, `counterexample_search`, `limits`) are
+unchanged -- resetting them only when one of those changed, since those, and only those, are
+what the battery reads. At minimum, refuse a duplicate `id` rather than appending it.
+## 27. A counterexample search can report a 100% violation, and the harness is the likelier
+culprit
+
+**What happened.** A new `counterexample_search` script for a claim about a corner Hessian
+reported that the computed value disagreed with the closed form on EVERY one of its 171
+rational parameter pairs, and disagreed in SIGN on 61 of them. The claim was true. Three
+separate harness faults produced those numbers:
+
+1. the variable that should have been the saturated expression `sqrt((1-a**2)*(1-b**2))` was
+   declared as a free `sympy` symbol, so the derivative held it CONSTANT -- at one parameter
+   value the linear terms then cancelled and the computed second derivative was `0` where the
+   truth was `-1`. That one line produced all 171 mismatches;
+2. the off-diagonal Hessian entry was compared against the DIAGONAL reference instead of
+   against zero -- two different quantities scored against one reference, which is the same
+   category error as item 8;
+3. the difference scheme used a fixed step `h = 1e-2`, whose `O(h**4)` truncation grows like
+   `(p/J**2) * h**2` for this family and reached 3.8 percent at one corner of the sweep. That
+   is truncation, and it was reported as a violation.
+
+**Why it matters.** A unanimous negative verdict is the most alarming-looking output the
+battery can produce and the least informative about the claim: if a statement is false it
+usually fails on a SET of cases with structure, not on all of them uniformly. The size of a
+reported violation is not evidence about where the error is.
+
+**Practice.** When a fresh check reports a violation on ~100% of its rows, debug the harness
+before touching the claim. Make the decisive front of a counterexample search EXACT where that
+is possible -- rational parameters, symbolic differentiation, no step size anywhere -- so that
+no truncation error can hide inside it. Then keep the numeric route only as a cross-check, in
+the regime where its conditioning is known to be good, and adapt its step to the parameters
+(`h ~ 1e-4 * J / sqrt(p)` here) instead of fixing it.
+## 28. `independent_recompute` builds `sp.Integer` from the table, so every declared param
+must be an integer
+
+**What happens.** The channel does
+`subs = {sym: sp.Integer(rec[k]) for k in free}` for `free = list(params.keys())`. A row value
+of `1.5` raises inside `sp.Integer`, the exception is swallowed by `continue`, `checked` stays
+at 0, and the channel returns SKIP with "no comparable rows" -- which does not satisfy
+`_aggregate`, so the claim stays `open` with no diagnostic pointing at the cause.
+
+**Practice.** Keep every declared param integral and push the real value into the table's other
+columns. A real coupling `J` is declared as `Jnum` with the table carrying `J = Jnum/4` in a
+detail field and the closed form written in `Jnum`. Non-integer parameter values can still be
+covered by the claim's other channels.
+## 29. A `counterexample_search` script must leave `counterexample` unset and must stay quiet
+
+**What happens.** The channel reads `table.get("counterexample")` and returns FAIL when it is
+truthy. A script that writes a diagnostic there -- even a string -- refutes its own claim. The
+runner also records `stdout_sha` and `stdout_tail` per artifact, so a script that prints its
+progress on every run adds noise to the provenance and, if the print is not deterministic,
+can make two reruns differ.
+
+**Practice.** Write `"counterexample": None` unless a genuine violation of the claim AS
+STATED was found, keep the hunt's worst deviations and findings in a separate `findings` key,
+and print nothing. Scope violations -- a hypothesis being used, a case outside the stated
+domain -- belong in `findings`, not in `counterexample`.
+## 30. A reduced functional must be re-derived from the closed form, not remembered
+
+**What happened.** A closed form of the shape `sum_{i<j} (n_i^T J_ij n_j)^2` was read as if the
+sum stood INSIDE the square, so a probe used `J^2 (sum_i sqrt(u_i u_{i+1}))^2` where the correct
+reduction is `J^2 sum_i u_i u_{i+1}`. The two agree at `n = 2` (one term) and diverge from
+`n = 3` on. On the wrong functional an interior point beat every vertex by 2.18 percent at
+`n = 4`, and the conclusion about to be recorded -- that a theorem of the note is restricted to
+equal parameters -- was FALSE. With the correct functional the same family shows zero violations
+in 90 random trials.
+
+**Why this one is worse than the usual slip.** The wrong functional is not ill-defined, not
+singular, and not obviously wrong: it is smooth, and its interior maximum is real. **A false
+result can be internally consistent.** So "the computation found an interior maximum" is not
+evidence that the functional is right, and no tolerance or refinement will catch the error --
+refining the grid makes the spurious interior maximum *sharper*.
+
+**Practice.** Whenever a claim rests on a reduced objective, (a) re-derive the reduction from the
+closed form's per-term structure on paper before coding it, and (b) build a **second,
+structurally different route to the same number** and compare the two. Here that second route is
+exact enumeration over the `2^n` vertices versus a fine grid on the cube. Agreement between two
+different methods is evidence; agreement of a method with itself is not.
+
+**Related.** Items 5 and 8 were factor slips between two readings of one formula; this is the
+shape-slip version, and the first one whose effect would have SHRUNK a result rather than
+inflated it -- which is the direction that is easiest to believe and hardest to notice.
+
+## 31. A control that cannot fail
+
+**What the code did.** A new claim's artifact carried a control: on the rows with a
+constant field, the general closed form must collapse to the equal-field one. Its first
+version computed
+
+```python
+return (DEN * max(h2 * n, m * m * (n - 1))) // DEN, max(h2 * n, m * m * (n - 1))
+```
+
+and compared the two halves of the returned tuple. `DEN` divides the first expression, so
+the two halves are the same integer for every input, and the control reported "agree" on
+every row -- it would have reported "agree" if the closed form had been wrong by any
+amount whatever.
+
+**Why it is not just item 16 again.** Item 16 is a checker that fails for the wrong
+reason; this is a check that cannot fail at all. The distinction matters because the
+second is invisible: a mis-typed regex eventually produces a suspicious verdict, whereas a
+tautology produces a reassuring one, on every row, forever, and it is counted as evidence.
+
+**How it was caught.** By reading, before the artifact was ever run: for each check, name
+an input that would make it return "no". If no such input exists, the check is decoration.
+
+**Fix.** The control now compares two quantities of different origin -- the value assembled
+by the recurrence against the value read off the field and the coupling directly. This is
+the same requirement items 5, 8 and 30 impose from the other side: the criterion has to be
+reachable by a second, structurally different route, and a route that cannot disagree is
+not a second route.
+
+## 32. An identity check cannot see that its inputs violate the hypothesis
+
+**What happened.** A claim re-derived a reduction in exact arithmetic, which needs rational
+points of the sphere. The sampler used `(2pq, p^2-q^2, p^2+q^2)/(p^2+q^2)`, whose norm is
+`sqrt(2)` and not `1`. Every point it produced was off the sphere, and nothing downstream
+noticed -- because the identity under test was an algebraic identity in `n` in `R^3` and held
+off the sphere as well. The exact identity check passed on every sample.
+
+**What exposed it.** The inequality. A point of norm `sqrt(2)` can have `n_iz^2 = 1` together
+with `n_ix^2 != 0`, and the resulting value exceeded the maximum over corner MASAs by `3/32` --
+which would have been recorded as a COUNTEREXAMPLE to a theorem that is in fact true. A false
+negative about a true statement, produced by the checker rather than by the mathematics.
+
+**Why it is the mirror image of item 31.** Item 31 is a check that cannot fail. This is a check
+that fails, loudly, about the wrong thing: it verifies an implication and never verifies the
+antecedent. The distinction is worth keeping because the repair differs. Item 31's repair is to
+compare two quantities of different origin; this one's repair is to ASSERT THE HYPOTHESIS --
+the artifact now tests `|n_i| = 1` on every sample and reports a violation if it fails.
+
+**Fix.** Correct the parametrisation to `(2p, 2q, p^2+q^2-1)/(p^2+q^2+1)`, whose norm is 1
+because `4p^2 + 4q^2 + (p^2+q^2-1)^2 = (p^2+q^2+1)^2`; add the domain assertion; and keep the
+defective formula as a control in the counterexample search, regenerating the off-sphere point
+from it and asserting BOTH that the domain check flags it AND that, with the check removed, it
+would be reported as a counterexample. A search that cannot see the error it exists to rule out
+proves nothing, and this control fails the run if it stops firing.
+
+**The general rule.** A verification channel guards a statement only if it also guards the
+domain. Where a claim's hypothesis is not enforced by the type system -- `n` in `S^2`, a
+non-negative integer, a non-empty set -- the artifact has to assert it, because an identity
+between two expressions is silent about where the expressions came from.

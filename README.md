@@ -354,7 +354,7 @@ because it is trusted.
 - `SKILL.md` — the operating contract for the agent.
 - `references/protocol.md` — phases, gates, claim schema, strategy ladder, and
   the mapping from the PRBench failure taxonomy to individual channels.
-- `references/pitfalls.md` — twenty defects found while building this, each
+- `references/pitfalls.md` — thirty-two defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing
