@@ -826,3 +826,31 @@ proves nothing, and this control fails the run if it stops firing.
 domain. Where a claim's hypothesis is not enforced by the type system -- `n` in `S^2`, a
 non-negative integer, a non-empty set -- the artifact has to assert it, because an identity
 between two expressions is silent about where the expressions came from.
+
+## 33. A criterion computed from the wrong variables refutes a true claim
+
+**What happened.** A counterexample search checked a closed form that holds for every
+tree. The two constants `J` and `h` were drawn first and the weight lists were then built
+from them -- but on half the draws the lists were drawn at random instead, and a random
+list can happen to be constant. The test read `J` and `h` from the DRAW rather than from
+the lists actually used, so whenever the random branch produced a constant list the
+comparison was against the wrong target. Eight configurations were reported as failures
+of a formula that holds.
+
+**Why this is worse than a wrong number.** A hit on that front writes
+`counterexample`, a truthy `counterexample` fails the channel, and a failed
+`counterexample_search` fails the claim on its own (`_aggregate` returns `failed` before
+it consults anything else). So a defect in the CHECK would have refuted a true theorem
+and closed the run in `EXHAUSTED` with a negative-result report. The mathematics was
+never in question; the plumbing was.
+
+**Fix.** Read the criterion off the same data the object was built from -- here, the
+constant value off the list that is actually passed in, not off the variable that seeded
+it. One line.
+
+**The general rule.** A check has two inputs: the object and the criterion. Guarding the
+object while computing the criterion from a different source is a silent way to fail a
+true claim, and it is silent precisely because both sides look well-formed. The habit
+that catches it is to ask, for each comparison, where each side came from and whether
+they came from the same place. This is item 13's lesson (a mis-subscripted table)
+generalised from an index to a provenance.
