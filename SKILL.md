@@ -253,6 +253,46 @@ auxiliary lemmas above it are preserved by the probe.
 - `pdflatex` for the `.tex` deliverable is optional; the `.tex` is written as
   pure ASCII and asserted by byte scan.
 
+## MathAtlas bridge (optional, offline)
+
+`mathatlas/` is a source snapshot of a separate research-assistance project,
+reachable through `ar mathatlas`. It sits outside the phase machine: nothing here
+is a verification channel, nothing contributes to a claim verdict, and no run
+needs it in order to finish. Reach for it when a run wants a reading list or a
+share-boundary audit; otherwise ignore it.
+
+| Surface | Phase it serves | Purpose |
+|---|---|---|
+| `ar mathatlas profile` | SCOPE | Validate the declarative institution profiles |
+| `ar mathatlas retrieve` | LITERATURE | Deterministic BM25 retrieval over a pluggable JSONL corpus |
+| `ar mathatlas boundary` | after PAPER | Share-boundary audit, of the snapshot or of a run tree with `--scope run` |
+| `ar mathatlas selftest` | any time | The snapshot's manifest check plus its own synthetic suite |
+
+Exit codes are 0 pass, 1 fail, 2 `REFUSED` and 4 `SKIP`. `REFUSED` means a
+precondition for a trustworthy verdict is unmet; `SKIP` means the question is
+empty or undecidable here. Neither is a pass, and both are ordinary on this
+machine: `ar mathatlas profile` exits 2 because the snapshot's validator pins its
+own runtime before a profile verdict may be relied on, and `ar mathatlas retrieve`
+exits 4 for a query the ASCII tokenizer reduces to no terms -- which is what any
+Chinese query does. Read the stated reason rather than the code.
+
+Two rules protect the thing worth protecting:
+
+- **Never widen `mathatlas/share_manifest.json`.** That allowlist is the
+  snapshot's governance. A file the loop wants and the manifest omits needs the
+  author's agreement, not a new line of JSON.
+- **Never present ARL's policy as the snapshot's.** `ar mathatlas boundary
+  --scope run` audits a run tree under ARL's own policy, named `arl_run_boundary_v1`
+  in its output. It reuses the snapshot's credential patterns and path rules but
+  not its extension list, because a run tree carries evidence formats that a
+  source tree does not.
+
+Do not wire any of this into the battery, and do not route generation or blind
+judging through it: those need models and two independent human reviewers, and
+the loop's guarantees are worth more than the feature. `references/mathatlas.md`
+holds the provenance, the publishing constraint on the snapshot, and the platform
+workaround for the snapshot's symlink-averse temporary-directory guard.
+
 ## Reference material
 
 - `references/protocol.md` — phase and gate specification, claim schema,
@@ -260,6 +300,10 @@ auxiliary lemmas above it are preserved by the probe.
   individual channels.
 - `references/pitfalls.md` — defects found while building and testing this
   engine, each with the false verdict it would have produced.
+- `references/mathatlas.md` — the vendored `mathatlas/` snapshot: provenance and
+  how to reproduce its verification, the governance rule for its allowlist, what
+  the bridge deliberately refuses to do, the licensing constraint on publishing
+  the snapshot, and the macOS temp-directory defect it works around.
 - `scripts/check_docs.py` — asserts that the channel set, the CLI surface and
   the documented run layout agree with the implementation, in both directions.
   Run it after changing any of them; its own failure modes are recorded as

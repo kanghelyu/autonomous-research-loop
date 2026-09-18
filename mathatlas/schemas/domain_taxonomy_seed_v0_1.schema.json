@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mathatlas.invalid/schemas/domain-taxonomy-seed-v0.1",
+  "title": "MathAtlas query-domain taxonomy seed v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "maxProperties": 13,
+  "required": [
+    "authority_effects",
+    "bridges",
+    "domains",
+    "format",
+    "parents",
+    "replacement_policy",
+    "schema_locator",
+    "seed_role",
+    "source_projection",
+    "status",
+    "taxonomy_id",
+    "taxonomy_semantic_root",
+    "version"
+  ],
+  "properties": {
+    "format": {
+      "const": "mathatlas.domain-taxonomy-seed.v0_1"
+    },
+    "taxonomy_id": {
+      "$ref": "#/$defs/taxonomyId"
+    },
+    "version": {
+      "$ref": "#/$defs/version"
+    },
+    "status": {
+      "const": "DECLARATIVE_NON_AUTHORIZING"
+    },
+    "seed_role": {
+      "enum": [
+        "INSTITUTION_INITIAL_COVERAGE_SEED_REPLACEABLE",
+        "INSTITUTION_PROFILE_REPLACEMENT"
+      ]
+    },
+    "schema_locator": {
+      "$ref": "#/$defs/artifactLocator"
+    },
+    "source_projection": {
+      "$ref": "#/$defs/sourceProjection"
+    },
+    "replacement_policy": {
+      "$ref": "#/$defs/replacementPolicy"
+    },
+    "authority_effects": {
+      "$ref": "#/$defs/authorityEffects"
+    },
+    "parents": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/parent"
+      }
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/domain"
+      }
+    },
+    "bridges": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/bridge"
+      }
+    },
+    "taxonomy_semantic_root": {
+      "$ref": "#/$defs/semanticRoot"
+    }
+  },
+  "$defs": {
+    "artifactLocator": {
+      "allOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*(?![\\s\\S])"
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "pattern": "^/"
+              },
+              {
+                "pattern": "^[A-Za-z]:"
+              },
+              {
+                "pattern": "\\\\"
+              },
+              {
+                "pattern": "//"
+              },
+              {
+                "pattern": "^(?:\\.|\\.\\.)(?:/|(?![\\s\\S]))"
+              },
+              {
+                "pattern": "/(?:\\.|\\.\\.)(?:/|(?![\\s\\S]))"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "authorityEffects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declarative_only",
+        "executable_plugin_allowed",
+        "model_execution_authorized",
+        "network_authorized",
+        "production_authorized",
+        "runtime_authorized",
+        "secret_read_authorized",
+        "write_effect_authorized"
+      ],
+      "properties": {
+        "declarative_only": {
+          "const": true
+        },
+        "executable_plugin_allowed": {
+          "const": false
+        },
+        "runtime_authorized": {
+          "const": false
+        },
+        "network_authorized": {
+          "const": false
+        },
+        "secret_read_authorized": {
+          "const": false
+        },
+        "model_execution_authorized": {
+          "const": false
+        },
+        "production_authorized": {
+          "const": false
+        },
+        "write_effect_authorized": {
+          "const": false
+        }
+      }
+    },
+    "bridge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bridge_id",
+        "description",
+        "display_name",
+        "endpoint_node_ids",
+        "routing_role"
+      ],
+      "properties": {
+        "bridge_id": {
+          "$ref": "#/$defs/bridgeId"
+        },
+        "display_name": {
+          "$ref": "#/$defs/displayName"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "endpoint_node_ids": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/parentId"
+              },
+              {
+                "$ref": "#/$defs/domainId"
+              }
+            ]
+          }
+        },
+        "routing_role": {
+          "const": "RELATION_HINT_ONLY"
+        }
+      }
+    },
+    "bridgeId": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 96,
+      "pattern": "^bridge\\.[a-z][a-z0-9_]{0,87}(?![\\s\\S])"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "pattern": "^[^\\r\\n]+(?![\\s\\S])"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\r\\n]+(?![\\s\\S])"
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "display_name",
+        "domain_id",
+        "primary_parent_id",
+        "routing_eligible",
+        "secondary_parent_ids",
+        "source_tag"
+      ],
+      "properties": {
+        "domain_id": {
+          "$ref": "#/$defs/domainId"
+        },
+        "display_name": {
+          "$ref": "#/$defs/displayName"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "source_tag": {
+          "$ref": "#/$defs/slug"
+        },
+        "primary_parent_id": {
+          "$ref": "#/$defs/parentId"
+        },
+        "secondary_parent_ids": {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/parentId"
+          }
+        },
+        "routing_eligible": {
+          "const": true
+        }
+      }
+    },
+    "domainId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 96,
+      "pattern": "^domain\\.[a-z][a-z0-9_]{0,87}(?![\\s\\S])"
+    },
+    "parent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "display_name",
+        "parent_id",
+        "source_topics"
+      ],
+      "properties": {
+        "parent_id": {
+          "$ref": "#/$defs/parentId"
+        },
+        "display_name": {
+          "$ref": "#/$defs/displayName"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "source_topics": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[^\\r\\n]+(?![\\s\\S])"
+          }
+        }
+      }
+    },
+    "parentId": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 96,
+      "pattern": "^pack\\.[a-z][a-z0-9_]{0,89}(?![\\s\\S])"
+    },
+    "replacementPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bridge_count_max",
+        "bridge_count_min",
+        "changes_require_new_version",
+        "domain_count_max",
+        "domain_count_min",
+        "parent_count_max",
+        "parent_count_min",
+        "profile_may_replace_full_taxonomy",
+        "stable_ids_immutable_within_version"
+      ],
+      "properties": {
+        "profile_may_replace_full_taxonomy": {
+          "const": true
+        },
+        "domain_count_min": {
+          "const": 1
+        },
+        "domain_count_max": {
+          "const": 256
+        },
+        "parent_count_min": {
+          "const": 1
+        },
+        "parent_count_max": {
+          "const": 64
+        },
+        "bridge_count_min": {
+          "const": 0
+        },
+        "bridge_count_max": {
+          "const": 256
+        },
+        "stable_ids_immutable_within_version": {
+          "const": true
+        },
+        "changes_require_new_version": {
+          "const": true
+        }
+      }
+    },
+    "semanticRoot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "covers",
+        "sha256"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "sha256-canonical-json-v1"
+        },
+        "covers": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "prefixItems": [
+            {
+              "const": "parents"
+            },
+            {
+              "const": "domains"
+            },
+            {
+              "const": "bridges"
+            }
+          ],
+          "items": false
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 88,
+      "pattern": "^[a-z][a-z0-9_]{0,87}(?![\\s\\S])"
+    },
+    "sourceProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_locator",
+        "byte_length",
+        "projected_fields",
+        "projection_kind",
+        "sha256"
+      ],
+      "properties": {
+        "projection_kind": {
+          "enum": [
+            "MECHANICAL_SCOPE_PROJECTION",
+            "INSTITUTION_PROFILE_REPLACEMENT"
+          ]
+        },
+        "artifact_locator": {
+          "$ref": "#/$defs/artifactLocator"
+        },
+        "byte_length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "projected_fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*(?![\\s\\S])"
+          }
+        }
+      }
+    },
+    "taxonomyId": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 128,
+      "pattern": "^tax\\.[a-z][a-z0-9_]{0,63}(?:\\.[a-z][a-z0-9_]{0,63})*(?![\\s\\S])"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 32,
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[a-z0-9]+(?:[.-][a-z0-9]+)*)?(?![\\s\\S])"
+    }
+  }
+}

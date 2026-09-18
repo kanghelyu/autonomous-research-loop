@@ -93,6 +93,12 @@ Three checks, in increasing cost. All three must pass.
 # expected: exit status 0, "terminal : EXHAUSTED", and
 #           "deliverable PASS paper/negative_result.md" *and*
 #           "deliverable PASS paper/paper.html"
+
+# 4e. the vendored MathAtlas snapshot (about ten seconds; needs numpy and sympy)
+./scripts/ar mathatlas boundary
+# expected: exit status 0 and "files=48"
+./scripts/ar mathatlas selftest
+# expected: exit status 0, "ran=118", and "passed=True"
 ```
 
 If 4c passes, the engine works. The `fabrication` fixture is the right smoke
@@ -348,8 +354,46 @@ because it is trusted.
 - `SKILL.md` — the operating contract for the agent.
 - `references/protocol.md` — phases, gates, claim schema, strategy ladder, and
   the mapping from the PRBench failure taxonomy to individual channels.
-- `references/pitfalls.md` — seventeen defects found while building this, each
+- `references/pitfalls.md` — twenty defects found while building this, each
   with the false verdict it would have produced.
+- `references/mathatlas.md` — provenance of the vendored snapshot, the governance
+  rule for its allowlist, the platform defect it works around, and the licensing
+  constraint on publishing it.
+
+## MathAtlas bridge
+
+`mathatlas/` is a byte-identical snapshot of a separate research-assistance
+project, exposed through `ar mathatlas`. It is optional, offline and read-only,
+it sits outside the phase machine, and nothing in it is a verification channel or
+contributes to a claim verdict.
+
+```sh
+AR=./scripts/ar
+
+$AR mathatlas profile                    # validate the institution profiles
+$AR mathatlas retrieve --corpus docs.jsonl --query "modular inclusion"
+$AR mathatlas boundary                   # the snapshot against its own manifest
+$AR mathatlas boundary --scope run --run ./runs/q1
+$AR mathatlas selftest                   # the snapshot's own synthetic suite
+```
+
+Exit codes are `0` pass, `1` fail, `2` `REFUSED` (a precondition for a trustworthy
+verdict is unmet) and `4` `SKIP` (the question is empty or undecidable here).
+Neither `REFUSED` nor `SKIP` is a pass, and both are normal: `profile` exits 2
+because the snapshot's validator pins its own runtime, and `retrieve` exits 4 for
+a query its ASCII tokenizer reduces to no terms, which is every Chinese query.
+
+Two rules, both about not damaging the snapshot:
+
+- never widen its `share_manifest.json`; that allowlist is its governance, and a
+  file the loop wants and the manifest omits needs the author's agreement;
+- `boundary --scope run` audits a run tree under ARL's own policy, named
+  `arl_run_boundary_v1` in its output — it is not the snapshot's whitelist.
+
+The snapshot carries no licence and belongs to its author, so it must be removed
+or licensed before this repository is ever made public. See
+`references/mathatlas.md` for provenance, the macOS temp-directory defect the
+bridge works around, and what the bridge deliberately refuses to do.
 
 ## Requirements
 
@@ -357,9 +401,14 @@ because it is trusted.
 |---|---|---|
 | Python 3.11+ | everything | `$AR_PYTHON`, then `~/.workbuddy-ai/binaries/python/envs/default/bin/python`, then `python3` on `PATH` |
 | `sympy` | symbolic channels | must be importable by the chosen interpreter — verify it is the one you think it is, see step 3 |
+| `numpy` | the vendored MathAtlas engine, hence `ar mathatlas retrieve` and `selftest` | must be importable by the chosen interpreter |
 | Lean 4 + Mathlib | kernel channels | `$AR_LAKE` / `$AR_MATHLIB`, else auto-search |
 | `pdflatex` | compiling the `.tex` deliverable | optional; the `.tex` is written as pure ASCII |
 
 Missing `sympy` or Mathlib degrades the affected channels to `SKIP`. A claim
 whose channels all `SKIP` stays `open`, so the run cannot reach `SOLVED` by
 omission — it degrades to `PARTIAL` instead.
+
+The vendored snapshot also declares `onnxruntime` and `tokenizers`, which only its
+embedding and model-transport paths need. Nothing the bridge exposes requires
+them, so they are not listed above and are not installed.

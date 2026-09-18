@@ -12,6 +12,7 @@ import sys
 
 from . import driver as drv
 from . import exec as ex
+from . import mathatlas_bridge as mb
 from . import render as rd
 from . import roundtrip as rt
 from . import state as st
@@ -222,6 +223,11 @@ def build() -> argparse.ArgumentParser:
     q = sub.add_parser("finish", help="close the run at its terminal state")
     q.add_argument("--run", required=True)
     q.set_defaults(fn=cmd_finish)
+
+    # The MathAtlas bridge is deliberately a sibling of the run commands rather
+    # than a phase inside one: it is offline, read-only, and contributes to no
+    # claim verdict, so it must not be reachable from the battery.
+    mb.add_parser(sub)
     return p
 
 

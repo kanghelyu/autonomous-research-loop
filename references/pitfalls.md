@@ -499,3 +499,42 @@ Verified against all four rendered forms: `6 phase transition(s), 1 iteration(s)
 `Phase transitions: 6. Iterations: 1.`, `- phase transitions: 6`, and a text with no count at
 all (which must still be reported as "does not state the phase count").
 
+
+## 20. The MathAtlas bridge would have written bytecode into the vendored snapshot
+
+**What the code did.** `mathatlas_bridge._load` imports the vendored modules with
+`importlib.util.spec_from_file_location(...).exec_module`. `SourceFileLoader` writes a
+`__pycache__` directory beside the source unless `sys.dont_write_bytecode` is set, and
+the first version of the bridge did not set it.
+
+**Why it looked fine.** The agent environment exports `PYTHONDONTWRITEBYTECODE=1`, so
+every run in the environment where the bridge was written left the snapshot clean. The
+invariant held for reasons that had nothing to do with the code. On a stock machine the
+first `ar mathatlas retrieve` creates
+`mathatlas/pipelines/experiment_local_v1_0/__pycache__/`, and the snapshot is no longer
+the thing it is claimed to be.
+
+**False verdict it produces.** The snapshot's stated property is "byte-identical to the
+reviewed fork". One bridge call is enough to make that false, and no check reports it:
+`scripts/check_docs.py` deliberately ignores `__pycache__` when verifying the snapshot
+against its manifest, because a bytecode cache is not part of any reviewed source set
+and refusing it would fail on every machine that has ever imported the tree. The claim
+would therefore rot while the checker printed `OK` — the exact shape of item 16, a
+checker that cannot fail protecting a claim it cannot test.
+
+**How it was found.** While fault-injecting the new snapshot check: deleting a
+manifest-listed file and adding an unreviewed file were both caught, and the
+deliberately-allowed `__pycache__` case was not — which raised the question of where a
+`__pycache__` could come from in the first place. It came from the bridge.
+
+**Evidence.** With `PYTHONDONTWRITEBYTECODE` unset, importing
+`pipelines/experiment_local_v1_0/retrieval_engine_v1_0.py` by file path produces exactly
+one `__pycache__` directory; with the flag set around `exec_module` it produces none.
+Both branches were run, in that order, from a scratch copy.
+
+**Fix (applied).** `_load` sets `sys.dont_write_bytecode` around `exec_module` and
+restores the previous value in a `finally`, so the invariant does not depend on where the
+process was started. The check that catches a regression is the byte-level `diff -r`
+against the fork, which is how this was confirmed; by design `check_docs` cannot catch
+it, so that diff — not the checker — is the evidence.
+

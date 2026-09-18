@@ -13,13 +13,19 @@ Checked:
      subcommand is documented.
   4. Every relative path the docs tell the reader to expect inside a run
      directory is actually created by `Run.create`.
+  5. The vendored MathAtlas snapshot matches its own manifest exactly, and every
+     `ar mathatlas <surface>` in the docs is real, and vice versa.
+  6. The number of entries in `references/pitfalls.md` matches the count the
+     README states about it.
 
-Run it after touching the channel set, the CLI surface, or the run layout:
+Run it after touching the channel set, the CLI surface, the run layout, or the
+vendored MathAtlas snapshot:
 
     python scripts/check_docs.py            # exit 0 = consistent
 """
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import sys
@@ -43,6 +49,15 @@ DOCS = [ROOT / "SKILL.md", ROOT / "README.md", ROOT / "references" / "protocol.m
 
 WORDS = {3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight",
          9: "nine", 10: "ten", 11: "eleven", 12: "twelve"}
+
+#: Spelled-out counts for the defect log, which is longer than a channel list.
+NUMBER_WORDS = {
+    1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven",
+    8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen",
+    14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen",
+    18: "eighteen", 19: "nineteen", 20: "twenty", 21: "twenty-one",
+    22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five",
+}
 
 problems: list[str] = []
 
@@ -154,11 +169,105 @@ def check_layout(text: str) -> None:
             problems.append(f"docs promise `{p}` in a run directory but init does not create it")
 
 
+def check_mathatlas(text: str) -> None:
+    """The vendored snapshot and the bridge surface must agree with the docs.
+
+    Two distinct failure modes, both silent without this check:
+
+    * the snapshot is *partial or polluted* -- a file the review manifest lists
+      is absent, or the tree carries files the manifest never reviewed. The
+      vendor's own checker validates only the listed files and is content to
+      ignore extras, which is right for its own boundary but wrong for a
+      snapshot whose whole claim is "byte-identical to the reviewed fork".
+    * a bridge surface is added or renamed without the docs following, so the
+      agent reads about a subcommand that does not exist.
+    """
+    root = ROOT / "mathatlas"
+    manifest_p = root / "share_manifest.json"
+    if not manifest_p.is_file():
+        problems.append("mathatlas/ has no share_manifest.json -- snapshot missing")
+        return
+    try:
+        manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        problems.append(f"vendored share_manifest.json is unreadable: {exc}")
+        return
+    if manifest.get("schema") != "mathatlas.source_share_manifest.v1":
+        problems.append("vendored manifest declares an unexpected schema")
+
+    declared = set(manifest.get("files") or [])
+    if not declared:
+        problems.append("vendored manifest declares no files")
+    for name in sorted(p for p in declared if not (root / p).is_file())[:8]:
+        problems.append(f"vendored manifest lists `{name}` but the file is absent")
+
+    on_disk = {str(p.relative_to(root)) for p in root.rglob("*")
+               if p.is_file() and "__pycache__" not in p.parts}
+    for name in sorted(on_disk - declared)[:8]:
+        problems.append(f"vendored tree contains `{name}`, which the manifest never reviewed")
+
+    # Nested subcommands are invisible to check_cli, which only walks the
+    # top-level subparsers, so the bridge needs its own pass.
+    choices = arcli.build()._subparsers._group_actions[0].choices  # noqa: SLF001
+    mm = choices.get("mathatlas")
+    if mm is None:
+        problems.append("no `mathatlas` subcommand is registered")
+        return
+    real = set(mm._subparsers._group_actions[0].choices)  # noqa: SLF001
+    for surface in sorted(real):
+        if not re.search(rf"ar mathatlas {re.escape(surface)}\b", text):
+            problems.append(f"`ar mathatlas {surface}` exists but is not documented")
+    for m in re.finditer(r"ar mathatlas ([a-z][a-z-]+)", text):
+        if m.group(1) not in real:
+            line = text[:m.start()].count("\n") + 1
+            problems.append(
+                f"docs reference `ar mathatlas {m.group(1)}` (line {line}) "
+                f"but it is not a subcommand")
+
+
+def check_pitfalls(text: str) -> None:
+    """The defect log and the count the docs claim about it must agree.
+
+    This drifts silently by construction: appending an entry to pitfalls.md
+    cannot fail any check that only reads code, which is why it had already
+    drifted before this check existed -- the log held eighteen entries while the
+    README said seventeen. The log is excluded from the prose scan (its case
+    studies quote broken strings verbatim), so the count is checked here
+    instead.
+    """
+    log = ROOT / "references" / "pitfalls.md"
+    if not log.is_file():
+        problems.append("references/pitfalls.md is missing")
+        return
+    numbers = [int(n) for n in re.findall(r"^## (\d+)\.", log.read_text(encoding="utf-8"), re.M)]
+    if not numbers:
+        problems.append("references/pitfalls.md contains no numbered entries")
+        return
+    if numbers != list(range(1, len(numbers) + 1)):
+        problems.append(
+            f"references/pitfalls.md numbering is not 1..{len(numbers)} contiguous: "
+            f"{numbers[:12]}{' ...' if len(numbers) > 12 else ''}")
+
+    expected = NUMBER_WORDS.get(len(numbers))
+    for m in re.finditer(r"([A-Za-z][A-Za-z-]*) defects found", text):
+        if expected and m.group(1).lower() != expected:
+            line = text[:m.start()].count("\n") + 1
+            problems.append(
+                f"docs say '{m.group(0)}' (line {line}) but the defect log holds "
+                f"{len(numbers)} entries")
+        elif expected is None:
+            problems.append(
+                f"defect log holds {len(numbers)} entries, outside the range this "
+                f"check can spell; extend NUMBER_WORDS")
+
+
 def main() -> int:
     text = docs_text()
     check_channels(text)
     check_cli(text)
     check_layout(text)
+    check_mathatlas(text)
+    check_pitfalls(text)
 
     if problems:
         print(f"FAIL -- {len(problems)} inconsistency(ies):\n")
@@ -166,8 +275,8 @@ def main() -> int:
             print("  -", p)
         return 1
     n = len(implemented_channels())
-    print(f"OK -- {n} channels, all subcommands, and the documented run layout agree "
-          f"with the implementation")
+    print(f"OK -- {n} channels, all subcommands, the documented run layout and the "
+          f"MathAtlas bridge agree with the implementation")
     return 0
 
 
