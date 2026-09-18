@@ -21,7 +21,7 @@ on a user's behalf, run these steps in order and stop at the first failure.
 ```sh
 SKILLS="${SKILLS:-$HOME/.workbuddy-ai/skills}"
 mkdir -p "$SKILLS"
-git clone <REPO_URL> "$SKILLS/autonomous-research-loop"
+git clone https://github.com/kanghelyu/autonomous-research-loop.git "$SKILLS/autonomous-research-loop"
 cd "$SKILLS/autonomous-research-loop"
 ```
 
