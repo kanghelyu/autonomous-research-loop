@@ -202,11 +202,14 @@ summarise between dispatches.
     ar dispatch   --run DIR                        # the plan and the delegation messages
     # ... spawn each role as a sub-agent in parallel where independent ...
     ar dispatch   --run DIR --record --role arl-adversary --agent adv-1
+    # ... record EVERY role the plan asks for; an inline decision is recorded too ...
     ar dispatch   --run DIR --freeze               # MANDATORY: after first claims, before artifacts
     # ... loop: EXECUTE (parallel builders) -> VERIFY -> repair if FAIL -> re-verify ...
     ar dispatch   --run DIR --check                # before every battery run; refuses if criteria moved
     ar verify     --run DIR                        # refuses (exit 3) unless frozen and unchanged
     ar gate       --run DIR --gate GX --ok true --evidence "<file or claim>"
+                                                   # refuses (exit 2) without the phase's literature pass
+                                                   # AND a recorded dispatch for every planned role
     ar phase      --run DIR --to NEXT
     ar finish     --run DIR                        # only stop here, never on a summary
 
@@ -256,3 +259,40 @@ report is a claim about the literature, not evidence of having read it.
 The loop's guarantee is that a deliverable can never be reached through an un-surveyed
 phase. If the prior art for a proof was never looked up, the gate that would have
 certified the proof stays unmet.
+
+## 12. The delegation gate
+
+The engine **plans** a fan-out; it does not **spawn**. `ar dispatch` prints the plan
+and the delegation messages and returns. The host agent is the thing that spawns. That
+split is deliberate (see §6: delegation is off by default, and the orchestrator is the
+host agent rather than a third model), but it leaves one shortcut the engine could
+otherwise not see: an orchestrator that **skips the delegation entirely**, does the
+work inline, and closes the gate — leaving a run that used zero sub-agents
+indistinguishable from one that used six.
+
+So `ar gate --ok true` requires, in addition to the evidence and the literature pass,
+that every role `plan()` asks for in that phase has an entry in `dispatch.jsonl` for
+that phase. Any result satisfies it — `dispatched`, `blocked`, `inline`, or `done`:
+
+    ar dispatch --run DIR --record --role arl-artifact-builder --agent b-2
+    ar dispatch --run DIR --record --role arl-scoper --result inline --note "one-line restatement; no fresh context needed"
+
+The property this enforces is *accountability, not parallelism*: doing the work inline
+is permitted, but it must be a recorded decision rather than silence. Parallelism
+itself stays a host discipline (§9) — the engine cannot observe whether two sub-agents
+actually ran concurrently, and a spawner inside the engine would make every verdict
+depend on the spawning environment, which is exactly what the fixtures and
+`check_docs.py` exist to keep out.
+
+Two details:
+
+- **Phase-scoped.** Only entries recorded *in the gate's phase* count. A role
+  dispatched in `LITERATURE` does not satisfy `G3`.
+- **Literature is exempt.** `arl-literature` is planned for `LITERATURE` and
+  `EXECUTE`, but its work is already certified by the stronger `literature.jsonl`
+  ledger (§11), so the gate does not also demand a dispatch line for it. Demanding two
+  records for one act is redundant bookkeeping, and redundant bookkeeping is what
+  trains a user to look for a way around the gate.
+
+`VERIFY` (`G4`) dispatches nobody (§1) and has neither prerequisite: it is a program,
+not a research phase.

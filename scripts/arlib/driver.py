@@ -573,6 +573,10 @@ def agent_next(run) -> pathlib.Path:
         "- Never edit a verification criterion to make a check pass.",
         "- Never close a phase gate without a recorded literature pass for that phase "
         "(broad survey, or a targeted `ar lit --phase EXECUTE --claim <id>` pass for the core proof).",
+        "- Never close a phase gate before recording the dispatch the plan asks for. Every role "
+        "`ar dispatch` plans for this phase needs an entry in dispatch.jsonl (result dispatched, "
+        "blocked, inline or done). Doing the work inline is allowed; leaving no record of that "
+        "decision is not -- the gate refuses (exit 2).",
         "- Never register a theorem as `numeric`/`identity` to avoid Lean; a proof target is "
         "`kind: formal` with a `lean` block, and `ar verify` refuses a formal claim with no Lean statement.",
         "",

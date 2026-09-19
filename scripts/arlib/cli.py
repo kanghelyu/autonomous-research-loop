@@ -139,6 +139,13 @@ def cmd_gate(a) -> int:
     assumption: the loop may have skipped the survey that would have shown the
     result was already known. VERIFY (G4) is the only gate with no literature
     pre-requisite, because it is a deterministic program, not a research phase.
+
+    And it requires that the roles the plan asks for in that phase were actually
+    recorded as dispatched (or explicitly declared inline/blocked). The engine can
+    plan a fan-out but it cannot spawn, so the one shortcut it can still catch is a
+    phase whose delegation was silently skipped -- the work done inline with no
+    trace, and no gate the wiser. A dispatch entry of any result satisfies this;
+    silence does not.
     """
     run = _run(a.run)
     if a.ok and not a.evidence:
@@ -161,6 +168,16 @@ def cmd_gate(a) -> int:
                            f"record one first with `ar lit --phase {need} "
                            f"--file review/<artifact>`")
                 print(msg, file=sys.stderr)
+                return 2
+            missing = dp.unrecorded_roles(run, need)
+            if missing:
+                print(f"gate {a.gate} requires a recorded dispatch for the {need} "
+                      f"role(s) the plan asks for: " + ", ".join(missing)
+                      + ". Record each with `ar dispatch --run <DIR> --record --role <r>`; "
+                        "if you did the work inline instead, say so with `--result inline "
+                        "--note <why>`. A phase whose roles were neither dispatched nor "
+                        "declared inline is a phase that skipped its delegation.",
+                      file=sys.stderr)
                 return 2
     run.set_gate(a.gate, a.ok, note=a.note or "", evidence=a.evidence or "")
     print(json.dumps(run.meta["gates"], indent=2))

@@ -195,6 +195,32 @@ def max_subagents() -> int:
         return DEFAULT_MAX_SUBAGENTS
 
 
+def roles_for_phase(phase: str) -> list:
+    """The role names ``plan()`` dispatches for this phase.
+
+    Empty for a phase in ``NO_DISPATCH``. This exists as a function rather than a
+    literal at each call site so that the delegation gate requires *exactly* what
+    the plan asks for: two hand-maintained copies of the same list drift, and the
+    one that drifts is always the one the gate reads.
+
+    ``arl-literature`` is intentionally included here (it really is planned for
+    both LITERATURE and EXECUTE); it is excluded by the gate instead, in
+    ``unrecorded_roles``, because its work is already certified by the stronger
+    literature ledger.
+    """
+    if phase in NO_DISPATCH:
+        return []
+    out = []
+    for name, r in ROLES.items():
+        rp = r["phase"]
+        if isinstance(rp, (list, tuple)):
+            if phase in rp:
+                out.append(name)
+        elif rp == phase:
+            out.append(name)
+    return sorted(out)
+
+
 # ---------------------------------------------------------------------- plan
 
 def _claim_count(run) -> int:
@@ -486,3 +512,32 @@ def blocked_roles(run) -> list:
     """Roles whose most recent dispatch came back blocked."""
     return sorted(r for r, rec in last_by_role(run).items()
                   if rec.get("result") == "blocked")
+
+
+#: Roles whose work is certified by a *different* ledger, so the delegation gate
+#: must not also demand a dispatch record for them. ``arl-literature`` writes a
+#: pass into ``literature.jsonl`` (via ``ar lit``), which ``ar gate`` requires
+#: separately and more strictly than a dispatch line would. Asking for both is the
+#: kind of redundant bookkeeping that trains a user to look for a way around it.
+GATE_EXEMPT_ROLES = ("arl-literature",)
+
+
+def unrecorded_roles(run, phase: str) -> list:
+    """Planned roles for ``phase`` that have no dispatch record in that phase.
+
+    This is the delegation gate's predicate. The engine can *plan* a fan-out but it
+    cannot *spawn* -- the host agent spawns -- so the failure it can catch is the
+    silent one: an orchestrator that skipped the delegation and did the work inline
+    without saying so. A ledger entry of any result ("dispatched", "blocked",
+    "inline", "done") satisfies this; silence does not. Doing the work inline is
+    allowed; leaving no trace of the decision is not.
+
+    Only entries recorded *in this phase* count, so a role dispatched in an earlier
+    phase does not satisfy the gate for a later one. ``GATE_EXEMPT_ROLES`` are
+    dropped before the check.
+    """
+    planned = [r for r in roles_for_phase(phase) if r not in GATE_EXEMPT_ROLES]
+    if not planned:
+        return []
+    seen = {rec.get("role") for rec in ledger(run) if rec.get("phase") == phase}
+    return [r for r in planned if r not in seen]

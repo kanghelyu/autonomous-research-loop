@@ -1,8 +1,8 @@
 ---
 name: autonomous-research-loop
-description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停. The loop also refuses to verify a theorem (kind: formal) that declares no Lean statement, and refuses to close a phase gate without a recorded literature pass for that phase.
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停. The loop also refuses to verify a theorem (kind: formal) that declares no Lean statement, refuses to close a phase gate without a recorded literature pass for that phase, and refuses to close a phase gate without a recorded dispatch for the roles the plan asks for in that phase.
 agent_created: true
-version: 1.3.0
+version: 1.4.0
 ---
 
 # Autonomous Research Loop
@@ -55,10 +55,12 @@ a gate through without evidence. Where a check can be relaxed to turn a FAIL int
 PASS, the engine refuses the result instead of trusting it. Laziness here is not a
 style issue: a research deliverable that was reached by skipping steps is a
 deliverable that is wrong, and the whole point of the battery is to make that
-impossible to hide. The two shortcuts the engine now refuses outright: a phase gate
+impossible to hide. The three shortcuts the engine now refuses outright: a phase gate
 closed with no recorded literature pass for that phase (`ar gate --ok true` returns
-exit 2), and a `formal` claim that declares no `lean` statement (`ar verify`
-returns exit 3).
+exit 2), a phase gate closed with no recorded dispatch for the roles the plan asks
+for in that phase (same exit 2 — doing the work inline is allowed, leaving no trace
+of the decision is not), and a `formal` claim that declares no `lean` statement
+(`ar verify` returns exit 3).
 
 Terminal states are exactly three, and none of them is "asked the user":
 
@@ -180,21 +182,25 @@ is produced between actions.
       targeted at the core non-trivial proof or computation of a specific claim
       (`--claim <id>`) — the initial LITERATURE sweep had no concrete
       sub-questions, so the proof needs its own pass now that its details are
-      known. A phase gate cannot be closed without the matching pass (step 7).
-   3. Record each dispatch with `ar dispatch --record --role ROLE --agent AGENT`.
-   4. For `EXECUTE` with multiple claims: spawn one `arl-artifact-builder` per numeric
+      known. A phase gate cannot be closed without the matching pass (step 8).
+   4. Record every role the plan asks for with `ar dispatch --record --role ROLE
+      --agent AGENT`. A role you decide to do inline must be recorded too, with
+      `--result inline --note <why>`: the gate refuses to close a phase whose
+      planned roles were neither dispatched nor explicitly declared inline (step
+      8). Silence is the one thing that does not pass.
+   5. For `EXECUTE` with multiple claims: spawn one `arl-artifact-builder` per numeric
       claim and one `arl-formalizer` per formal claim in parallel. They own disjoint
       files and do not block each other.
-   5. For `VERIFY`, run `ar verify` directly — the battery is a program and dispatches
+   6. For `VERIFY`, run `ar verify` directly — the battery is a program and dispatches
       nobody. Run `ar dispatch --check` first; if it reports moved criteria, the
       freeze has been violated and the run is invalid.
-   6. After the phase work is committed to disk, confirm the expected files exist
+   7. After the phase work is committed to disk, confirm the expected files exist
       (e.g. `lean/` and `artifacts/` for `EXECUTE`, `workstreams/` claims for
       `HYPOTHESIS`) — a sub-agent's report is not evidence that the files are there.
-   7. Close the gate this phase was meant to serve with `ar gate --gate GX --ok true
+   8. Close the gate this phase was meant to serve with `ar gate --gate GX --ok true
       --evidence "<file or claim id that proves the gate>"`. Do not mark a gate
       without citing the artifact that justifies it.
-   8. If a claim fails verification, route it back to `EXECUTE` for repair rather than
+   9. If a claim fails verification, route it back to `EXECUTE` for repair rather than
       summarising the failure. Use `ar phase --to EXECUTE` with a note naming the
       failing claim and channel. Re-enter repair until `max_roundtrip_rounds` /
       `max_phase_attempts` is hit, then record the obligation — never just degrade.
@@ -306,6 +312,13 @@ delegate, and the sources this layer was built from — is in
   matching pass, so "the literature is already covered" is never an unrecorded
   assumption — the initial LITERATURE sweep was broad and did not yet know the
   concrete sub-questions the proof would raise.
+- Never close a phase gate before recording the dispatch the plan asks for. Every
+  role `ar dispatch` plans for that phase needs an entry in `dispatch.jsonl`
+  (`ar dispatch --record --role R`, with result `dispatched`, `blocked`, `inline`
+  or `done`). Doing the work inline is allowed; leaving no record of that decision
+  is not — the engine can plan a fan-out but cannot spawn, so the only shortcut it
+  can still catch is a phase whose delegation was silently skipped. `ar gate --ok
+  true` refuses (exit 2) until the planned roles are accounted for.
 - Never register a theorem — a statement to be proved — as `numeric` or
   `identity` to avoid the formalizer. A proof target is `kind: formal` with a
   `lean` block, and `ar verify` refuses (exit 3) a `formal` claim that declares
@@ -330,6 +343,7 @@ orchestrator knows what "least lazy" actually means and cannot drift into them.
 | Produce a mid-run summary and stop | the run ends on a prose boundary, not on a result | the continuous execution contract: only `ar finish` stops the loop |
 | Close a phase gate with no literature pass | the run assumes prior art it never actually surveyed | `ar gate --ok true` requires the matching `ar lit` entry for that phase (exit 2); EXECUTE requires a targeted pass with `--claim` |
 | Register a theorem as `numeric` to skip Lean | a proof claim that was never formalized looks verified on the numeric channels | the scope-keeper flags a proof registered as numeric; `ar verify` refuses (exit 3) a `formal` claim with no `lean` declaration |
+| Close a phase gate with no dispatch record | the phase's delegation was skipped and the work done inline with nothing to show for the decision | `ar gate --ok true` refuses (exit 2) until every role the plan asks for that phase has a `dispatch.jsonl` entry — an explicit `--result inline` counts, silence does not |
 
 ## The verification battery
 
