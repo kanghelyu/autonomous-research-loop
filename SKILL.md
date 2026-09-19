@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server (lemma retrieval by type and by meaning, goal and diagnostic inspection after every change, parallel tactic trials at one node, `lean_verify` on the named declaration), statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The run is anchored to the question it was given: `init` copies the question verbatim into `anchor.json`, SCOPE writes the sharpened question and the operational success criterion into the same file before any claim exists, the criteria freeze hashes them, and a derived gate G7 refuses SOLVED until the run names claims that passed the battery as its answer to that criterion -- so a long run cannot drift onto a neighbouring problem, prove it correctly, and still report success. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, when a long research run risks answering a question nobody asked, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏. The loop also refuses to verify a theorem (kind: formal) that declares no Lean statement, refuses to close a phase gate without a recorded literature pass for that phase, refuses to close a phase gate without a recorded dispatch for the roles the plan asks for in that phase, refuses to close G0 without a written anchor, and refuses to set G7 by hand.
 agent_created: true
-version: 1.6.0
+version: 1.6.1
 ---
 
 # Autonomous Research Loop
@@ -631,3 +631,9 @@ workaround for the snapshot's symlink-averse temporary-directory guard.
   generated `agents/*.md` all agree with the implementation, in both directions.
   Run it after changing any of them; its own failure modes are recorded as pitfalls
   item 16.
+- `scripts/tests/` — the two suites that cover the guards a doc check cannot:
+  `test_anchor.py` (the question anchor, gate G7, the discharge — 36 assertions)
+  and `test_delegation_gate.py` (the gate prerequisites, including the anchor
+  prerequisite on G0). Both run the CLI against throwaway runs and assert exit codes
+  and observable state. Run them from anywhere:
+  `python3 scripts/tests/test_anchor.py`, `python3 scripts/tests/test_delegation_gate.py`.
