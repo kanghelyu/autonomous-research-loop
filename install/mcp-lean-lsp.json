@@ -1,0 +1,27 @@
+{
+  "_comment": [
+    "Merge the lean-lsp entry below into the mcpServers object of this machine's agent",
+    "MCP config ($WORKBUDDY_CONFIG_DIR/mcp.json, usually ~/.workbuddy/mcp.json or",
+    "~/.workbuddy-ai/mcp.json). Do NOT replace the whole file -- add this one key.",
+    "Replace every /Users/YOU with this machine's real home directory, as an ABSOLUTE path.",
+    "After writing it, the server does not start by itself: the user must click Trust in",
+    "the connector management UI, or restart the session.",
+    "Storage seen working on 2026-09-19: lean-lsp-mcp v0.30.0, 23 tools, Lean 4.35.0-rc2."
+  ],
+  "lean-lsp": {
+    "type": "stdio",
+    "command": "/Users/YOU/.local/bin/uvx",
+    "args": ["lean-lsp-mcp"],
+    "env": {
+      "PATH": "/Users/YOU/.elan/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+      "LEAN_LOG_LEVEL": "WARNING"
+    }
+  },
+  "_notes": {
+    "why PATH": "the server shells out to lake/lean; without ~/.elan/bin first it will not find them",
+    "why no ELAN_HOME": "only needed when elan lives somewhere other than the default ~/.elan",
+    "why no --lean-project-path": "optional; without it the tools resolve the project from the file path",
+    "absolute-paths-only": "with no --lean-project-path, pass ABSOLUTE file paths to the tools. A project-relative path returns an empty result silently -- no error, which reads as a broken server",
+    "prereq": "uv (astral.sh/uv) installed, then: uv tool install lean-lsp-mcp"
+  }
+}

@@ -516,6 +516,22 @@ trailing channel count, an undocumented new channel, and a promised file that
 which is the point: a checker that always passes is worse than no checker,
 because it is trusted.
 
+## Installing on another machine
+
+`install/` holds everything generic about getting this engine running somewhere else: the
+runbook (`START-HERE.md`), the acceptance test (`install-check.sh`), the Lean language server's
+MCP entry, and the sentence to paste at the agent doing the install. The release bundle is a
+**build artifact**:
+
+```sh
+sh scripts/make-bundle.sh --zip     # writes ~/Desktop/arl-handoff/ and its zip
+sh install/install-check.sh         # exit 0 means this machine is good to go
+```
+
+Maintainers: `RELEASING.md` is the release procedure, including the step that decides whether a
+change belongs in this repository at all (generic) or in the project that produced it
+(project-specific).
+
 ## Documentation
 
 - `SKILL.md` — the operating contract for the agent.

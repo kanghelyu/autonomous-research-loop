@@ -1,0 +1,101 @@
+# Releasing `autonomous-research-loop`
+
+The maintainer's procedure for cutting a version. It is here, in the repository, rather than
+in a personal skill on one machine, because the ordering and the traps are properties of this
+engine and not of my laptop.
+
+## 1. Decide whether the change is generic or project-specific
+
+This is the first step because it determines everything after it.
+
+- **Generic** — the change makes sense for any research question: a new refusal, a corrected
+  verdict rule, a clarification of the contract, a fix to the engine. Land it, version it, push
+  it. Do not hold a general-purpose engine's improvements for per-change approval; that turns
+  infrastructure into a queue.
+- **Project-specific** — the change encodes one question's structure, one run's field names,
+  one collaboration's convention. It does not belong in this repository at all. Write it in
+  the project's workspace, or as a skill for that project, and leave the engine alone.
+
+The failure in both directions is real and both have happened here: a run once rewrote this
+skill's rules from inside a run (pitfall 51), and later the maintainer's own rule forbade
+touching it without approval — which would have held generic fixes hostage. The line is not
+"who is editing" but "does this apply to the next question".
+
+## 2. Land the change with its demonstration
+
+A new guard is not accepted until it has been shown to fire on **real history** — an actual run
+tree with actual claims, not a fixture written for it. Two guards shipped in v1.6.x could not
+be demonstrated this way and were therefore unverifiable in practice; every guard since has a
+recorded demonstration:
+
+    python3 scripts/tests/test_gate_guards.py     # includes the real-ledger regressions
+    sh install/install-check.sh                   # the acceptance test, both layouts
+
+If it cannot be demonstrated, it is a proposal, not a release: write it to the project's
+`SKILL-FEEDBACK.md` and leave the engine at the old version.
+
+## 3. Run the whole gate
+
+    python3 scripts/check_docs.py          # channels, gates, CLI surface, layout, budget, agents
+    python3 scripts/write_agents.py --check
+    python3 scripts/tests/test_anchor.py
+    python3 scripts/tests/test_delegation_gate.py
+    python3 scripts/tests/test_gate_guards.py
+    sh scripts/ar run --run /tmp/x --fixture exhausted      # seconds
+    sh scripts/ar run --run /tmp/x --fixture fabrication    # seconds
+    sh scripts/ar run --run /tmp/x --fixture solved         # needs Mathlib, ~3-8 minutes, run it in the background
+
+And compile with an old interpreter, because a file that parses on the machine that wrote it
+may not parse anywhere else:
+
+    find scripts -name '*.py' -exec /usr/bin/python3 -m py_compile {} +
+
+`ast.parse(src, feature_version=(3, 9))` does **not** catch PEP 701 syntax (backslashes in
+f-string expressions); only a real old interpreter does. v1.8.1 exists because of that gap.
+
+## 4. Bump the version and describe the *why*
+
+`SKILL.md`'s frontmatter carries the version. The commit message is the record: what the defect
+was, how it was measured, what the fix is, and what was verified. Write it to a file and pass
+it with `git commit -F`, because a backtick inside a double-quoted `-m` argument is silently
+command-substituted and the sentence loses a word.
+
+## 5. Push, then bring every copy to the same commit
+
+There are several copies of this skill on one machine, and they drift silently. After pushing:
+
+    git -C <each clone> fetch origin && git -C <each clone> reset --hard origin/main
+
+Verify by **blob sha**, not by reading a rendered page:
+
+    git rev-parse HEAD:<path>     # local
+    gh api repos/<owner>/<repo>/contents/<path>?ref=main --jq .sha    # remote
+
+Two copies of the same instrument is a way of editing it by accident: v1.3.0–v1.7.0 were
+invisible to every research run for hours because the copy those runs load sat seven commits
+behind and nothing noticed.
+
+## 6. Regenerate the release bundle
+
+    sh scripts/make-bundle.sh [--zip]
+
+It writes `~/Desktop/arl-handoff/` from this repository. The bundle is a **build artifact**; do
+not edit it in place, because then it is a second hand-maintained copy of the same files with
+the same drift problem.
+
+## Traps worth not rediscovering
+
+- `check_docs.py` compares the documented channel count, the gate list, the CLI surface and the
+  run layout against the implementation **in both directions**. Adding a channel without
+  documenting it fails; so does removing one and leaving the doc. Fix the doc, do not relax the
+  check.
+- A new mandatory prerequisite breaks the scripted fixtures and the test suites. Expect it, and
+  give the fixtures an explicit escaped hatch (`scripted_reason=`) rather than weakening the
+  prerequisite.
+- The fixture `solved` needs the Lean toolchain and a built Mathlib; it takes minutes. Run it in
+  the background and keep working.
+- `SKILL.md` has a line budget in `check_docs.py`. When it is exceeded, move rationale into
+  `references/` — and if the budget starts causing surgery rather than discipline, raise it
+  deliberately and record why in the check itself.
+- Do not let two background jobs write the same output file: they truncate and then interleave
+  at independent offsets, and the result reads as a truncated run rather than a corrupted one.

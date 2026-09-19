@@ -23,6 +23,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import os
 import tempfile
 
 SKILL = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -301,8 +302,26 @@ check("`gaps` is scanned by the declared-kind check as well",
                "gaps": ["we prove it for every n"], "latex": ""}]})())))
 
 # ------------------------------------------- 6. the same check, against the real ledger
-LEDGER = pathlib.Path("/Users/andylyu/WorkBuddy AI/2026-09-16-21-58-32/ar-run-masa-uniqueness")
-if not (LEDGER / "claims.jsonl").is_file():
+def _find_ledger():
+    """A real run tree to regress against, if this machine has one.
+
+    Not a hardcoded path: these regressions are about behaviour on a *historical* ledger, and
+    any machine that has one should run them. `AR_LEDGER` wins; otherwise the first run tree
+    under the usual workspace roots; otherwise the section is skipped and says so, rather than
+    silently not running.
+    """
+    env = os.environ.get("AR_LEDGER")
+    if env and (pathlib.Path(env) / "claims.jsonl").is_file():
+        return pathlib.Path(env)
+    for base in (pathlib.Path.home() / "WorkBuddy AI", pathlib.Path.home() / "WorkBuddy"):
+        if base.is_dir():
+            for p in sorted(base.glob("*/*/ar-run-*/claims.jsonl")):
+                return p.parent
+    return None
+
+
+LEDGER = _find_ledger() or pathlib.Path("/nonexistent")
+if LEDGER == pathlib.Path("/nonexistent"):
     print("  [skip] the historical ledger is not on this machine")
 else:
     r = st.Run(str(LEDGER)).load()
@@ -403,7 +422,7 @@ check("the triage ledger carries the cause and the note",
 rc, _, err = call("render", "--run", run4)
 check("render no longer refuses on triage grounds", rc != 3, f"rc={rc}")
 
-LEDGER2 = pathlib.Path("/Users/andylyu/WorkBuddy AI/2026-09-16-21-58-32/ar-run-masa-uniqueness")
+LEDGER2 = LEDGER
 if (LEDGER2 / "claims.jsonl").is_file():
     lr = st.Run(str(LEDGER2)).load()
     check("the real ledger: its one refuted claim is untriaged",

@@ -1,0 +1,60 @@
+#!/bin/sh
+# Build the release bundle from this repository.
+#
+# The bundle is what gets carried to another machine: the skill tree plus install/. It is a
+# BUILD ARTIFACT. Edit the repository and regenerate; do not edit the bundle in place, because
+# then it is a second hand-maintained copy of the same files, and the two drift silently --
+# which is the failure that made five releases invisible to the runs that needed them
+# (references/pitfalls.md 51).
+#
+#   sh scripts/make-bundle.sh            # writes ~/Desktop/arl-handoff/
+#   sh scripts/make-bundle.sh --zip      # and ~/Desktop/arl-handoff.zip, with a manifest
+#   OUT=/elsewhere sh scripts/make-bundle.sh
+set -eu
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${OUT:-$HOME/Desktop/arl-handoff}"
+ZIP=no
+[ "${1:-}" = "--zip" ] && ZIP=yes
+
+[ -f "$REPO/SKILL.md" ] || { echo "make-bundle: $REPO is not the skill tree" >&2; exit 2; }
+[ -d "$REPO/install" ]  || { echo "make-bundle: no install/ directory" >&2; exit 2; }
+
+mkdir -p "$OUT/autonomous-research-loop"
+
+# The skill, minus everything that is machine state or disposable.
+rsync -a --delete \
+      --exclude '.git/' --exclude '__pycache__/' --exclude '*.pyc' --exclude '.DS_Store' \
+      "$REPO/" "$OUT/autonomous-research-loop/"
+
+# The installer, flat beside the skill tree so the bundle looks like what START-HERE describes.
+mkdir -p "$OUT"
+for f in START-HERE.md install-check.sh mcp-lean-lsp.json PROMPT.txt; do
+    cp "$REPO/install/$f" "$OUT/$f"
+done
+chmod +x "$OUT/install-check.sh"
+
+# The proposals file is a property of the project that produced it, not of the engine, so it is
+# not copied from the repository. Carry it by hand from the project workspace if a machine needs
+# to see what is pending; see SKILL.md "Do not edit this skill from inside a run".
+
+if [ "$ZIP" = "yes" ]; then
+    python3 - "$OUT" <<'PY'
+import hashlib, pathlib, sys
+D = pathlib.Path(sys.argv[1])
+rows = [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(D)}"
+        for f in sorted(D.rglob("*")) if f.is_file() and f.name != "MANIFEST.txt"]
+(D / "MANIFEST.txt").write_text("\n".join(rows) + "\n", encoding="utf-8")
+print(f"  manifest: {len(rows)} files")
+PY
+    rm -f "$OUT.zip"
+    ( cd "$(dirname "$OUT")" && zip -qr "$OUT.zip" "$(basename "$OUT")" \
+        -x '*.DS_Store' -x '*__pycache__*' )
+    echo "  zip: $OUT.zip"
+fi
+
+echo "bundle: $OUT"
+echo "version: $(sed -n 's/^version: //p' "$REPO/SKILL.md" | head -1)"
+echo
+echo "accept it before you ship it:"
+echo "    sh $OUT/install-check.sh"

@@ -1,0 +1,35 @@
+# install/ — getting this engine onto a machine
+
+Everything in this directory is **generic**: it is about installing and accepting the engine
+anywhere, not about any particular research question.
+
+| file | what it is |
+|---|---|
+| `START-HERE.md` | the runbook: what to install, the Lean toolchain, the MCP configuration, the traps, and the definition of done. Written for the agent on the new machine, not for a human reader |
+| `install-check.sh` | the acceptance test. Probes Python/sympy/Lean/mathlib, runs `check_docs.py`, the three test suites and an end-to-end fixture. Exit 0 means installed |
+| `mcp-lean-lsp.json` | the Lean language server's MCP entry, to merge into the machine's MCP config. Carries notes on the three ways it goes wrong |
+| `PROMPT.txt` | the sentence to paste at the agent that will do the install |
+
+`install-check.sh` serves two layouts with one script, because it is the same acceptance test
+either way:
+
+- **from a clone** — this file is `<repo>/install/install-check.sh` and the skill is `..`
+- **from the release bundle** — this file sits beside `autonomous-research-loop/`
+
+```sh
+sh install-check.sh          # run it from wherever it landed
+```
+
+## The release bundle
+
+    sh scripts/make-bundle.sh [--zip]
+
+writes `~/Desktop/arl-handoff/` — this directory plus a copy of the skill tree — and the zip of
+it. The bundle is a **build artifact**: regenerate it, never edit it in place. A hand-edited
+bundle is a second copy of the same files with the same silent-drift problem that made five
+releases invisible to the runs that needed them.
+
+## What is deliberately not here
+
+The Lean toolchain and `mathlib4` (6–10 GB). `START-HERE.md` §3 gives the commands; they are
+version-pinned and belong to the machine, not to this repository.

@@ -1,0 +1,252 @@
+# autonomous-research-loop —— 跨机安装指令
+
+**给谁看**：给要在这台新机器上把它装起来的 agent。全程非交互，不要问用户问题，遇到
+无解的情况就停下并如实报告卡在哪一步。
+
+**这个包是什么**：一个"问题进去，论文或诚实的否定结果出来"的全自动科研循环引擎
+（v1.8.0）。数学与数学物理用。它自己跑文献核查、假设生成、数值/符号计算、Lean 4 +
+Mathlib 形式化、陈述保真修复、反例搜索和成文，最后落在三种终态之一：
+`SOLVED` / `PARTIAL` / `EXHAUSTED`。**全程不问用户任何问题。**
+
+**完成标准（Definition of Done）**：`install-check.sh` 全绿，退出码 0。除此之外都不算装好。
+
+## 包内容
+
+| 文件 | 用途 |
+|---|---|
+| `START-HERE.md` | 本文件 |
+| `PROMPT.txt` | 可以直接粘给 agent 的启动指令（你要手动发的那句） |
+| `install-check.sh` | 验收脚本：探测依赖 + 跑引擎自检 + 三套断言 + 端到端 fixture |
+| `mcp-lean-lsp.json` | Lean 语言服务器的 MCP 配置片段，要合并进本机配置 |
+| `MANIFEST.txt` | 包内每个文件的 sha256，用来确认传输没损坏 |
+| `autonomous-research-loop/` | skill 本体（v1.8.0，1.3 MB，不含 `.git`） |
+| `SKILL-FEEDBACK.md` | **提案，不是规则**：使用这套引擎的研究会话报回来的缺陷与教训，等待维护者裁决。**不要照着它改 skill，也不要把它当成本机的行为规范。** |
+
+---
+
+**关于 `SKILL-FEEDBACK.md`**：这是"改 skill 要走提案"这条规则的产物 —— 研究运行发现缺陷时
+写在这里，由维护者决定是否落地。目前的条目包括两条值得注意的：一条是**判据冻结没有覆盖
+`comment`/`gaps`**（于是某条 claim 的冻结部分是真的、未冻结的散文却断言了一个假定理，而改掉
+那段散文不会动到任何一个被 hash 的字节）；另一条是**文献核查只查到摘要页会双向出错**——
+"这个先例不存在"这种**否定**结论和肯定结论一样未经核实，而在新颖性判断里更危险，因为它
+看着像尽职、实际在抬高新颖性。两条都还只是提案。
+
+## 0. 先看清楚"什么必须装、什么可以晚点装"
+
+| 组件 | 必需？ | 不装的后果 |
+|---|---|---|
+| Python **3.9+**（3.12+ 更好） | **必需** | 什么都跑不了。实测通过：3.9.6 与 3.13.12 |
+| `sympy` | **强烈建议** | 符号通道全部 `SKIP`，恒等式类断言永远停在 `open` |
+| elan + Lean 4 工具链 | 想做形式化就要 | 三个 Lean 通道 `SKIP`，**定理类断言无法被验证**（见 §5 的重要后果） |
+| mathlib4（已编译） | 同上 | 同上；这是唯一吃时间的一步 |
+| `uv` + `lean-lsp-mcp` | 可选 | agent 没有 Lean 语言服务器可调，写证明只能靠试错 |
+| `ar mathatlas` 相关 | **不用装** | 那是独立的离线快照，循环本身不需要它；要用它才装 `numpy onnxruntime tokenizers` |
+
+**核心引擎只用 Python 标准库。** 唯一第三方依赖是 `sympy`，而且是给生成的计算脚本用的。
+
+---
+
+## 1. 装 skill
+
+**两条路，选一条。**
+
+从克隆（推荐：以后 `git pull` 就能升级，不用再传包）：
+
+```sh
+git clone <repo-url> ~/src/arl
+mkdir -p ~/.workbuddy/skills
+rsync -a --exclude '.git/' ~/src/arl/ ~/.workbuddy/skills/autonomous-research-loop/
+```
+
+从压缩包：把 `autonomous-research-loop/` 整个目录放到**这台机器上 agent 读取 skill 的目录**。常见位置：
+
+```sh
+# 通用（本机 WorkBuddy 默认）
+mkdir -p ~/.workbuddy/skills
+cp -R ./autonomous-research-loop ~/.workbuddy/skills/
+
+# 若这台机器用的是 WorkBuddy AI 安装（WORKBUDDY_CONFIG_DIR 指向 ~/.workbuddy-ai）
+mkdir -p ~/.workbuddy-ai/skills
+cp -R ./autonomous-research-loop ~/.workbuddy-ai/skills/
+```
+
+`WORKBUDDY_CONFIG_DIR` 就是该安装的配置根，skills 在 `$WORKBUDDY_CONFIG_DIR/skills/` —— 上面
+两段用的是 `~/.workbuddy`（默认）。**先查这个变量，别猜。**
+
+装完可以立刻自检（两种布局都认）：
+
+```sh
+sh ~/.workbuddy/skills/autonomous-research-loop/install/install-check.sh
+```
+
+> ⚠️ **只装一份。** 这个 skill 曾在同一台机器上存在两份克隆（`~/.workbuddy/skills/` 与
+> `~/.workbuddy-ai/skills/`），结果研究会话一直读到落后五个版本的那份，所有修复形同不存在。
+> 装完确认只有一份，或者确认另一份是同一版本的符号链接。
+
+---
+
+## 2. Python 与 sympy
+
+```sh
+python3 --version                     # 需要 >= 3.9（3.9.6 与 3.13.12 实测通过）
+python3 -m pip install sympy
+python3 -c 'import sympy; print(sympy.__version__)'
+```
+
+如果 `pip` 报 `externally-managed-environment`（Homebrew / Debian 的常见情况），**不要加
+`--break-system-packages`**，建一个 venv 并让引擎用它：
+
+```sh
+python3 -m venv ~/.arl-venv
+~/.arl-venv/bin/pip install sympy
+export AR_PYTHON=~/.arl-venv/bin/python      # 引擎的入口脚本认这个变量
+```
+
+入口 `scripts/ar` 的解析顺序是：`AR_PYTHON` → `~/.workbuddy-ai/binaries/python/envs/default/bin/python`
+→ `python3` → `python`。它自己在找不到 sympy 时会打印警告，不会静默降级。
+
+---
+
+## 3. Lean 工具链（唯一耗时的一步，约 6–10 GB）
+
+只在需要形式化时做。命令如下（macOS / Linux 同）：
+
+```sh
+# 1) elan 本体 + 固定版本的 Lean 工具链
+curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+export PATH="$HOME/.elan/bin:$PATH"
+elan toolchain install leanprover/lean4:v4.35.0-rc2
+elan default leanprover/lean4:v4.35.0-rc2
+
+# 2) mathlib4，放在引擎会自动找到的位置之一
+git clone https://github.com/leanprover-community/mathlib4 ~/mathlib4
+cd ~/mathlib4 && cat lean-toolchain        # 必须与上面装的版本一致；不一致就按它重装
+lake exe cache get                          # 拉预编译缓存。不做这步会从源码编译，小时级
+lake build                                  # 可选但建议：让 MCP 首次调用 lake serve 不超时
+```
+
+引擎的搜索顺序（`scripts/arlib/lean.py`，**照它来，别自创路径**）：
+
+- `lake`：环境变量 `AR_LAKE` → `PATH` 里的 `lake` → `~/.elan/toolchains/*/bin/lake`
+- `mathlib4`：`AR_MATHLIB` → `~/WorkBuddy AI/*/lean/mathlib4` → `~/mathlib4` →
+  `~/lean/mathlib4` → `~/projects/mathlib4` → `/opt/mathlib4`
+
+所以放 `~/mathlib4` 最省事；放别处就 `export AR_MATHLIB=/path/to/mathlib4`。
+
+**如果工具链装到一半失败**（macOS 上沙箱化环境中解压产物会带 `com.apple.provenance`
+扩展属性，导致 elan 最后一步 `rename` 报 `Operation not permitted`）：剥离该属性后手动改名：
+
+```sh
+find ~/.elan/toolchains/*.tmp -exec xattr -c {} + 2>/dev/null
+mv ~/.elan/toolchains/leanprover--lean4---v4.35.0.tmp ~/.elan/toolchains/leanprover--lean4---v4.35.0-rc2
+elan toolchain list
+```
+
+---
+
+## 4. 配 MCP（Lean 语言服务器）
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+uv tool install lean-lsp-mcp
+```
+
+把 `mcp-lean-lsp.json` 里的 `lean-lsp` 条目**合并**进这台机器的 agent MCP 配置
+（`$WORKBUDDY_CONFIG_DIR/mcp.json`，通常是 `~/.workbuddy/mcp.json` 或
+`~/.workbuddy-ai/mcp.json`）的 `mcpServers` 下——**只加这一条，不要覆盖整个文件**。
+
+```json
+"lean-lsp": {
+  "type": "stdio",
+  "command": "/Users/YOU/.local/bin/uvx",
+  "args": ["lean-lsp-mcp"],
+  "env": {
+    "PATH": "/Users/YOU/.elan/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    "LEAN_LOG_LEVEL": "WARNING"
+  }
+}
+```
+
+把两处 `/Users/YOU` 换成这台机器的真实家目录（必须是**绝对路径**）。三个要点：
+
+1. **`PATH` 里必须有 `~/.elan/bin`**，否则服务器找不到 `lake`/`lean`。
+2. **不要写 `ELAN_HOME`**，也不用写 `--lean-project-path`，前提是 elan 装在默认的 `~/.elan`
+   且该工具链已装好。
+3. **不写 `--lean-project-path` 时，调用工具必须传绝对文件路径。** 传相对路径不会报错，
+   而是静默返回空结果 `{}` —— 很容易被误读成"服务器坏了"。
+
+**MCP 服务器写入配置后不会自动启用**：让用户在连接器管理界面点一次 **Trust**，或重启会话。
+
+---
+
+## 5. 验收：跑 `install-check.sh`
+
+```sh
+cd ~/Desktop/arl-handoff        # 或你解压出来的位置
+sh install-check.sh
+```
+
+它会探测 Python / sympy / Lean / mathlib，然后跑 `check_docs.py`、三个测试套件
+（51 + 16 + 21 条断言）和一个端到端 fixture。**全绿且退出码 0 才算装好。** 任何一项 FAIL
+都要在报告里给出原始输出，不要只说"大致可用"。
+
+## 6. 第一次真跑
+
+```sh
+AR=~/Desktop/arl-handoff/autonomous-research-loop/scripts/ar
+mkdir -p ~/arl-runs && sh $AR init --run ~/arl-runs/first --question "你的研究问题原话"
+sh $AR next    --run ~/arl-runs/first     # 读这个文件，按它的指示做
+sh $AR status  --run ~/arl-runs/first
+```
+
+然后按 `SKILL.md` 的 operating procedure 循环。**先读 `SKILL.md`**，它是操作契约；
+`references/` 里的东西按需读，不要一次性全读进去。
+
+---
+
+## 7. 这台机器上踩过的坑（照做，能省你几小时）
+
+1. **`bash` 的 `grep`/`find` 在某些环境会静默返回空**，会被误读成"代码里没有这个符号"。
+   查内容用 `python3` 或 `rg`，别信 `grep` 的空结果。
+2. **不要在沙箱里装 elan**（见 §3 的 provenance 问题）。用普通终端装。
+3. **`sympy` 缺失是静默的**：符号通道整体 `SKIP`，断言停在 `open`，看起来像"还没跑"而不是
+   "装错了"。装完一定用 §2 的最后一行验证。
+4. **`ar` 的两种调用方式**：`sh scripts/ar <cmd>`，或把 `scripts/` 放进 `PYTHONPATH` 后
+   `python3 -c 'from arlib.cli import main; main()'`。**不要**用 `python3 -m arlib.cli`，
+   `arlib` 不在那条路径上。
+5. **`ar run --fixture solved` 需要 Mathlib**，约 3–8 分钟；`exhausted` 和 `fabrication`
+   只要几秒，先跑它们。
+6. **加载这个 skill 的会话不得修改它。** 这条写在 `SKILL.md` 里，是硬规则：发现缺陷写
+   `SKILL-FEEDBACK.md` 交给维护者，不要就地改。理由：它是"什么算结果"的判据来源，由被判的
+   一方每跑一次重写一次判据，结果就是没有两次运行按同一套规则判定。
+7. **改动引擎后，必须用真的老解释器编译一遍。** 打包时踩到的实例：`arlib/driver.py` 里一行
+   f-string 在表达式内部用了反斜杠转义，这是 PEP 701 才允许的语法 —— 在写它的机器上
+   （Python 3.12+）编译通过，在 3.9/3.10/3.11 上直接 `SyntaxError`，**整个引擎起不来**。
+   注意 `ast.parse(src, feature_version=(3,9))` **抓不到**这个（该标志没有完整实现这条限制），
+   只有 `python3.9 -m py_compile` 才抓得到。已修，但这是加新代码时的常规检查：
+
+   ```sh
+   find scripts -name '*.py' -exec /usr/bin/python3 -m py_compile {} +
+   ```
+
+---
+
+## 8. 这个包里**没有**什么，以及为什么
+
+- **没有 Lean 工具链和 mathlib4**（约 6–10 GB，压缩包只有 1.3 MB）。按 §3 装。
+- **没有 `.git`**。这是一个快照，不是仓库克隆。要拿历史去
+  `github.com/kanghelyu/autonomous-research-loop`（私有）。
+- **没有 `examples/` 里的绝对路径的还原**：三个示例 run 里的绝对路径已压缩为 `~`，
+  它们是**证据**（由当时的代码产出），不要为了让某个检查通过而重新生成。
+
+---
+
+## 9. 装好之后必须向用户报告的三件事
+
+1. `install-check.sh` 的完整输出与退出码。
+2. Lean 与 sympy 的实际状态：`lake --version` 的原文、`elan show` 在 mathlib4 目录里的
+   原文、`python3 -c 'import sympy; print(sympy.__version__)'` 的原文。
+   如果任一缺失，**直接说明哪些通道会因此长期 `SKIP`** —— 具体后果是：`formal` 类型的断言
+   无法被判定为 `verified`，运行最多只能到 `PARTIAL`。
+3. MCP 的 Trust 状态。这一步只能用户点，agent 替不了。
