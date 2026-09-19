@@ -105,7 +105,7 @@ class Run:
         )
         for f in ("claims.jsonl", "archive/failures.jsonl",
                   "artifacts/provenance.jsonl", "review/rounds.jsonl",
-                  "progress.log"):
+                  "dispatch.jsonl", "progress.log"):
             (run.root / f).write_text("", encoding="utf-8")
         return run
 

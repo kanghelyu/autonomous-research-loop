@@ -854,3 +854,81 @@ true claim, and it is silent precisely because both sides look well-formed. The 
 that catches it is to ask, for each comparison, where each side came from and whether
 they came from the same place. This is item 13's lesson (a mis-subscripted table)
 generalised from an index to a provenance.
+
+## 34. A run can pass every gate while working on the wrong lemma
+
+**What happened.** An external audit of a live run found that ten consecutive rounds
+had polished one auxiliary lemma -- an even-`p` corner reduction -- and that the
+chain those rounds served had already been judged non-canonical by the run's own
+deliverable. Meanwhile the load-bearing gap, a proof step recorded in the ledger as
+`Not proved`, was untouched. Every round produced a verified claim. The gate flags
+were all satisfied.
+
+**False verdict it would have produced.** A `SOLVED`-shaped report. Every gate is
+local to a claim, so no gate can see a *sequence* of rounds drifting away from the
+unmet one. The observable signature is a range extension: the same technique applied
+to a wider parameter, a larger `n`, a bigger grid, reported as progress. Five of the
+ten rounds were exactly that, and the last two extended a certificate's range from
+`p <= 40` to `p <= 120`.
+
+**Fix.** A read-only role, `arl-scope-keeper`, dispatched with a fresh context at the
+start of REVIEW, whose only question is *does this round advance the gate that is
+actually unmet*. It groups the recent rounds by technique rather than by claim id,
+and it is required to compare the deliverable against the ledger -- which is the
+cheap half and the half that pays: the same audit found the deliverable treating a
+theorem as proved where the ledger said `Not proved`, and an internal contradiction
+is a defect regardless of the mathematics.
+
+**The general rule.** Local checks cannot detect global drift. If a process is
+audited only claim by claim, the failure mode is not a wrong claim, it is a correct
+sequence of claims about the wrong thing. That is a property of the schedule, not of
+the mathematics, and it needs a role whose scope is the schedule.
+
+## 35. "Machine-verified" that names no coverage
+
+**What happened.** The same audit counted the formal coverage of a finished run:
+four of thirty-five claims carried a `lean_kernel PASS`, and all four were elementary
+inequalities or counting lemmas. None of the four headline theorems was formalized.
+Thirty-three claims ran numeric or symbolic channels only. The deliverable described
+the work as machine-verified.
+
+**False verdict it would have produced.** Not a false claim -- every individual
+statement was true -- but a false impression, which in a paper is the same thing. A
+reader takes "machine-verified" to mean the theorems were checked by a proof
+assistant. Thirty-three of thirty-five were checked by a script.
+
+**Fix.** The writer role is required to state the coverage as a fraction and to name
+the files, and the phrase "machine-verified" may not appear without it. The claim
+schema already distinguishes `numeric` from `formal`; the defect was that the
+deliverable did not carry the distinction through to the reader.
+
+**The general rule.** A verification claim is only as informative as its scope, and
+a scope stated as a word is a scope that has been lost. State it as a ratio against
+a denominator the reader can check.
+
+## 36. A source that looks verified because it is present
+
+**What happened.** Twice, while checking a literature claim against local files. A
+file named `ltu.txt`, cited for a construction due to Longo, Tanimoto and Ueda, was
+in fact arXiv:1904.09806 -- a hep-th holography paper whose entire bibliography is
+AdS/CFT. Separately, a survey row attributed the unique-vacuum hypothesis of the
+Longo-Wiesbrock theorem to Wiesbrock's Theorem 12, which does not have it: the
+hypothesis is *derived* in that theorem's proof.
+
+**False verdict it would have produced.** A literature row marked "verified from the
+full text" while the full text was a different paper, and a row marked "verbatim"
+while carrying a hypothesis borrowed from another theorem. Both would have propagated
+into the deliverable, and the second would have made a theorem look weaker than it is
+-- the direction that is hardest to notice, because a stronger-looking citation is
+not what anyone checks for.
+
+**Fix.** Verify the identifier, not the filename: a source is verified when its
+arXiv id, DOI or venue matches the citation, not when a file with a plausible name
+exists in the directory. And for a verbatim quote, read the hypotheses off the theorem
+statement itself rather than off a summary of it -- a hypothesis that appears in the
+proof is not a hypothesis of the statement.
+
+**The general rule.** Presence is not evidence. A local corpus makes a citation *look*
+checked, which is worse than having no corpus, because the failure is silent in the
+direction of confidence. The check is one line -- does the identifier match -- and it
+belongs in the literature role's brief rather than in the orchestrator's judgement.

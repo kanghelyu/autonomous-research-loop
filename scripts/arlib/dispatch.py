@@ -1,0 +1,416 @@
+"""Orchestrator -> sub-agent dispatch.
+
+`arlib/__init__` states the engine's split of responsibility: *reasoning*
+(propose, derive, formalize, write) belongs to an LLM, and *judgement* (did it
+work, is it real, may it ship) belongs to this package. This module adds the
+other half of that split. Reasoning is done by **several** agents with separate
+context windows, and the orchestrator -- the host agent sitting in the main
+conversation -- only plans, delegates, and records. It does not do the work
+inline.
+
+Three things live here.
+
+``ROLES``
+    The role table. Which phase dispatches which role, what the role may write,
+    what it must return, and what it may never touch. A role that could write a
+    verdict would collapse the reasoning/judgement split, so no role can.
+
+``plan(run)``
+    The dispatch plan for the current phase: how many sub-agents, which roles,
+    and the delegation message for each. Effort is scaled to the phase's actual
+    size rather than fixed, because the dominant observed failure of multi-agent
+    systems is not under-delegation but over-delegation (see
+    ``references/dispatch.md``).
+
+``freeze(run)`` / ``tamper_check(run)``
+    The criteria freeze. A sub-agent must not relax a verification criterion to
+    make a check pass, and a sub-agent's own report cannot be trusted to say
+    whether it did. So the criteria are hashed at freeze time, and ``ar verify``
+    refuses to produce verdicts once they have changed.
+
+Why the freeze hashes the criteria and not the claims file
+----------------------------------------------------------
+``claims.jsonl`` is rewritten by every battery run, because the battery writes
+verdicts back into it. Hashing the file would fire on every legitimate run and
+would be ignored within a day. What must not change is the *projection* of each
+claim that says what is checked -- the columns, the closed form, the declared
+domain, the limits, the counterexample search, the Lean statement and its
+anchors. That projection is what is hashed, together with the engine modules
+that implement the criteria.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import pathlib
+
+# --------------------------------------------------------------------- roles
+
+#: The claim fields that define *what is checked*. Everything else in a claim
+#: record is a result, a comment, or a gap, and is allowed to change.
+CRITERIA_FIELDS = (
+    "kind", "script", "artifact",
+    "columns", "params", "sympy", "limits",
+    "counterexample_search",
+    "lean",
+)
+
+#: Engine modules that implement the criteria. Changing one of these changes
+#: what every check means, which is exactly what a freeze must notice.
+FROZEN_ENGINE = ("verify.py", "symbolic.py", "roundtrip.py", "lean.py")
+
+#: Roles. `phase` is the phase that dispatches the role; `count` is the default
+#: fan-out; `writes` is the only part of the run tree the role may write;
+#: `never` is what it may not touch at any price.
+ROLES = {
+    "arl-scoper": {
+        "phase": "SCOPE",
+        "count": 1,
+        "purpose": "turn the user's question verbatim into a precise question with an "
+                   "operational success criterion, and enumerate the failure modes that "
+                   "would make a 'yes' meaningless",
+        "writes": ["decisions.md"],
+        "returns": "the sharpened question, the success criterion, and the assumptions "
+                   "taken instead of asking",
+        "never": ["claims.jsonl", "artifacts/", "any verdict"],
+        "max_turns": 20,
+    },
+    "arl-literature": {
+        "phase": "LITERATURE",
+        "count": 3,
+        "purpose": "establish prior art for one independent sub-question, and decide "
+                   "novelty versus verification track",
+        "writes": ["review/", "decisions.md"],
+        "returns": "for each source: what it proves, its exact hypotheses, and whether "
+                   "it subsumes the run's target",
+        "never": ["claims.jsonl", "any verdict"],
+        "max_turns": 30,
+        "note": "one sub-agent per independent sub-question; the orchestrator must "
+                "divide the labour explicitly, or the sub-agents duplicate each other",
+    },
+    "arl-hypothesist": {
+        "phase": "HYPOTHESIS",
+        "count": 1,
+        "purpose": "turn the scoped question into falsifiable claims, each with a "
+                   "verification plan and a declared domain",
+        "writes": ["workstreams/", "decisions.md"],
+        "returns": "one claim JSON per line of work, each with its closed form or its "
+                   "Lean statement, and its counterexample search specified",
+        "never": ["artifacts/", "any verdict"],
+        "max_turns": 30,
+    },
+    "arl-artifact-builder": {
+        "phase": "EXECUTE",
+        "count": "per_claim",
+        "purpose": "write and run the script or the Lean source that produces one "
+                   "claim's numbers, through the provenance layer",
+        "writes": ["artifacts/scripts/", "artifacts/out/", "lean/"],
+        "returns": "the artifact id, the script path, the output hash, and the exit "
+                   "code -- never a bare number",
+        "never": ["claims.jsonl", "run.json", "the engine", "any verdict"],
+        "max_turns": 60,
+        "note": "every number must come from `ar exec`; a number typed into the "
+                "source is caught by hardcode_scan, and a number quoted in the reply "
+                "is not evidence at all",
+    },
+    "arl-formalizer": {
+        "phase": "EXECUTE",
+        "count": "per_formal_claim",
+        "purpose": "write the Lean statement and its proof, iterating on compiler "
+                   "errors without weakening the statement",
+        "writes": ["lean/"],
+        "returns": "the file path, the theorem name, the pinned statement, and the "
+                   "compile result",
+        "never": ["weaken the statement to make it compile", "sorry", "a custom axiom",
+                  "claims.jsonl", "any verdict"],
+        "max_turns": 80,
+    },
+    "arl-adversary": {
+        "phase": "REVIEW",
+        "count": 1,
+        "purpose": "build an independent counterexample search, with at least one "
+                   "teeth test that must fire, and try to refute the claims",
+        "writes": ["artifacts/scripts/", "artifacts/out/", "review/"],
+        "returns": "the search scope, the teeth test and whether it fired, and the "
+                   "first counterexample if one exists",
+        "never": ["be the agent that built the artifact under attack",
+                  "claims.jsonl", "any verdict"],
+        "max_turns": 60,
+        "independence": "MUST NOT be the same agent instance as the builder of the "
+                        "artifact it attacks; a search written by the author of the "
+                        "claim is not an independent search",
+    },
+    "arl-scope-keeper": {
+        "phase": "REVIEW",
+        "count": 1,
+        "purpose": "ask one question about the round that just happened: does it "
+                   "advance the gate that is actually unmet, or is it polishing a "
+                   "side result?",
+        "writes": ["review/", "decisions.md"],
+        "returns": "a verdict of on-target / off-target with the evidence, and the "
+                   "contradictions found between the deliverable and the ledger",
+        "never": ["claims.jsonl", "any verdict on a claim"],
+        "max_turns": 25,
+        "note": "this role exists because the failure it detects is invisible from "
+                "inside the round: a run can pass every gate while working on the "
+                "wrong lemma. It is the cheapest role and the one that has caught "
+                "the most, and it must be dispatched with a fresh context",
+    },
+    "arl-writer": {
+        "phase": "PAPER",
+        "count": 1,
+        "purpose": "render the deliverable from the claim ledger, with the open "
+                   "problems and the assumption ledger as mandatory sections",
+        "writes": ["paper/"],
+        "returns": "the deliverable paths and the terminal state they state",
+        "never": ["claims.jsonl", "state a result more strongly than its verdict",
+                  "omit the Lean coverage", "any verdict"],
+        "max_turns": 40,
+    },
+}
+
+#: Phases that dispatch nobody. VERIFY is a CLI run, deliberately: an LLM that
+#: could judge would be an LLM that could be persuaded.
+NO_DISPATCH = {
+    "VERIFY": "the battery is `ar verify`, a deterministic program; no sub-agent may "
+              "produce a verdict",
+    "DONE": "terminal",
+}
+
+#: Default ceiling on sub-agents dispatched for one phase.
+DEFAULT_MAX_SUBAGENTS = 6
+
+
+def max_subagents() -> int:
+    try:
+        return max(1, int(os.environ.get("AR_MAX_SUBAGENTS", DEFAULT_MAX_SUBAGENTS)))
+    except ValueError:
+        return DEFAULT_MAX_SUBAGENTS
+
+
+# ---------------------------------------------------------------------- plan
+
+def _claim_count(run) -> int:
+    try:
+        return len(run.claims())
+    except Exception:
+        return 0
+
+
+def plan(run) -> dict:
+    """The dispatch plan for the current phase.
+
+    Effort is scaled, not fixed. The rule of thumb is the one in
+    ``references/dispatch.md``: one agent for a single fact, a handful for
+    independent sub-questions, more only when the work genuinely divides.
+    """
+    phase = (run.meta or {}).get("phase", "SCOPE")
+    if phase in NO_DISPATCH:
+        return {"phase": phase, "dispatch": [], "why": NO_DISPATCH[phase]}
+
+    claims = _claim_count(run)
+    cap = max_subagents()
+    out = []
+    for name, r in ROLES.items():
+        if r["phase"] != phase:
+            continue
+        count = r["count"]
+        if count == "per_claim":
+            count = min(cap, max(1, claims))
+        elif count == "per_formal_claim":
+            try:
+                formal = [c for c in run.claims() if c.get("kind") == "formal"]
+            except Exception:
+                formal = []
+            count = min(cap, max(1, len(formal)))
+        else:
+            count = min(cap, int(count))
+        out.append({
+            "role": name,
+            "count": count,
+            "purpose": r["purpose"],
+            "writes": r["writes"],
+            "returns": r["returns"],
+            "never": r["never"],
+            "max_turns": r["max_turns"],
+            "independence": r.get("independence"),
+            "note": r.get("note"),
+            "delegation": delegation_message(run, name, count),
+        })
+    return {
+        "phase": phase,
+        "dispatch": out,
+        "claims_registered": claims,
+        "cap": cap,
+        "why": ("roles are dispatched only for the current phase; the orchestrator "
+                "records each dispatch with `ar dispatch --record`"),
+    }
+
+
+def delegation_message(run, role: str, count: int = 1) -> str:
+    """The four required parts of a delegation, plus this engine's two hard rules.
+
+    A sub-agent starts with a fresh context window: it has not seen the
+    conversation, the earlier phases, or the files already read. The delegation
+    message is therefore the *whole* brief, and it must carry the objective, the
+    output format, the tools and sources, and the boundaries -- vague delegation
+    is the documented cause of duplicated work and of gaps that nobody notices.
+    """
+    r = ROLES[role]
+    q = (run.meta or {}).get("question", "")
+    return "\n".join([
+        f"ROLE: {role}   (phase {(run.meta or {}).get('phase', '?')}; "
+        f"{count} instance(s) of this role are being dispatched)",
+        "",
+        "OBJECTIVE",
+        f"  {r['purpose']}",
+        f"  Run question (verbatim): {q}",
+        "",
+        "OUTPUT FORMAT",
+        f"  Return: {r['returns']}",
+        "  Write files, not prose. Every number you report must be reproducible by "
+        "re-running the script that produced it.",
+        "",
+        "TOOLS AND SOURCES",
+        f"  You may write only under: {', '.join(r['writes'])}",
+        "  Produce numbers only through `ar exec`, which records provenance; a number "
+        "that did not go through it does not exist.",
+        "",
+        "BOUNDARIES",
+        "  Do not touch: " + "; ".join(r["never"]) + ".",
+        f"  Turn budget: {r['max_turns']}. If you hit it, return what you have and say "
+        "that it is partial -- do not return a summary that reads as complete.",
+        "",
+        "TWO RULES OF THIS ENGINE",
+        "  1. Never ask the user anything. If you would ask, record the question, the "
+        "default assumption you took, and the risk, as an entry in decisions.md, and "
+        "continue on the assumption.",
+        "  2. Never relax a verification criterion to make a check pass. If a check "
+        "fails, say whether the mathematics or the criterion is wrong. The criteria "
+        "are frozen by hash; changing one is detected and refuses the battery.",
+        (f"  INDEPENDENCE: {r['independence']}" if r.get("independence") else ""),
+    ]).rstrip()
+
+
+# --------------------------------------------------------------------- freeze
+
+def _criteria_projection(claim: dict) -> dict:
+    return {k: claim.get(k) for k in CRITERIA_FIELDS if k in claim}
+
+
+def criteria_hash(run) -> dict:
+    """Hash the criteria, and only the criteria."""
+    claims = {}
+    try:
+        for c in run.claims():
+            cid = c.get("id")
+            if cid:
+                claims[cid] = hashlib.sha256(
+                    json.dumps(_criteria_projection(c), sort_keys=True,
+                               ensure_ascii=False).encode("utf-8")).hexdigest()
+    except Exception:
+        pass
+    engine = {}
+    base = pathlib.Path(__file__).resolve().parent
+    for name in FROZEN_ENGINE:
+        p = base / name
+        if p.is_file():
+            engine[name] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return {"claims": claims, "engine": engine}
+
+
+def freeze(run) -> dict:
+    """Record the criteria. After this, a change to a criterion is a defect."""
+    h = criteria_hash(run)
+    rec = {"ts": None, "claims": h["claims"], "engine": h["engine"]}
+    try:
+        from .state import _now
+        rec["ts"] = _now()
+    except Exception:
+        pass
+    (run.root / "criteria.freeze.json").write_text(
+        json.dumps(rec, indent=2, ensure_ascii=False), encoding="utf-8")
+    run.heartbeat("dispatch.freeze", result="done",
+                  claims=len(h["claims"]), engine=len(h["engine"]))
+    return rec
+
+
+def tamper_check(run) -> dict:
+    """Has any criterion changed since the freeze?
+
+    Returns ``{"frozen": False}`` when no freeze exists, so a run that never
+    freezes behaves exactly as before -- the guard is opt-in and cannot change
+    the verdict of an existing run.
+    """
+    fp = run.root / "criteria.freeze.json"
+    if not fp.is_file():
+        return {"frozen": False, "ok": True}
+    try:
+        was = json.loads(fp.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {"frozen": True, "ok": False,
+                "reason": f"criteria.freeze.json is unreadable: {exc}"}
+    now = criteria_hash(run)
+
+    changed, added, removed = [], [], []
+    for cid, h in now["claims"].items():
+        if cid not in was.get("claims", {}):
+            added.append(cid)
+        elif was["claims"][cid] != h:
+            changed.append(cid)
+    for cid in was.get("claims", {}):
+        if cid not in now["claims"]:
+            removed.append(cid)
+    eng = [k for k, v in now["engine"].items() if was.get("engine", {}).get(k) != v]
+
+    ok = not (changed or added or removed or eng)
+    why = ("criteria unchanged since the freeze" if ok else
+           "criteria changed after the freeze: "
+           + "; ".join(x for x in (
+               f"modified {sorted(changed)}" if changed else "",
+               f"added {sorted(added)}" if added else "",
+               f"removed {sorted(removed)}" if removed else "",
+               f"engine modules changed {sorted(eng)}" if eng else "",
+           ) if x))
+    return {"frozen": True, "ok": ok, "reason": why,
+            "changed": changed, "added": added, "removed": removed,
+            "engine_changed": eng}
+
+
+# --------------------------------------------------------------------- ledger
+
+def record(run, role: str, agent: str | None = None, result: str = "dispatched",
+           note: str | None = None) -> dict:
+    """Append a dispatch to ``dispatch.jsonl`` and emit a heartbeat.
+
+    The ledger answers, after the fact, *who produced which file*. Without it a
+    run that used six sub-agents and a run that used none are indistinguishable
+    from the artefacts alone.
+    """
+    rec = {"role": role, "agent": agent, "result": result, "note": note,
+           "phase": (run.meta or {}).get("phase")}
+    try:
+        from .state import _now
+        rec["ts"] = _now()
+    except Exception:
+        pass
+    p = run.root / "dispatch.jsonl"
+    with p.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    run.heartbeat("dispatch.record", result=result, role=role, agent=agent)
+    return rec
+
+
+def ledger(run) -> list:
+    p = run.root / "dispatch.jsonl"
+    if not p.is_file():
+        return []
+    out = []
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+    return out

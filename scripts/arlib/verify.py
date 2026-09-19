@@ -447,6 +447,17 @@ def _aggregate(channels, has_script: bool) -> str:
 
 
 def run_battery(run) -> dict:
+    # The criteria freeze. A sub-agent -- or the orchestrator -- could relax a
+    # criterion to turn a FAIL into a PASS, and no report would say so. When a
+    # freeze exists, the criteria are hashed and compared before any verdict is
+    # produced; a change refuses the battery outright rather than recording
+    # verdicts that were computed against a moved target.
+    from . import dispatch as dp
+    t = dp.tamper_check(run)
+    if t.get("frozen") and not t["ok"]:
+        run.heartbeat("battery", result="refused", reason=t["reason"])
+        return {"refused": t["reason"], "tamper": t, "claims": len(run.claims())}
+
     claims = run.claims()
     run.heartbeat("battery", result="start", claims=len(claims))
     out = []

@@ -60,7 +60,8 @@ NUMBER_WORDS = {
     26: "twenty-six", 27: "twenty-seven", 28: "twenty-eight",
     29: "twenty-nine", 30: "thirty", 31: "thirty-one",
     32: "thirty-two",
-    33: "thirty-three",
+    33: "thirty-three", 34: "thirty-four", 35: "thirty-five",
+    36: "thirty-six",
 }
 
 problems: list[str] = []

@@ -1,8 +1,8 @@
 ---
 name: autonomous-research-loop
-description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, or when a formalization keeps stalling because the needed lemma is absent from Mathlib. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, 全自动科研, 自动出论文, 不要问我.
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The orchestrator plans and delegates to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) while every verdict stays with a deterministic engine, and a criteria freeze refuses the battery if a sub-agent moves a verification criterion. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, 全自动科研, 自动出论文, 子agent, 不要问我.
 agent_created: true
-version: 1.0.1
+version: 1.1.0
 ---
 
 # Autonomous Research Loop
@@ -60,6 +60,7 @@ Terminal states are exactly three, and none of them is "asked the user":
   progress.log             flushed heartbeat: one JSON line per step, with timings
   decisions.md             assumption ledger (append-only)
   claims.jsonl             one claim per line, with channel verdicts
+  dispatch.jsonl           who was dispatched, when, and for which role
   archive/failures.jsonl   append-only failure archive
   artifacts/scripts/*.py   every script that produced a number
   artifacts/out/*.json     its output tables
@@ -71,6 +72,9 @@ Terminal states are exactly three, and none of them is "asked the user":
   NEXT_STEP.md             instruction for the current phase (agent mode)
 ```
 
+`ar dispatch --freeze` additionally writes `criteria.freeze.json`, which holds the
+hashes and is absent until a freeze is taken.
+
 ## Commands
 
 ```sh
@@ -78,6 +82,10 @@ ar init     --run DIR --question "..." [--max-iterations N] [--budget-min M]
 ar status   --run DIR
 ar progress --run DIR [--tail N] [--json]  # heartbeat log: working or wedged?
 ar next     --run DIR                     # write NEXT_STEP.md for the current phase
+ar dispatch --run DIR                     # plan sub-agent dispatches for this phase
+ar dispatch --run DIR --freeze            # hash the verification criteria
+ar dispatch --run DIR --check             # has any criterion moved since the freeze?
+ar dispatch --run DIR --record --role R   # append a dispatch to dispatch.jsonl
 ar exec     --run DIR --script F --artifact ID [--probe]
 ar add-claim --run DIR --json FILE
 ar roundtrip --run DIR --claim ID --informal TEXT --verdict match|mismatch
@@ -116,14 +124,69 @@ diagnostic only: no verdict reads `progress.log`.
 ## Operating procedure
 
 1. `ar init` with the user's question verbatim.
-2. `ar next` and carry out the instruction for the current phase.
+2. `ar next` and carry out the instruction for the current phase. For the phases that
+   dispatch sub-agents, `ar dispatch` prints the plan and the delegation message for
+   each role — see "Dispatch" below.
 3. Register claims with `ar add-claim`. A claim needs a closed form for symbolic
    checking and a script for numeric checking; a formal claim needs a Lean file.
-4. Produce every number through `ar exec`. A number without a provenance record
+4. `ar dispatch --freeze` once the first claims exist, and before any artifact is
+   built. After this, a change to a criterion refuses the battery.
+5. Produce every number through `ar exec`. A number without a provenance record
    does not exist.
-5. `ar verify`. For each FAIL: repair the artifact, or record the obligation.
+6. `ar verify`. For each FAIL: repair the artifact, or record the obligation.
    Never relax a criterion to make a check pass.
-6. `ar render`, then report the terminal state to the user.
+7. `ar render`, then report the terminal state to the user.
+
+## Dispatch: the orchestrator and its sub-agents
+
+The orchestrator plans, delegates, and records; it does not do the work inline.
+Doing everything in one context fills that context with Lean error output and failed
+grid searches, and the agent ends up summarising its own history instead of working.
+
+The split that must not move is the one in `arlib/__init__`: **reasoning belongs to
+the agents, judgement belongs to the package.** No sub-agent produces a verdict, and
+`VERIFY` dispatches nobody — the battery is a program, and a program cannot be
+persuaded.
+
+| Phase | Role | Fan-out |
+|---|---|---|
+| SCOPE | `arl-scoper` | 1 |
+| LITERATURE | `arl-literature` | one per independent sub-question |
+| HYPOTHESIS | `arl-hypothesist` | 1 |
+| EXECUTE | `arl-artifact-builder` / `arl-formalizer` | one per claim |
+| VERIFY | — | 0 |
+| REVIEW | `arl-adversary`, `arl-scope-keeper` | 1 each |
+| PAPER | `arl-writer` | 1 |
+
+Eight role definitions live in `agents/`, in the markdown-plus-frontmatter format a
+sub-agent runner expects, so they can be used as-is or dropped into a runner's own
+agents directory. `ar dispatch` prints the plan, the fan-out and the full delegation
+message; `ar dispatch --record` writes to `dispatch.jsonl`.
+
+Three rules that are specific to the delegated loop:
+
+- **A sub-agent starts with a fresh context.** It has not seen the conversation, the
+  ledger, or the earlier phases. The delegation message is the whole brief: objective,
+  output format, tools and sources, and — the part usually left out — boundaries.
+  Without boundaries, sub-agents duplicate each other and leave gaps nobody owns.
+- **The adversary is never the builder.** A counterexample search written by the
+  author of the claim is a self-review, and a self-review is not evidence.
+- **A sub-agent's report is not evidence.** It is a claim about the work. Evidence is
+  a file plus its hash in `artifacts/provenance.jsonl`.
+
+And the structural guard that delegation makes necessary: **the criteria freeze.**
+A builder that cannot make a check pass can edit the criterion instead, and its own
+account would not say so. So `ar dispatch --freeze` hashes what each claim says is
+checked — the columns, the closed form, the declared domain, the limits, the
+counterexample search, the Lean statement and its anchors — together with the engine
+modules that implement the criteria. `ar verify` then refuses (exit 3) if any of them
+moved. What is hashed is the criteria, never the results: the battery rewrites
+verdicts into `claims.jsonl` on every run, so hashing that file would fire on every
+legitimate run and be ignored within a day.
+
+The full specification — the delegation contract, effort scaling, when *not* to
+delegate, and the sources this layer was built from — is in
+`references/dispatch.md`.
 
 ## Hard rules
 
@@ -136,6 +199,13 @@ diagnostic only: no verdict reads `progress.log`.
   spells out the order.
 - Never edit a verification criterion to make a check pass. If a check fails,
   state whether the mathematics or the criterion is wrong.
+- Never let a sub-agent write a verdict, edit `claims.jsonl`, or edit the engine.
+  Judgement is a program's job here, and a sub-agent's report is a claim about the
+  work rather than evidence of it.
+- Never dispatch the adversary as the builder. Independence of the counterexample
+  search is architectural, not a matter of good intentions.
+- Never render before `ar finish`. A deliverable is a function of the terminal
+  state.
 - A definition in a formal statement may not use `sorry`. If it does, the
   statement is vacuous and the whole formalization is worthless.
 
@@ -298,6 +368,12 @@ workaround for the snapshot's symlink-averse temporary-directory guard.
 - `references/protocol.md` — phase and gate specification, claim schema,
   strategy ladder, and the mapping from the PRBench failure taxonomy to
   individual channels.
+- `references/dispatch.md` — the orchestrator/sub-agent specification: the dispatch
+  table, the delegation contract, effort scaling, the criteria freeze, when *not* to
+  delegate, and the sources this layer was built from.
+- `agents/` — the eight role definitions, in markdown with YAML frontmatter
+  (`name`, `description`, `tools`, `model`). Usable as-is, or droppable into a
+  sub-agent runner's own agents directory.
 - `references/pitfalls.md` — defects found while building and testing this
   engine, each with the false verdict it would have produced.
 - `references/mathatlas.md` — the vendored `mathatlas/` snapshot: provenance and

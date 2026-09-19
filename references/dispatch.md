@@ -1,0 +1,185 @@
+# Dispatch: the orchestrator and its sub-agents
+
+`SKILL.md` describes a single agent walking a phase machine. That works, and it has
+one measured cost: **the orchestrator's context fills with work that nobody will read
+again.** Ten thousand lines of Lean error output, twelve failed grid searches, a
+literature sweep that found three relevant paragraphs in forty papers — all of it
+lands in the one context that also has to hold the phase state, the gates, and the
+criteria. The agent then starts summarising its own history instead of working, and
+the summary is where the fidelity goes.
+
+This document specifies the fix: the orchestrator **plans, delegates, and records**,
+and the work happens in sub-agents with their own context windows.
+
+It is also the place where the fix's own failure modes are written down, because
+they are not the same failure modes as the single-agent loop's.
+
+---
+
+## 1. The line that must not move
+
+`arlib/__init__` states it:
+
+> reasoning (propose, derive, formalize, write) → an LLM / host agent
+> judgement (did it work, is it real, may it ship) → this package
+
+Delegation adds agents to the left side and nothing to the right side. **No sub-agent
+produces a verdict.** The battery is a program (`ar verify`); the verdicts are written
+by `_aggregate`, which reads channel results and nothing else. A sub-agent that could
+report "this claim is verified" would be a sub-agent that could be persuaded, and the
+whole engine would be worth less than the paper it produced.
+
+So `VERIFY` dispatches nobody. `plan()` returns an empty dispatch list for it and says
+why.
+
+## 2. The dispatch table
+
+| Phase | Gate | Role | Fan-out | Why this is delegated |
+|---|---|---|---|---|
+| SCOPE | G0 | `arl-scoper` | 1 | the sharpening is long-form reasoning; it does not need the run's history |
+| LITERATURE | G1 | `arl-literature` | 3 (one per independent sub-question) | breadth-first search is the case multi-agent is actually good at |
+| HYPOTHESIS | G2 | `arl-hypothesist` | 1 | claim specification is one coherent act; splitting it fragments the criteria |
+| EXECUTE | G3 | `arl-artifact-builder` | one per numeric claim, capped | each claim's debugging output is high-volume and belongs in its own window |
+| EXECUTE | G3 | `arl-formalizer` | one per formal claim, capped | Lean error output is the single largest context consumer in the whole loop |
+| VERIFY | G4 | — | 0 | the battery is `ar verify`; see §1 |
+| REVIEW | G5 | `arl-adversary` | 1 | the counterexample search must be independent of the artifact |
+| REVIEW | G5 | `arl-scope-keeper` | 1 | the drift check must be independent of the round it audits |
+| PAPER | G6 | `arl-writer` | 1 | long-form writing, isolated from the machinery |
+
+`ar dispatch --run DIR` prints this plan for the current phase, including the
+delegation message for each role. `ar dispatch --run DIR --record --role NAME`
+appends to `dispatch.jsonl`, which is how a run that used six sub-agents stays
+distinguishable from one that used none.
+
+## 3. The delegation contract
+
+A sub-agent starts with a **fresh context window**. It has not seen the conversation,
+the earlier phases, the assumption ledger, or the files already read. The delegation
+message is the entire brief. Four parts are required, and the fourth is the one
+people leave out:
+
+1. **Objective** — what to produce, with the run's question verbatim.
+2. **Output format** — what comes back, and in what shape. Prefer *write a file,
+   return a reference*: a sub-agent that returns its whole table through the
+   conversation pays to copy it into the one context that should stay small.
+3. **Tools and sources** — which files it may write, which it must read.
+4. **Boundaries** — what it may **not** touch, and the turn budget. Without explicit
+   boundaries sub-agents duplicate each other's work and leave gaps that nobody
+   notices, because each of them believed the other had it.
+
+Plus the two rules of this engine, restated in every brief because the sub-agent
+cannot read them anywhere else:
+
+- **Never ask.** The question tool is removed from sub-agents by the harness, so the
+  rule is enforced and the *ledger* is the only outlet. A sub-agent that would ask
+  appends to `decisions.md` and continues.
+- **Never relax a criterion.** See §5.
+
+## 4. Effort is scaled, not fixed
+
+The dominant failure of multi-agent systems is not under-delegation. It is
+over-delegation: agents that spawn fifty workers for a question one worker could
+answer, burn the budget, and return fifty overlapping summaries. So the fan-out is a
+function of the phase's actual size:
+
+| Situation | Fan-out |
+|---|---|
+| one fact, one claim, one artifact | 1 |
+| independent sub-questions (literature, per-claim artifacts) | one per sub-question, capped |
+| the whole question at once | never — divide it first, or the sub-agents overlap |
+
+The cap is `AR_MAX_SUBAGENTS`, default 6, and it is a cap on *this phase's* dispatch,
+not on the run. Raising it is a decision to spend, not a decision to be thorough.
+
+## 5. The criteria freeze
+
+This is the structural guard, and it exists because of a specific hazard that
+delegation introduces.
+
+The engine's central rule is *never relax a criterion to make a check pass*. In the
+single-agent loop that rule is a discipline. With sub-agents it is a **trust
+problem**: a builder that cannot make a check pass can instead edit the claim's
+closed form, and nothing in the report would say so. A sub-agent's own account of
+what it did is not evidence about what it did.
+
+So the criteria are hashed:
+
+    ar dispatch --run DIR --freeze     # hash the criteria; do this once, early
+    ar dispatch --run DIR --check      # has anything moved?
+    ar verify    --run DIR             # refuses (exit 3) if anything moved
+
+What is hashed is the **projection of each claim that says what is checked** — the
+columns, the closed form, the declared domain, the limits, the counterexample search,
+the Lean statement and its anchors — together with the engine modules that implement
+the criteria.
+
+What is *not* hashed is `claims.jsonl` as a file. The battery rewrites verdicts into
+it on every run, so hashing the file would fire on every legitimate run and be
+ignored within a day. Freeze the criteria, never the results.
+
+The guard is opt-in: a run that never freezes behaves exactly as before, which is why
+adding it could not change the verdict of any existing run.
+
+## 6. What the sources say, and what was taken from where
+
+Surveyed while building this layer. The numbers are the sources' own.
+
+| Source | Taken | Left |
+|---|---|---|
+| **Anthropic, *How we built our multi-agent research system* (2025)** — orchestrator-worker: a lead agent spawns 3–5 sub-agents in parallel with separate context windows; sub-agents are "intelligent filters" that compress; a CitationAgent runs after the loop | the orchestrator-worker shape; separate context windows; the four-part delegation; effort scaling; parallel fan-out; *write artifacts to a filesystem and return references*; the failure list | web-search-specific heuristics; the synchronous-execution discussion |
+| **SakanaAI, The AI Scientist v1/v2** — v1: idea → novelty check → experiment → write-up → automated review → improvement. v2: *progressive agentic tree search guided by an experiment manager agent*; a failing node is marked buggy and triggers a debug branch | the experiment-manager pattern (one agent guides, workers execute); the buggy-node debug branch as a first-class path; the automated-review loop as a *separate* role | the template-based experiment harness; the ML-specific scoring |
+| **Agent Laboratory (Schmidgall et al.)** — three phases (literature review / experimentation / report writing) with role-specialised agents; separate `mlesolver` and `papersolver`; checkpointed state | phase-aligned role separation; separate solvers per work type (the reason this skill splits `arl-artifact-builder` from `arl-formalizer`); checkpointing | the co-pilot mode (this loop never asks) |
+| **CrewAI, hierarchical process** — a `manager_llm` or `manager_agent` coordinates, delegates and validates; *delegation is disabled by default to give users explicit control*; `max_iter`, rate limits | the manager-does-not-execute rule; **delegation off by default** — which is why `plan()` prints a plan rather than spawning anything; the iteration cap | the LLM-manager (this orchestrator is the host agent, not a third model) |
+| **Claude Code sub-agents** — markdown + YAML frontmatter; `name`, `description`, `tools`, `model`, `maxTurns`; **fresh isolated context, no conversation history**; the description drives routing; nesting depth 3; concurrency 20; sub-agent output is scanned for instruction-shaped patterns | the file format in `agents/` (droppable into `~/.claude/agents/`); the fresh-context rule that forces the brief to be complete; `maxTurns` → the per-role turn budget; the routing-by-description discipline | the harness's per-call tool allowlist, which is not available here — see §7 |
+
+Two things in the sources that this layer does **not** copy, deliberately:
+
+- **A third model as manager.** The orchestrator here is the host agent in the main
+  conversation. Adding an LLM manager would put a model between the run state and the
+  gates, and the gates are the only thing keeping the paper honest.
+- **Sub-agents judging.** No source does this, and neither does this layer.
+
+## 7. Failure modes of the delegated loop
+
+Each of these has a source, and each is answered by something concrete here.
+
+| Failure | Source | Answer here |
+|---|---|---|
+| Duplicated work; gaps nobody owns | Anthropic: one sub-agent explored the 2021 chip crisis while two others duplicated 2025 supply chains | the brief names the slice and the boundaries; `arl-literature` must report a cross-slice finding in one line and not chase it |
+| Fifty workers for one question | Anthropic: "spawning 50 subagents for simple queries" | scaled fan-out, capped at `AR_MAX_SUBAGENTS`, printed before anything is spawned |
+| Self-review presented as independent search | not in the sources; it is specific to verification | `arl-adversary` carries an `independence` field: it must not be the builder of the artifact it attacks |
+| A criterion relaxed to make a check pass | the engine's own central rule, made worse by delegation | the criteria freeze; `ar verify` refuses with exit 3 and names the claim |
+| A sub-agent report read as evidence | Claude Code scans sub-agent output for instruction-shaped text, i.e. treats it as untrusted | a report is a claim about the work; evidence is a file plus a hash in `artifacts/provenance.jsonl`. Nothing else enters a verdict |
+| Context grows through the conversation anyway | Anthropic: "game of telephone"; sub-agent outputs to a filesystem | sub-agents write files and return references; the ledger records who wrote what |
+| The round drifts off the unmet gate | not in the sources; it is what an external audit found in this project | `arl-scope-keeper`, read-only, fresh context, one question, required contradiction check |
+| A turn cap silently truncating work | Claude Code: `maxTurns` returns output "marked as partial" | every role has a turn budget and must return "this is partial" rather than a summary that reads as complete |
+
+## 8. When not to use sub-agents
+
+Delegation is not free. Three cases where the orchestrator should do the work inline:
+
+1. **The phase needs the run's history.** Anything that must read `decisions.md` and
+   the phase state together is cheaper inline than briefed.
+2. **The task is one tool call.** Dispatching an agent to run `ar verify` costs more
+   context than the command's output.
+3. **The work is a conversation with itself.** Frequent back-and-forth across phases
+   is the case sub-agents are worst at: they cannot see each other and the
+   orchestrator cannot steer them mid-flight.
+
+The published guidance is a cost multiple, not a preference: agents use roughly 4×
+the tokens of a chat, and multi-agent systems roughly 15×. Multi-agent is worth it
+where the work genuinely divides and the value of the answer is high. A loop that
+delegates because delegation is available is a loop that pays 15× for nothing.
+
+## 9. Operating procedure with dispatch
+
+    ar dispatch --run DIR                 # the plan and the delegation messages
+    ar dispatch --run DIR --freeze        # once, after the first claims exist
+    # ... spawn each role as a sub-agent, one per count ...
+    ar dispatch --run DIR --record --role arl-adversary --agent adv-1
+    ar dispatch --run DIR --check         # before every battery run
+    ar verify   --run DIR
+
+The freeze goes **after** the first claims are registered and before any artifact is
+built. Freezing an empty ledger hashes nothing and protects nothing; freezing after
+the artifacts exist is too late to be worth anything.

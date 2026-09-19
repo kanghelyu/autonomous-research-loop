@@ -10,6 +10,7 @@ import json
 import pathlib
 import sys
 
+from . import dispatch as dp
 from . import driver as drv
 from . import exec as ex
 from . import mathatlas_bridge as mb
@@ -104,10 +105,47 @@ def cmd_roundtrip(a) -> int:
     return 0
 
 
+def cmd_dispatch(a) -> int:
+    """Plan sub-agent dispatches, record one, or audit the criteria freeze.
+
+    Nothing here executes a sub-agent: this CLI runs inside the orchestrator's
+    turn, and the host agent is the thing that spawns. What the command does is
+    make the delegation explicit and auditable -- the plan states how many
+    sub-agents the phase deserves and hands over the delegation message, the
+    ledger records who was dispatched, and the freeze check refuses a battery
+    whose criteria moved after the fact.
+    """
+    run = _run(a.run)
+    if a.freeze:
+        print(json.dumps(dp.freeze(run), indent=2, ensure_ascii=False))
+        return 0
+    if a.check:
+        t = dp.tamper_check(run)
+        print(json.dumps(t, indent=2, ensure_ascii=False))
+        return 0 if t["ok"] else 1
+    if a.record:
+        if not a.role:
+            print("--record needs --role", file=sys.stderr)
+            return 2
+        print(json.dumps(dp.record(run, a.role, a.agent, a.result, a.note),
+                         indent=2, ensure_ascii=False))
+        return 0
+    p = dp.plan(run)
+    print(json.dumps(p, indent=2, ensure_ascii=False))
+    led = dp.ledger(run)
+    if led:
+        print(f"\ndispatched so far: {len(led)} "
+              f"({', '.join(sorted({r['role'] for r in led}))})")
+    return 0
+
+
 def cmd_verify(a) -> int:
     run = _run(a.run)
     n = vf.run_battery(run)
     print(json.dumps(n, indent=2))
+    if n.get("refused"):
+        print("\nREFUSED: " + n["refused"], file=sys.stderr)
+        return 3
     print()
     print(vf.claims_report(run))
     return 0 if n.get("open", 0) == 0 else 1
@@ -206,6 +244,19 @@ def build() -> argparse.ArgumentParser:
     q.add_argument("--verdict", required=True, choices=["match", "mismatch"])
     q.add_argument("--differences", nargs="*", default=[])
     q.set_defaults(fn=cmd_roundtrip)
+
+    q = sub.add_parser("dispatch", help="plan, record or audit sub-agent dispatches")
+    q.add_argument("--run", required=True)
+    q.add_argument("--freeze", action="store_true",
+                   help="hash the verification criteria; after this a change refuses the battery")
+    q.add_argument("--check", action="store_true",
+                   help="report whether any criterion moved since the freeze")
+    q.add_argument("--record", action="store_true", help="append one dispatch to the ledger")
+    q.add_argument("--role", default="", help="role name, required with --record")
+    q.add_argument("--agent", default=None, help="the sub-agent instance name, if it has one")
+    q.add_argument("--result", default="dispatched")
+    q.add_argument("--note", default=None)
+    q.set_defaults(fn=cmd_dispatch)
 
     q = sub.add_parser("verify", help="run the verification battery")
     q.add_argument("--run", required=True)

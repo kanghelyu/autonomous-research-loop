@@ -18,6 +18,12 @@ state.
 | `PAPER` | render the deliverable | G6 |
 | `DONE` | terminal | — |
 
+Each phase has a dispatch plan: `ar dispatch --run DIR` prints the roles the
+phase wants, the fan-out, and the delegation message for each. `VERIFY`
+dispatches nobody -- the battery is a program and no sub-agent produces a
+verdict. `ar dispatch --freeze` hashes the criteria, and `ar verify` refuses
+with exit 3 if a criterion moved afterwards. See `references/dispatch.md`.
+
 ## Gates
 
 ```

@@ -144,10 +144,45 @@ AR=./scripts/ar
 $AR init --run ./runs/myquestion \
   --question "Verify and formalize: sum_{k=0}^{n} C(n,k)^2 = C(2n,n)"
 
-$AR next   --run ./runs/myquestion     # instruction for the current phase
-$AR verify --run ./runs/myquestion     # run the ten-channel battery
-$AR render --run ./runs/myquestion     # write the deliverable
+$AR next     --run ./runs/myquestion   # instruction for the current phase
+$AR dispatch --run ./runs/myquestion   # the sub-agent plan for this phase
+$AR dispatch --run ./runs/myquestion --freeze   # hash the criteria, once
+$AR verify   --run ./runs/myquestion   # run the ten-channel battery
+$AR render   --run ./runs/myquestion   # write the deliverable
 ```
+
+## Delegating to sub-agents
+
+The orchestrator plans, delegates, and records; it does not do the work inline.
+Doing everything in one context fills it with Lean error output and failed grid
+searches, and the agent ends up summarising its own history instead of working.
+
+Eight role definitions live in `agents/`, in markdown with YAML frontmatter, so
+they can be used as-is or dropped into a sub-agent runner's own agents directory:
+`arl-scoper`, `arl-literature`, `arl-hypothesist`, `arl-artifact-builder`,
+`arl-formalizer`, `arl-adversary`, `arl-scope-keeper`, `arl-writer`. `ar dispatch`
+prints which roles the current phase wants, how many of each, and the full
+delegation message — a sub-agent starts with a fresh context, so that message is
+the whole brief.
+
+Two properties are architectural rather than advisory:
+
+- **No sub-agent produces a verdict.** Judgement stays with the engine; the battery
+  is a program, and a program cannot be persuaded. `VERIFY` dispatches nobody.
+- **The adversary is never the builder.** A counterexample search written by the
+  author of the claim is a self-review, and a self-review is not evidence.
+
+And one structural guard, because delegation turns a discipline into a trust
+problem: a builder that cannot make a check pass can edit the criterion instead, and
+its own account would not say so. `ar dispatch --freeze` hashes what each claim says
+is checked — the closed form, the declared domain, the limits, the counterexample
+search, the Lean statement and its anchors — together with the engine modules that
+implement the criteria. `ar verify` then refuses with exit 3 if any of them moved.
+The criteria are hashed, never the results: the battery rewrites verdicts into
+`claims.jsonl` on every run, so hashing that file would fire on every legitimate run.
+
+`references/dispatch.md` has the full specification, including when *not* to delegate
+and the sources this layer was built from.
 
 ## Why the design looks like this
 
@@ -259,6 +294,7 @@ reported as refuted.
   progress.log                heartbeat, one flushed JSON line per step, with timings
   decisions.md                assumption ledger, append-only
   claims.jsonl                claims with per-channel verdicts
+  dispatch.jsonl              who was dispatched, when, and for which role
   archive/failures.jsonl      failure archive, append-only
   artifacts/scripts/*.py      every script that produced a number
   artifacts/out/*.json        its output tables
@@ -354,7 +390,11 @@ because it is trusted.
 - `SKILL.md` — the operating contract for the agent.
 - `references/protocol.md` — phases, gates, claim schema, strategy ladder, and
   the mapping from the PRBench failure taxonomy to individual channels.
-- `references/pitfalls.md` — thirty-three defects found while building this, each
+- `references/dispatch.md` — the orchestrator/sub-agent specification: dispatch
+  table, delegation contract, effort scaling, the criteria freeze, when *not* to
+  delegate, and the sources this layer was built from.
+- `agents/` — eight role definitions as markdown plus YAML frontmatter.
+- `references/pitfalls.md` — thirty-six defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing
