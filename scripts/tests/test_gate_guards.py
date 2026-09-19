@@ -322,6 +322,97 @@ else:
           all(vf.scope_of(by[cid]) == "symbolic" for cid in kind_hits - scope_hits),
           str({cid: vf.scope_of(by[cid]) for cid in sorted(kind_hits - scope_hits)}))
 
+# ------------------------------- 7. the counterexample search must have teeth (G1)
+def ce_channel(payload):
+    """Run `ch_counterexample` against a synthetic artifact."""
+    root = pathlib.Path(tempfile.mkdtemp(prefix="ar_ce_"))
+    call("init", "--run", str(root), "--question", "does the search have teeth?")
+    scripts = root / "artifacts" / "scripts"
+    scripts.mkdir(parents=True, exist_ok=True)
+    (scripts / "ce.py").write_text(
+        "import json, os\n"
+        "payload = json.loads(" + repr(json.dumps(payload)) + ")\n"
+        "with open(os.environ['AR_OUT'], 'w') as fh:\n"
+        "    json.dump(payload, fh)\n", encoding="utf-8")
+    claim = {"id": "C1", "kind": "numeric",
+             "counterexample_search": {"script": "artifacts/scripts/ce.py",
+                                       "artifact": "CE"}}
+    return vf.ch_counterexample(st.Run(str(root)).load(), claim)
+
+
+r = ce_channel({"counterexample": None, "scope": "n = 1..200"})
+check("a search that reports no teeth is SKIP, not PASS",
+      r["status"] == "SKIP" and "UNEVIDENCED" in r["why"], str(r)[:110])
+
+r = ce_channel({"counterexample": None, "scope": "n = 1..200",
+                "teeth": [{"statement": "the bound holds below the threshold",
+                           "counterexample": None}]})
+check("a tooth the search did not refute is FAIL",
+      r["status"] == "FAIL" and "no teeth" in r["why"], str(r)[:110])
+
+r = ce_channel({"counterexample": None, "scope": "n = 1..200",
+                "teeth": [{"statement": "false neighbour",
+                           "counterexample": {"n": 4, "lhs": 1, "rhs": 0}}]})
+check("teeth the search did refute give PASS",
+      r["status"] == "PASS" and "teeth" in r["why"], str(r)[:110])
+
+r = ce_channel({"counterexample": {"n": 3}, "scope": "n = 1..200",
+                "teeth": [{"statement": "x", "counterexample": {"n": 4}}]})
+check("a real counterexample on the claim still FAILs first",
+      r["status"] == "FAIL" and "found a counterexample" in r["why"], str(r)[:110])
+
+r = ce_channel({"counterexample": None, "teeth": {"statement": "one", "counterexample": {"n": 1}}})
+check("a single tooth object is accepted as well as a list",
+      r["status"] == "PASS", str(r)[:110])
+
+# ------------------------------------------- 8. failure triage (G2)
+run4 = fresh()
+try:
+    st.Run(run4).load().record_triage("C9", "mathematics")
+    check("triaging a claim that does not exist is refused", False, "accepted")
+except ValueError:
+    check("triaging a claim that does not exist is refused", True)
+try:
+    st.Run(run4).load().record_triage("C1", "vibes")
+    check("an unknown cause is refused", False, "accepted")
+except ValueError:
+    check("an unknown cause is refused", True)
+
+# a failed claim with no cause blocks render
+with (pathlib.Path(run4) / "claims.jsonl").open("a", encoding="utf-8") as fh:
+    fh.write(json.dumps({"id": "C1", "kind": "numeric", "statement": "s", "latex": "L",
+                         "script": "x.py", "artifact": "X", "columns": {}, "params": {},
+                         "gaps": [], "comment": "", "status": "failed",
+                         "channels": {}}) + "\n")
+check("an untriaged failed claim is listed",
+      st.Run(run4).load().untriaged_failures() == ["C1"],
+      str(st.Run(run4).load().untriaged_failures()))
+rc, _, err = call("render", "--run", run4)
+check("render refuses while a FAIL is untriaged",
+      rc == 3 and "no recorded cause" in err, f"rc={rc} {err.strip()[:90]}")
+rc, _, err = call("triage", "--run", run4, "--claim", "C1", "--cause", "polarity",
+                  "--note", "the test asserted the opposite of what it checked")
+check("triage records the classification", rc == 0, err.strip()[:90])
+check("and no longer lists it as untriaged",
+      st.Run(run4).load().untriaged_failures() == [],
+      str(st.Run(run4).load().untriaged_failures()))
+ent = st.Run(run4).load().triage_entries()
+check("the triage ledger carries the cause and the note",
+      ent and ent[-1]["cause"] == "polarity" and "polarity" not in ent[-1]["note"],
+      str(ent[-1]))
+rc, _, err = call("render", "--run", run4)
+check("render no longer refuses on triage grounds", rc != 3, f"rc={rc}")
+
+LEDGER2 = pathlib.Path("/Users/andylyu/WorkBuddy AI/2026-09-16-21-58-32/ar-run-masa-uniqueness")
+if (LEDGER2 / "claims.jsonl").is_file():
+    lr = st.Run(str(LEDGER2)).load()
+    check("the real ledger: its one refuted claim is untriaged",
+          lr.untriaged_failures() == ["C6"], str(lr.untriaged_failures()))
+    check("the real ledger: render would refuse",
+          call("render", "--run", str(LEDGER2))[0] == 3)
+else:
+    print("  [skip] the historical ledger is not on this machine")
+
 print()
 print("all gate-guard tests passed" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)

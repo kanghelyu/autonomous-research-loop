@@ -50,6 +50,14 @@ different file name.
   this engine was built to make impossible, and the criteria are hash-frozen to
   catch it.
 
+## One output path per run, and never two writers on one file
+
+The engine hands each script its own `AR_OUT`, so this is handled for you *if* you use it.
+The failure it prevents, measured: two `python check.py > out.txt` invocations started a few
+minutes apart truncate and then interleave at independent file offsets, and the result reads
+as a truncated run rather than a corrupted one -- so the numbers look plausible and are not.
+One distinct output path per run; kill a superseded run before starting its replacement.
+
 ## Boundaries
 
 - Write only under `artifacts/scripts/` and `artifacts/out/`. If the claim is

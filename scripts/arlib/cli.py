@@ -339,8 +339,42 @@ def cmd_verify(a) -> int:
     return 0 if n.get("open", 0) == 0 else 1
 
 
+def cmd_triage(a) -> int:
+    """Classify why a claim failed: mathematics | threshold | polarity | helper.
+
+    Required before `ar render` for every `failed` claim. The engine can produce the FAIL
+    and cannot tell you which of the four it is -- the distinction is the whole difference
+    between "the construction is wrong" and "the test that rejected it was wrong", and one
+    real incident had a correct construction thrown away because a polarity error was read
+    as mathematics.
+    """
+    run = _run(a.run)
+    try:
+        rec = run.record_triage(a.claim, a.cause, a.note or "")
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(json.dumps(rec, indent=2, ensure_ascii=False))
+    left = run.untriaged_failures()
+    print(f"untriaged failures remaining: {left or 'none'}")
+    return 0
+
+
 def cmd_render(a) -> int:
     run = _run(a.run)
+    # The deliverable has to explain its own refutations. Refusing here rather than
+    # warning is the same rule the rest of the engine uses: an obligation that is only
+    # printed is an obligation that is skipped.
+    untriaged = run.untriaged_failures()
+    if untriaged:
+        print(f"refusing to render: {len(untriaged)} failed claim(s) have no recorded "
+              f"cause: {', '.join(untriaged)}. A report that says a claim was refuted "
+              f"without saying whether the refutation was the mathematics, the "
+              f"criterion's threshold, its polarity, or a helper is not reporting the "
+              f"result. Record it with `ar triage --run DIR --claim <id> --cause "
+              f"mathematics|threshold|polarity|helper --note \"...\"`.",
+              file=sys.stderr)
+        return 3
     written = []
     if run.meta.get("terminal") == "EXHAUSTED":
         written.append(rd.render_negative(run))
@@ -455,6 +489,15 @@ def build() -> argparse.ArgumentParser:
     q.add_argument("--assumption", required=True)
     q.add_argument("--risk", required=True)
     q.set_defaults(fn=cmd_decision)
+
+    q = sub.add_parser("triage", help="classify why a claim failed (required before render)")
+    q.add_argument("--run", required=True)
+    q.add_argument("--claim", required=True)
+    q.add_argument("--cause", required=True,
+                   choices=list(st.TRIAGE_CAUSES),
+                   help="mathematics | threshold | polarity | helper")
+    q.add_argument("--note", default="")
+    q.set_defaults(fn=cmd_triage)
 
     q = sub.add_parser("anchor",
                        help="what the run was asked: sharpen it, discharge it, or read it")

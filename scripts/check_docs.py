@@ -70,6 +70,7 @@ NUMBER_WORDS = {
     42: "forty-two", 43: "forty-three", 44: "forty-four", 45: "forty-five",
     46: "forty-six", 47: "forty-seven", 48: "forty-eight",
     49: "forty-nine", 50: "fifty", 51: "fifty-one", 52: "fifty-two", 53: "fifty-three",
+    54: "fifty-four", 55: "fifty-five",
 }
 
 problems: list[str] = []
@@ -324,7 +325,15 @@ def check_gates(text: str) -> None:
 #: when deciding whether to load the skill at all. Neither may grow past these without an
 #: edit to this dict, which makes growth a decision rather than a drift. The numbers are
 #: stated in `README.md` so a reader can see the budget without opening this file.
-SKILL_MD_MAX_LINES = 620
+#:
+#: The line budget was 620 and was raised to 720 on 2026-09-19 by the maintainer, on the
+#: grounds that the check had started driving documentation surgery rather than
+#: documentation discipline: three hard rules were compressed to their headlines purely
+#: to fit, which is the check making the contract worse to make the number smaller. The
+#: point of the budget is to catch *drift*, not to ration a decision the maintainer has
+#: already made. If it starts causing surgery again, move rationale out instead of
+#: raising it again.
+SKILL_MD_MAX_LINES = 720
 DESCRIPTION_MAX_CHARS = 1700
 
 

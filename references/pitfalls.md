@@ -1501,3 +1501,62 @@ evidential weight. This is the literature-side analogue of the round-trip check:
 channels have `lean_statement_fidelity` because a green compile is not a proof of the
 intended statement, and the same gap sits between a matching abstract and the intended
 theorem.
+
+## 54. The falsification channel never asked whether the search could fire
+
+**What happened.** `ch_counterexample` read two keys out of the search's output table --
+`counterexample` and `scope` -- and returned `PASS` when the first was null. Nothing checked
+that the search **could** have found something. Measured on `ar-run-masa-uniqueness`: **28 of
+36 claims declared a counterexample search**, and the channel's whole guarantee was "the
+script ran and printed null".
+
+The artifacts show the agents felt the gap and filled it by hand, three different ways: keys
+`teeth_below_threshold`, `f1_certificate_hits`, `f2_grid_hits`, `f3_closed_form_hits`,
+`f1_difference_identity_hits`, `max_abs_difference_between_routes`. Every one of those is a
+teeth test under a private name, so none of them was checkable and the engine could not tell a
+searched claim from an unsearched one.
+
+**False verdict it would have produced.** A claim whose "search" iterated over an empty range,
+or tested a condition that can never hold, or silently swallowed an exception, passes
+`counterexample_search` and is counted as unfalsified. The channel that exists to catch false
+conjectures was passing on the strength of a null, and a null from a search that cannot fire is
+not evidence.
+
+**Fix.** The table must report `teeth`: a list of nearby **false** statements, each with the
+counterexample the *same* search found there.
+
+| output | channel | effect on the claim |
+|---|---|---|
+| `teeth` missing or empty | `SKIP` with `UNEVIDENCED` | not a pass; the claim needs another independent channel, and the entry is written to the failure archive so it is visible without refuting the claim |
+| a tooth not refuted | `FAIL` | the claim fails: a search that does not fire on a false neighbour is not a search |
+| all teeth refuted | `PASS` | the search has demonstrated it can fail, so its silence is informative |
+
+The choice of `SKIP` rather than `FAIL` for the missing case is deliberate: the claim is not
+refuted by an unevidenced search, it is simply not evidenced by it, and the engine should not
+manufacture a refutation. The choice of `FAIL` for the toothless case is equally deliberate: an
+unrefuted tooth means the search is broken, and a broken search's silence must not be read as
+support.
+
+## 55. A FAIL was reported, and the report never said which of four things had gone wrong
+
+**What happened.** In the run this engine was written against, claim **E2** asserted that a
+false claim "fails", but the condition it tested was for the false claim *holding*. The test
+therefore reported `FAIL` exactly when the machinery was working -- a **polarity** error. Read
+as mathematics, it would have discarded a correct construction. Two other FAILs in the same
+battery were **helper** errors, and one more was a **threshold** set to a fixed absolute
+tolerance on a quantity that converges first-order.
+
+So a failing check has four suspects, not the two everyone starts with: the mathematics, the
+criterion's **threshold**, the criterion's **polarity**, and the **helpers** the check was
+built on. The engine produces the FAIL and cannot tell them apart. The agent can, and until
+this release was never asked to.
+
+**Fix.** `ar triage --claim <id> --cause mathematics|threshold|polarity|helper --note "..."`,
+recorded in `triage.jsonl`, and **`ar render` refuses (exit 3)** while any `failed` claim is
+untriaged. The refusal rather than a warning is the engine's own rule: an obligation that is
+only printed is an obligation that is skipped, and this one is cheap to satisfy -- one command
+per failed claim.
+
+`NEXT_STEP.md` carries the same thing where the work happens: every untriaged FAIL is listed
+with the four classes spelled out, so the classification is in front of the agent at the
+moment it is deciding what to do next rather than in a document it read once.

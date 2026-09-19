@@ -78,6 +78,26 @@ the criterion you would defend, not the one that will pass.
 **Never put a number in a claim that no artifact produced.** Numbers come from
 `ar exec`, or they do not exist.
 
+## The counterexample search must have teeth
+
+When you schedule a `counterexample_search`, its output table must report `teeth`: a list of
+nearby **false** statements, each carrying the counterexample the *same* search found there.
+Not a second search, not a handwritten note -- the same routine, on a statement you know is
+false, reporting that it fired.
+
+The engine enforces this, and the two failure modes differ:
+
+- **no `teeth` at all** -> the channel returns `SKIP` marked `UNEVIDENCED`. The claim is not
+  refuted, it is simply unsupported by the search, and it will need another independent channel
+  to reach `verified`.
+- **a tooth the search did not refute** -> the channel returns `FAIL` and the claim fails. A
+  search that cannot fail on a false neighbour cannot establish anything on a true one.
+
+So choose the false neighbour deliberately: the nearest statement that is *almost* right. A
+reduction argument -- a vertex reduction, a diagonal ansatz, a symmetry restriction -- needs a
+neighbour where the reduction genuinely fails; for a multi-affine maximum, use a function whose
+maximum is interior and confirm the route breaks there.
+
 ## Boundaries
 
 - Write only under `workstreams/` and append to `decisions.md`.

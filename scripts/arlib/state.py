@@ -64,6 +64,10 @@ DERIVED_GATES = ("G7",)
 LIT_LEVELS = ("abstract", "body", "section", "verbatim")
 LIT_DEEP_ENOUGH = ("body", "section", "verbatim")
 
+#: Why a check may have failed. The engine cannot tell them apart; the agent must, and
+#: must say so before the deliverable is written. See `Run.record_triage`.
+TRIAGE_CAUSES = ("mathematics", "threshold", "polarity", "helper")
+
 GATE_PHASE = {
     "G0": "SCOPE", "G1": "LITERATURE", "G2": "HYPOTHESIS", "G3": "EXECUTE",
     "G5": "REVIEW", "G6": "PAPER",
@@ -450,6 +454,48 @@ class Run:
                        claim=claim or "-", file=file,
                        finding=finding, level=level or "-")
         return rec
+
+    # ------------------------------------------------------- failure triage
+    def record_triage(self, claim_id: str, cause: str, note: str = "") -> dict:
+        """Classify why a claim failed. Appends to ``triage.jsonl``.
+
+        A failing check has four suspects, not two. The mathematics may be wrong, the
+        criterion's *threshold* may be wrong, its *polarity* may be wrong, or one of the
+        helpers the check was built on may be wrong. A real incident from the run this
+        engine was written against: claim E2 asserted that a false claim "fails", but the
+        condition tested for the false claim *holding*, so the test reported FAIL exactly
+        when the machinery was working -- a polarity error, not a mathematical one. Had it
+        been misread as mathematics, a correct construction would have been discarded.
+
+        So a `failed` claim has to say which it was before the deliverable is written. The
+        classification is the agent's; the requirement is the engine's.
+        """
+        cause = (cause or "").lower()
+        if cause not in TRIAGE_CAUSES:
+            raise ValueError("cause must be one of " + " | ".join(TRIAGE_CAUSES))
+        ids = {c.get("id") for c in self.claims()}
+        if claim_id not in ids:
+            raise ValueError(f"no such claim: {claim_id}")
+        rec = {"ts": _now(), "claim": claim_id, "cause": cause, "note": note}
+        with (self.root / "triage.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        self.heartbeat("triage", claim=claim_id, cause=cause)
+        return rec
+
+    def triage_entries(self) -> list:
+        p = self.root / "triage.jsonl"
+        if not p.exists():
+            return []
+        return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+    def untriaged_failures(self) -> list:
+        """Failed claims with no recorded cause. The deliverable may not be written while
+        this is non-empty: a report that says a claim was refuted without saying whether
+        the refutation was the mathematics, a threshold, a polarity or a helper is not
+        reporting the result."""
+        done = {e.get("claim") for e in self.triage_entries()}
+        return [c.get("id") for c in self.claims()
+                if c.get("status") == "failed" and c.get("id") not in done]
 
     def lit_entries(self) -> list:
         p = self.root / "literature.jsonl"

@@ -287,6 +287,26 @@ the criterion you would defend, not the one that will pass.
 **Never put a number in a claim that no artifact produced.** Numbers come from
 `ar exec`, or they do not exist.
 
+## The counterexample search must have teeth
+
+When you schedule a `counterexample_search`, its output table must report `teeth`: a list of
+nearby **false** statements, each carrying the counterexample the *same* search found there.
+Not a second search, not a handwritten note -- the same routine, on a statement you know is
+false, reporting that it fired.
+
+The engine enforces this, and the two failure modes differ:
+
+- **no `teeth` at all** -> the channel returns `SKIP` marked `UNEVIDENCED`. The claim is not
+  refuted, it is simply unsupported by the search, and it will need another independent channel
+  to reach `verified`.
+- **a tooth the search did not refute** -> the channel returns `FAIL` and the claim fails. A
+  search that cannot fail on a false neighbour cannot establish anything on a true one.
+
+So choose the false neighbour deliberately: the nearest statement that is *almost* right. A
+reduction argument -- a vertex reduction, a diagonal ansatz, a symmetry restriction -- needs a
+neighbour where the reduction genuinely fails; for a multi-affine maximum, use a function whose
+maximum is interior and confirm the route breaks there.
+
 ## Boundaries
 
 - Write only under `workstreams/` and append to `decisions.md`.
@@ -353,6 +373,14 @@ different file name.
   or the criterion is wrong. Adjusting the criterion to pass is the single defect
   this engine was built to make impossible, and the criteria are hash-frozen to
   catch it.
+
+## One output path per run, and never two writers on one file
+
+The engine hands each script its own `AR_OUT`, so this is handled for you *if* you use it.
+The failure it prevents, measured: two `python check.py > out.txt` invocations started a few
+minutes apart truncate and then interleave at independent file offsets, and the result reads
+as a truncated run rather than a corrupted one -- so the numbers look plausible and are not.
+One distinct output path per run; kill a superseded run before starting its replacement.
 
 ## Boundaries
 
@@ -585,6 +613,30 @@ Three shapes that work, in increasing strength:
 - Do not report a null result as a positive one. "No counterexample found in scope
   S" is the whole of what you may claim.
 - Never ask the user anything.
+
+## Before you attack the claim, test its helpers
+
+A failing check has four suspects and the mathematics is only one of them. Three FAILs in one
+battery were all in the helpers rather than in the claims:
+
+- a "traceless Hermitian basis" that listed only 1- and 2-body Pauli strings, so it was a basis
+  only for `n = 2` (for `n = 3` it spanned 36 of 63 dimensions) and every rank came out too low;
+- a conditional expectation implemented as `P X P` with `P = 1`, i.e. the identity map, so
+  every difference vanished;
+- a right-hand side fed raw vectors while the left-hand side normalised them internally.
+
+So your first move on a FAIL is not to attack the claim, it is to falsify the harness: print
+the dimension of any basis you construct, the rank of any operator, and the value on a case you
+already know. Then classify -- **mathematics** (the claim is wrong), **threshold** (the
+criterion is right but its tolerance is not), **polarity** (the test asserts the opposite of
+what it checks, so it fails exactly when the machinery works), or **helper** (the check itself
+is broken). `ar render` refuses until every failed claim carries one of those four, so the
+classification is part of your output, not a courtesy.
+
+While you are there: a check's *stated* coverage must equal its *actual* coverage. One docstring
+and the deliverable both said a rank identity was "checked for n = 2,3,4 and k = 1..n" while
+the case list omitted `(n,k) = (4,3)`. When you find that, add the missing case -- do not narrow
+the sentence.
 
 ## Boundaries
 

@@ -53,6 +53,30 @@ Three shapes that work, in increasing strength:
   S" is the whole of what you may claim.
 - Never ask the user anything.
 
+## Before you attack the claim, test its helpers
+
+A failing check has four suspects and the mathematics is only one of them. Three FAILs in one
+battery were all in the helpers rather than in the claims:
+
+- a "traceless Hermitian basis" that listed only 1- and 2-body Pauli strings, so it was a basis
+  only for `n = 2` (for `n = 3` it spanned 36 of 63 dimensions) and every rank came out too low;
+- a conditional expectation implemented as `P X P` with `P = 1`, i.e. the identity map, so
+  every difference vanished;
+- a right-hand side fed raw vectors while the left-hand side normalised them internally.
+
+So your first move on a FAIL is not to attack the claim, it is to falsify the harness: print
+the dimension of any basis you construct, the rank of any operator, and the value on a case you
+already know. Then classify -- **mathematics** (the claim is wrong), **threshold** (the
+criterion is right but its tolerance is not), **polarity** (the test asserts the opposite of
+what it checks, so it fails exactly when the machinery works), or **helper** (the check itself
+is broken). `ar render` refuses until every failed claim carries one of those four, so the
+classification is part of your output, not a courtesy.
+
+While you are there: a check's *stated* coverage must equal its *actual* coverage. One docstring
+and the deliverable both said a rank identity was "checked for n = 2,3,4 and k = 1..n" while
+the case list omitted `(n,k) = (4,3)`. When you find that, add the missing case -- do not narrow
+the sentence.
+
 ## Boundaries
 
 - Write only under `artifacts/scripts/`, `artifacts/out/` and `review/`.

@@ -485,12 +485,19 @@ a claim exists, that rewriting the criterion after the freeze is reported as a t
 that a discharge citing an unverified claim leaves `G7` unmet, that `SOLVED` requires
 the discharge and that a legacy tree is not held to any of it.
 
-`check_docs.py` also enforces a budget on the loaded surface: `SKILL.md` at most **620
+`check_docs.py` also enforces a budget on the loaded surface: `SKILL.md` at most **720
 lines** and its description at most **1700 characters**. Both were once much larger -- the
-description had grown into a second copy of the contract, and the file went from ~200 to 669
-lines in a day of releases. The budget makes "the skill got too big" a failing test rather
-than an observation made a week later, and the way to add is to move rationale into
-`references/`, not to raise the number.
+description had grown into a second copy of the contract, and the file went from ~200 lines to
+669 in a single day of releases. The budget makes "the skill got too big" a failing test rather
+than an observation made a week later.
+
+The line budget was 620 and was raised to 720 on 2026-09-19. The reason is worth recording
+because it is the failure mode of the check itself: at 620 it had started driving
+documentation **surgery** rather than documentation **discipline** -- three hard rules were
+compressed to their headlines purely to fit, which is the check making the contract worse in
+order to make the number smaller. A budget that catches drift is worth having; a budget that
+rations a decision the maintainer has already made is not. The way to add is still to move
+rationale into `references/` first.
 
 `test_gate_guards.py` exists because of two defects that were found by reading a
 finished run's tree rather than by testing: a 23-line wrapper closed `G0`..`G6` by
@@ -522,7 +529,7 @@ because it is trusted.
   drift).
 - `scripts/tests/` — the anchor, gate-prerequisite and gate-guard suites. They assert
   refusal paths and exit codes, which is the part no document can be checked against.
-- `references/pitfalls.md` — fifty-three defects found while building this, each
+- `references/pitfalls.md` — fifty-five defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing

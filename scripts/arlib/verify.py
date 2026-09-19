@@ -337,9 +337,40 @@ def ch_counterexample(run, claim) -> dict:
     if found:
         return {"status": "FAIL", "why": "counterexample search found a counterexample",
                 "evidence": found}
+
+    # A search that has never failed on anything is not evidence that the claim has no
+    # counterexample -- it is a search that cannot fire, and its silence is worth
+    # nothing. So the search must exhibit its teeth: the SAME search applied to nearby
+    # FALSE statements, each reported with the counterexample it did find there.
+    #
+    # Measured on a real run: 28 of 36 claims declared a counterexample search, the
+    # engine read two keys (`counterexample`, `scope`), and never asked whether the
+    # search could fail. The artifacts carried hand-rolled variants of this idea
+    # (`teeth_below_threshold`, `f1_certificate_hits`, ...) under three different names,
+    # so none of them was checkable.
+    teeth = table.get("teeth")
+    if isinstance(teeth, dict):
+        teeth = [teeth]
+    if not teeth:
+        return {"status": "SKIP",
+                "why": "UNEVIDENCED: the search reports no `teeth`. A counterexample "
+                       "search that has never been shown to fail on anything does not "
+                       "evidence the absence of a counterexample -- report `teeth`: a "
+                       "list of {statement, counterexample} for nearby FALSE statements, "
+                       "each carrying the counterexample the same search found there",
+                "evidence": {"scope": table.get("scope")}}
+    toothless = [t for t in teeth
+                 if not (isinstance(t, dict) and t.get("counterexample"))]
+    if toothless:
+        return {"status": "FAIL",
+                "why": f"the search has no teeth: it did not find the counterexample of "
+                       f"{len(toothless)} of its {len(teeth)} teeth test(s), so its "
+                       f"silence on the claim is not evidence of anything",
+                "evidence": {"toothless": toothless[:3]}}
     return {"status": "PASS",
-            "why": f"no counterexample found (search scope: {table.get('scope', 'n/a')})",
-            "evidence": table.get("scope")}
+            "why": f"no counterexample found (search scope: {table.get('scope', 'n/a')}); "
+                   f"teeth: {len(teeth)} false neighbour(s) the same search did refute",
+            "evidence": {"scope": table.get("scope"), "teeth": len(teeth)}}
 
 
 # --------------------------------------------------------------- Lean channels

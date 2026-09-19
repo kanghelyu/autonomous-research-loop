@@ -71,7 +71,19 @@ for n in range(0, LIM + 1):
         found = {"n": n, "lhs": s, "rhs": math.comb(2 * n, n)}
         break
 
-out = {"counterexample": found, "scope": "n = 0..%d, exact integer arithmetic" % LIM}
+# Teeth: the SAME search on a nearby FALSE statement. A search that has never been
+# shown to fire is not evidence that the claim has no counterexample, so the artifact
+# must carry the counterexample it finds on the nearest almost-right statement.
+teeth_found = None
+for n in range(0, LIM + 1):
+    s = sum(math.comb(n, k) ** 2 for k in range(n + 1))
+    if s != math.comb(2 * n, n) + 1:
+        teeth_found = {"n": n, "lhs": s, "rhs": math.comb(2 * n, n) + 1}
+        break
+
+out = {"counterexample": found, "scope": "n = 0..%d, exact integer arithmetic" % LIM,
+       "teeth": [{"statement": "sum_k C(n,k)^2 = C(2n,n) + 1",   # false at n = 0
+                  "counterexample": teeth_found}]}
 with open(os.environ["AR_OUT"], "w") as fh:
     json.dump(out, fh)
 print("counterexample:", found)
@@ -109,7 +121,16 @@ for n in range(0, LIM + 1):
         found = {"n": n, "lhs": s, "rhs": math.comb(2 * n, n) + 1}
         break
 
-out = {"counterexample": found, "scope": "n = 0..%d" % LIM}
+teeth_found = None
+for n in range(0, LIM + 1):
+    s = sum(math.comb(n, k) ** 2 for k in range(n + 1))
+    if s != math.comb(2 * n, n) - 1:
+        teeth_found = {"n": n, "lhs": s, "rhs": math.comb(2 * n, n) - 1}
+        break
+
+out = {"counterexample": found, "scope": "n = 0..%d" % LIM,
+       "teeth": [{"statement": "sum_k C(n,k)^2 = C(2n,n) - 1",   # false at n = 0
+                  "counterexample": teeth_found}]}
 with open(os.environ["AR_OUT"], "w") as fh:
     json.dump(out, fh)
 print("counterexample:", found)
@@ -289,7 +310,7 @@ def fixture_solved(run) -> dict:
 
     _write(run, "lean/round1/C3.lean", LEAN_ROUND1)
     _gate(run, "G3")
-    log.append("EXECUTE: A1 and CE1 produced with recorded provenance; Lean round 1 written")
+    log.append("EXECUTE: A1 and CE1 produced with recorded provenance (CE1 carries a teeth test on a false neighbour); Lean round 1 written")
 
     # ---- VERIFY, including the fidelity repair loop
     run.mark_phase("VERIFY", note="run the battery, then the fidelity repair loop")
@@ -657,6 +678,20 @@ def _strength_block(run) -> list:
     if ast_["discharged"]:
         lines.append("- discharge: " + ", ".join(
             f"`{cid}` ({ast_['scopes'].get(cid, '?')})" for cid in ast_["claims"]))
+    untriaged = run.untriaged_failures()
+    if untriaged:
+        lines += [
+            "",
+            f"**{len(untriaged)} failed claim(s) with no recorded cause: "
+            + ", ".join(f"`{c}`" for c in untriaged)
+            + ".** A failing check has four suspects, and they are not the same mistake: "
+              "the **mathematics** may be wrong; the criterion's **threshold** may be "
+              "wrong; its **polarity** may be wrong (the test asserts the opposite of "
+              "what it checks, so it reports FAIL exactly when the machinery works); or "
+              "one of the **helpers** the check was built on may be wrong. Classify each "
+              "with `ar triage --claim <id> --cause mathematics|threshold|polarity|helper`. "
+              "`ar render` refuses until you do.",
+        ]
     unmet = run.unmet_gates()
     if not [g for g in unmet if g != "G7"]:
         lines += [

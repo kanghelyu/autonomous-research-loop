@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no user interaction and no hanging. It runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server, statement-fidelity repair, adversarial counterexample search and rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the verbatim question copied at init, the criterion written before any claim exists) and to the strength of evidence it declared, which the engine measures from channel verdicts rather than trusting: a criterion demanding a proof cannot be discharged by a finite table. Work is delegated to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer); every verdict stays with a deterministic engine and no sub-agent's report counts as evidence. Use for an unattended question-to-paper pipeline, for a Lean formalization that keeps stalling on a missing Mathlib lemma, or when a long research run risks answering a question nobody asked. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
 agent_created: true
-version: 1.9.0
+version: 2.0.0
 ---
 
 # Autonomous Research Loop
@@ -146,6 +146,7 @@ ar exec     --run DIR --script F --artifact ID [--probe]
 ar add-claim --run DIR --json FILE
 ar roundtrip --run DIR --claim ID --informal TEXT --verdict match|mismatch
 ar verify   --run DIR                            # refuses (exit 3) unless the criteria were frozen
+ar triage   --run DIR --claim ID --cause mathematics|threshold|polarity|helper   # required before render
 ar render   --run DIR                     # write the deliverable; exits non-zero if it
                                           # does not state the run's real outcome
 ar run      --run DIR --fixture solved|exhausted|fabrication
@@ -331,6 +332,14 @@ delegate are in the same file.
   search is architectural, not a matter of good intentions.
 - Never render before `ar finish`. A deliverable is a function of the terminal
   state.
+- Never write a deliverable while a `failed` claim has no recorded cause. `ar render`
+  refuses (exit 3) until each is classified with `ar triage --cause
+  mathematics|threshold|polarity|helper`. A failing check has **four** suspects, not two
+  (`references/protocol.md`).
+- Four more rules, each from a real failure, are in `references/protocol.md` under
+  **Diagnosing a failure**: suspect your own helpers before the mathematics, keep a
+  check's stated coverage equal to its actual coverage, take the search strategy from the
+  integrand's structure, and ship a teeth test with any reduction.
 - Never produce a mid-run summary, status table, or end-of-phase prose. The
   heartbeat log and the state files are the status. If the user needs an update,
   they run `ar status` or `ar progress`; the orchestrator does not volunteer one.
@@ -366,26 +375,27 @@ delegate are in the same file.
   is not — the engine can plan a fan-out but cannot spawn, so the only shortcut it
   can still catch is a phase whose delegation was silently skipped. `ar gate --ok
   true` refuses (exit 2) until the planned roles are accounted for.
-- Never register a theorem — a statement to be proved — as `numeric` or
-  `identity` to avoid the formalizer. A proof target is `kind: formal` with a
-  `lean` block, and `ar verify` refuses (exit 3) a `formal` claim that declares
-  no Lean statement. A theorem that was never formalized is a theorem that was
-  never checked.
-- Never let a claim's prose claim more than its `kind` checks. `kind` is a
-  commitment about how the claim is verified, not a label: if the statement, the
-  comment or the LaTeX says "theorem", "is proved", "the proof", "formalized" or
-  "closes the obligation", the claim is `formal` and needs a `lean` block.
-  `ar add-claim` refuses (exit 2) the mismatch at registration and `ar verify`
-  refuses (exit 3) the battery over it. A numerical instance of a theorem is not
-  the theorem, and the numeric channels cannot tell the difference — 14 of 36
-  claims in one real run read as theorems while declared `numeric`, and the
-  headline theorem was counted as verified on one instance of it.
-- Never close a gate by calling `Run.set_gate` (or any library function) from a
-  script instead of `ar gate`. The prerequisites live on `Run`, so the direct call
-  gets the same refusal — but a wrapper written to "call the same API" is the
-  pattern that bypassed every guard in a real run. If a script genuinely needs past
-  them, `set_gate(..., scripted_reason="...")` is the one way, it must say why, and
-  it is recorded in the failure archive and the heartbeat.
+- Never register a theorem -- a statement to be proved -- as `numeric` or `identity` to
+  avoid the formalizer. A proof target is `kind: formal` with a `lean` block, and
+  `ar verify` refuses (exit 3) a `formal` claim that declares no Lean statement. A theorem
+  that was never formalized is a theorem that was never checked
+  (`references/pitfalls.md` 49).
+- Never let a claim's prose claim more than its evidence. `kind` is a commitment about how
+  the claim is verified, not a label: if the statement, the comment, the gaps or the LaTeX
+  says "theorem", "is proved", "the proof", "formalized" or "for every n", the claim is
+  `formal` and needs a `lean` block. `ar add-claim` refuses (exit 2) the mismatch at
+  registration, `ar verify` refuses (exit 3) the battery over a claim whose prose is not
+  matched by its measured strength, and `prose_vs_scope` fails it. A numerical instance of
+  a theorem is not the theorem. On the ledger this was written from, 25 of 36 claims read
+  as theorems and 12 of those were backed by a finite table
+  (`references/pitfalls.md` 49, 52).
+- Never close a gate by calling `Run.set_gate` (or any library function) from a script
+  instead of `ar gate`. The prerequisites live on `Run`, so the direct call gets the same
+  refusal -- but a wrapper written to "call the same API" is the pattern that bypassed every
+  guard in a real run, its own docstring having claimed there was no CLI. If a script
+  genuinely needs past them, `set_gate(..., scripted_reason="...")` is the one way, it must
+  say why, and it is recorded in the failure archive and the heartbeat
+  (`references/pitfalls.md` 48).
 - Never retype the research question. `anchor.json` holds it, copied from `run.json`
   at `ar init`. `ar anchor` will not overwrite it, and `ar status` reports
   `the anchored question no longer matches run.json` if the two ever diverge — a
@@ -456,7 +466,7 @@ degrades to `PARTIAL` rather than reaching `SOLVED` by omission.
 | `symbolic_identity` | wrong algebra | bounded worker process; ladder `combsimp` -> `powsimp` -> `doit` -> `simplify` on the declared domain |
 | `independent_recompute` | wrong tables | closed form recomputed per row; lhs vs rhs compared on the table |
 | `limits_special_cases` | wrong regime | declared limits and special cases evaluated symbolically |
-| `counterexample_search` | false conjectures | an executed search that reports the first counterexample |
+| `counterexample_search` | false conjectures, and searches that cannot fire | reports the first counterexample **and exhibits its teeth** (`teeth`: false neighbours the same search *did* refute). No teeth -> `SKIP` unevidenced; an unrefuted tooth -> `FAIL` (`references/protocol.md`) |
 | `prose_vs_scope` | a claim whose prose asserts more than its evidence | the claim's own text may not assert a proof below `symbolic` strength; waived by a `lean` block (`references/protocol.md`) |
 
 ## Declaring the symbolic domain

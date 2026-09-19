@@ -139,6 +139,78 @@ independent channels alone), and a claim whose only available channels `SKIP` st
 the run degrades to `PARTIAL` rather than reaching `SOLVED` by omission, which is the guard
 against reporting a result nothing actually checked.
 
+## The counterexample search's teeth
+
+A counterexample search returns `PASS` when it found nothing. That is only evidence if the
+search **could** have found something, so the artifact must report `teeth`: a list of nearby
+**false** statements, each with the counterexample the same search found there.
+
+```jsonc
+{
+  "scope": "n = 1..200, all two-local V with |J| <= 2",
+  "counterexample": null,                  // null on the claim itself
+  "teeth": [                               // the same search, on false neighbours
+    {"statement": "the bound holds below the threshold",  // false
+     "counterexample": {"n": 4, "lhs": 0.91, "rhs": 0.88}}
+  ]
+}
+```
+
+- **No `teeth`** -> `SKIP` with `UNEVIDENCED`. Not a pass: a search that has never failed
+  on anything is a search that cannot fire, and its silence about the claim is worth
+  nothing. Recorded in the failure archive so it is visible without refuting the claim.
+- **A tooth that is not refuted** -> `FAIL`, which fails the claim. A search that does not
+  fire on a false neighbour is not a search.
+- Measured on a real run: **28 of 36 claims declared a counterexample search, the engine
+  read two keys (`counterexample`, `scope`), and never asked whether the search could
+  fail.** The artifacts had hand-rolled variants of this idea under three different names
+  (`teeth_below_threshold`, `f1_certificate_hits`, ...), so none was checkable.
+
+## Diagnosing a failure
+
+Four rules, each from a failure that cost real work. They live here rather than in `SKILL.md`
+because they are procedure, not contract.
+
+**Suspect your own helpers before the mathematics.** Three failures in one battery were all in
+the helpers, not the claims:
+
+- a "traceless Hermitian basis" that listed only 1- and 2-body Pauli strings, so it was a basis
+  only for `n = 2` (for `n = 3` it spanned 36 of 63 dimensions) and every rank came out too low;
+- a conditional expectation implemented as `P X P` with `P = sum_s p_s = 1`, i.e. the identity
+  map, so every difference vanished;
+- a right-hand side fed raw Gaussian vectors while the left-hand side normalised them
+  internally.
+
+So before touching a criterion: print the dimension of any basis you construct, the rank of any
+operator, and the value on a case you know. A criterion that "suddenly" fails after a helper was
+rewritten is usually evidence about the helper.
+
+**Keep a check's stated coverage equal to its actual coverage, and fix the shorter side.** A
+docstring and the deliverable both said a rank identity was "checked for n = 2,3,4 and k = 1..n"
+while the case list omitted `(n,k) = (4,3)`. The sentence stated the intent and the code fell
+short, so the fix is to add the case, not to narrow the sentence. Read the claim's quantifiers
+back against the enumerated case list before shipping.
+
+**Take the search strategy from the integrand's structure.** When the quantity is multi-affine
+on a box -- each variable to power at most one, e.g. `J^2 sum u_i u_{i+1} + h^2 (n - sum u_i)` --
+its maximum sits on a vertex, so exhaustive vertex enumeration is *exact* where `2^n` is
+affordable and beats any number of random draws. Pair it with a bounded quasi-Newton search from
+many starts to probe the interior.
+
+**And ship the teeth test for any such reduction.** A vertex-reduction argument is only as good
+as its multi-affinity, so apply the same reduction to a function that is **not** multi-affine --
+e.g. `-sum (u_i - 1/2)^2`, whose maximum is interior -- and confirm the route fails there.
+
+## Failure triage
+
+A `failed` claim must record **why** before the deliverable is written: `mathematics |
+threshold | polarity | helper`. The engine produces the FAIL and cannot classify it. One
+real incident: a claim asserted that a false claim "fails", but the condition tested for
+the false claim *holding*, so the test reported FAIL exactly when the machinery was
+working -- a polarity error, and reading it as mathematics would have discarded a correct
+construction. `ar triage --claim <id> --cause <c>` appends to `triage.jsonl`, and
+`ar render` refuses (exit 3) while any `failed` claim is untriaged.
+
 ## Evidence strength
 
 The engine counts claims and, since v1.8.0, also *weighs* them. The reason is measured: an
