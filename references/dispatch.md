@@ -171,11 +171,31 @@ the tokens of a chat, and multi-agent systems roughly 15×. Multi-agent is worth
 where the work genuinely divides and the value of the answer is high. A loop that
 delegates because delegation is available is a loop that pays 15× for nothing.
 
-## 9. Operating procedure with dispatch
+## 9. Parallel dispatch
+
+Independent sub-agents are spawned together, not sequentially. The orchestrator does
+not wait for one builder to finish before starting the next. The only wait points are
+explicit dependencies:
+
+- `ar dispatch --freeze` must run after claims are registered and before artifacts are
+  built, so it blocks between `HYPOTHESIS` and `EXECUTE`.
+- `ar verify` must run after every artifact it checks is written, so it blocks after
+  `EXECUTE`.
+- A repair round must run after `ar verify` reports a FAIL, so it blocks after
+  `VERIFY`.
+- `arl-adversary` must not be the same instance as the builder of the artifact it
+  attacks; independence is a dependency on role identity, not on timing.
+
+Within `EXECUTE`, one `arl-artifact-builder` per numeric claim and one `arl-formalizer`
+per formal claim are dispatched in parallel. Their outputs are disjoint files, so they
+do not conflict. The orchestrator records each dispatch as it returns, but it does not
+summarise between dispatches.
+
+## 10. Operating procedure with dispatch
 
     ar dispatch --run DIR                 # the plan and the delegation messages
     ar dispatch --run DIR --freeze        # once, after the first claims exist
-    # ... spawn each role as a sub-agent, one per count ...
+    # ... spawn each role as a sub-agent in parallel where independent ...
     ar dispatch --run DIR --record --role arl-adversary --agent adv-1
     ar dispatch --run DIR --check         # before every battery run
     ar verify   --run DIR

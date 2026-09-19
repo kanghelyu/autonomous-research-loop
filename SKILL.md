@@ -124,24 +124,52 @@ step, and the `timeout_s` on the `start` beat tells you when the bound will
 fire. `ar status` prints the last beat and the beat count. The heartbeat is
 diagnostic only: no verdict reads `progress.log`.
 
+## Continuous execution contract
+
+The orchestrator runs a single uninterrupted loop. It does not pause to summarise,
+it does not ask whether to continue, and it does not emit end-of-phase prose. The
+only legitimate stopping points are:
+
+- `ar finish` returns a terminal state (`SOLVED`, `PARTIAL`, or `EXHAUSTED`).
+- a budget or phase-attempt cap fires, in which case the run is forced to `EXHAUSTED`.
+- a tool or sub-agent runner reports a hard failure that the orchestrator cannot
+  route around, which is recorded as a failure and the loop continues if possible.
+
+Everything else is a continuation. The orchestrator's output to the user is the
+heartbeat log, the state files, and the final deliverable — not a running commentary.
+
 ## Operating procedure
 
+This is a loop, not a checklist. After each action the orchestrator immediately reads
+`run.json` and `progress.log`, decides the next action, and takes it. No prose summary
+is produced between actions.
+
 1. `ar init` with the user's question verbatim.
-2. `ar next` and carry out the instruction for the current phase, then `ar phase` to
-   advance and `ar gate` to mark the gate the phase was meant to close. A phase that
-   is never marked leaves its gate false, and `decide_terminal` requires every gate,
-   so an unmarked run can never reach `SOLVED` — it can only time out. For the phases
-   that dispatch sub-agents, `ar dispatch` prints the plan and the delegation message
-   for each role — see "Dispatch" below.
-3. Register claims with `ar add-claim`. A claim needs a closed form for symbolic
-   checking and a script for numeric checking; a formal claim needs a Lean file.
-4. `ar dispatch --freeze` once the first claims exist, and before any artifact is
+2. Loop until `ar finish` reports a terminal state:
+   1. `ar next` to read the instruction for the current phase.
+   2. For phases that dispatch sub-agents (`SCOPE`, `LITERATURE`, `HYPOTHESIS`,
+      `EXECUTE`, `REVIEW`, `PAPER`), run `ar dispatch --run DIR` to get the plan,
+      then dispatch every role in the plan. Independent roles are dispatched in
+      parallel; the orchestrator waits only for declared dependencies.
+   3. Record each dispatch with `ar dispatch --record --role ROLE --agent AGENT`.
+   4. For `EXECUTE` with multiple claims: spawn one `arl-artifact-builder` per numeric
+      claim and one `arl-formalizer` per formal claim in parallel. They own disjoint
+      files and do not block each other.
+   5. For `VERIFY`, run `ar verify` directly — the battery is a program and dispatches
+      nobody.
+   6. After the phase work is committed to disk, run `ar phase --to NEXT` and
+      `ar gate --gate GX --ok true` for the gate this phase was meant to close.
+   7. If a claim fails verification, route it back to `EXECUTE` for repair rather than
+      summarising the failure. Use `ar phase --to EXECUTE` with a note naming the
+      failing claim and channel.
+3. `ar dispatch --freeze` once the first claims exist and before any artifact is
    built. After this, a change to a criterion refuses the battery.
-5. Produce every number through `ar exec`. A number without a provenance record
-   does not exist.
-6. `ar verify`. For each FAIL: repair the artifact, or record the obligation.
-   Never relax a criterion to make a check pass.
-7. `ar render`, then report the terminal state to the user.
+4. `ar finish` fixes the terminal state. If it prints "no terminal condition reached
+   yet", return to step 2.
+5. `ar render`, then report the terminal state to the user in one short message.
+
+The orchestrator may read files and run CLI commands; it may not write a verdict, edit
+`claims.jsonl`, or relax a criterion. Those belong to the engine.
 
 ## Dispatch: the orchestrator and its sub-agents
 
@@ -213,6 +241,9 @@ delegate, and the sources this layer was built from — is in
   search is architectural, not a matter of good intentions.
 - Never render before `ar finish`. A deliverable is a function of the terminal
   state.
+- Never produce a mid-run summary, status table, or end-of-phase prose. The
+  heartbeat log and the state files are the status. If the user needs an update,
+  they run `ar status` or `ar progress`; the orchestrator does not volunteer one.
 - A definition in a formal statement may not use `sorry`. If it does, the
   statement is vacuous and the whole formalization is worthless.
 
