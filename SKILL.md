@@ -82,6 +82,9 @@ ar init     --run DIR --question "..." [--max-iterations N] [--budget-min M]
 ar status   --run DIR
 ar progress --run DIR [--tail N] [--json]  # heartbeat log: working or wedged?
 ar next     --run DIR                     # write NEXT_STEP.md for the current phase
+ar phase    --run DIR --to PHASE [--note TEXT]   # advance the phase machine
+ar gate     --run DIR --gate G0 --ok true        # set a gate flag
+ar decision --run DIR --question Q --assumption A --risk R   # never ask; record
 ar dispatch --run DIR                     # plan sub-agent dispatches for this phase
 ar dispatch --run DIR --freeze            # hash the verification criteria
 ar dispatch --run DIR --check             # has any criterion moved since the freeze?
@@ -124,9 +127,12 @@ diagnostic only: no verdict reads `progress.log`.
 ## Operating procedure
 
 1. `ar init` with the user's question verbatim.
-2. `ar next` and carry out the instruction for the current phase. For the phases that
-   dispatch sub-agents, `ar dispatch` prints the plan and the delegation message for
-   each role — see "Dispatch" below.
+2. `ar next` and carry out the instruction for the current phase, then `ar phase` to
+   advance and `ar gate` to mark the gate the phase was meant to close. A phase that
+   is never marked leaves its gate false, and `decide_terminal` requires every gate,
+   so an unmarked run can never reach `SOLVED` — it can only time out. For the phases
+   that dispatch sub-agents, `ar dispatch` prints the plan and the delegation message
+   for each role — see "Dispatch" below.
 3. Register claims with `ar add-claim`. A claim needs a closed form for symbolic
    checking and a script for numeric checking; a formal claim needs a Lean file.
 4. `ar dispatch --freeze` once the first claims exist, and before any artifact is
@@ -190,7 +196,8 @@ delegate, and the sources this layer was built from — is in
 
 ## Hard rules
 
-- Never ask the user anything during a run. Record the assumption and continue.
+- Never ask the user anything during a run. Record the assumption with
+  `ar decision` and continue.
 - Never put a number in a claim that was not produced by an executed artifact.
 - Never leave `sorry` in a Lean file. A file with `sorry` compiles with exit
   code 0 in Lean 4.35, so the exit code alone proves nothing.

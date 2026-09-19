@@ -105,6 +105,44 @@ def cmd_roundtrip(a) -> int:
     return 0
 
 
+def cmd_phase(a) -> int:
+    """Advance the phase machine, in agent mode.
+
+    The scripted fixtures walk the machine through `mark_phase` / `set_gate`, and
+    there was no CLI for those, so every real run had to write its own wrapper --
+    one such wrapper was found living in a *project* directory, with the comment
+    "In agent mode there is no CLI for those, so this thin wrapper calls the same
+    API". A wrapper in a project directory is lost to the next run, which is why
+    this is now a subcommand.
+    """
+    run = _run(a.run)
+    print(run.mark_phase(a.to, note=a.note or ""))
+    return 0
+
+
+def cmd_gate(a) -> int:
+    """Set a gate flag. Without this a manual run can never satisfy G0..G6."""
+    run = _run(a.run)
+    run.set_gate(a.gate, a.ok, note=a.note or "")
+    print(json.dumps(run.meta["gates"], indent=2))
+    print(f"unmet: {run.unmet_gates() or 'none'}")
+    return 0
+
+
+def cmd_decision(a) -> int:
+    """Record an assumption instead of asking the user.
+
+    This is the CLI face of the loop's first hard guarantee. A sub-agent cannot
+    ask -- the harness removes the question tool -- so the ledger is the only
+    outlet, and it needs to be one command rather than a hand-edited markdown file
+    whose numbering is then wrong.
+    """
+    run = _run(a.run)
+    entry = run.log_decision(a.question, a.assumption, a.risk)
+    print(entry.strip())
+    return 0
+
+
 def cmd_dispatch(a) -> int:
     """Plan sub-agent dispatches, record one, or audit the criteria freeze.
 
@@ -131,11 +169,15 @@ def cmd_dispatch(a) -> int:
                          indent=2, ensure_ascii=False))
         return 0
     p = dp.plan(run)
-    print(json.dumps(p, indent=2, ensure_ascii=False))
+    # The ledger summary goes INSIDE the JSON rather than after it. Appending it as
+    # prose made the command's output unparseable the moment a ledger existed, so
+    # every consumer that piped `ar dispatch` into a JSON reader broke on the first
+    # run that had recorded a dispatch -- which is every run that has done anything.
     led = dp.ledger(run)
-    if led:
-        print(f"\ndispatched so far: {len(led)} "
-              f"({', '.join(sorted({r['role'] for r in led}))})")
+    p["ledger"] = {"entries": len(led),
+                   "roles": sorted({r["role"] for r in led if r.get("role")}),
+                   "blocked": dp.blocked_roles(run)}
+    print(json.dumps(p, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -244,6 +286,27 @@ def build() -> argparse.ArgumentParser:
     q.add_argument("--verdict", required=True, choices=["match", "mismatch"])
     q.add_argument("--differences", nargs="*", default=[])
     q.set_defaults(fn=cmd_roundtrip)
+
+    q = sub.add_parser("phase", help="advance the phase machine (agent mode)")
+    q.add_argument("--run", required=True)
+    q.add_argument("--to", required=True, choices=list(st.PHASES))
+    q.add_argument("--note", default="")
+    q.set_defaults(fn=cmd_phase)
+
+    q = sub.add_parser("gate", help="set a gate flag (agent mode)")
+    q.add_argument("--run", required=True)
+    q.add_argument("--gate", required=True, choices=list(st.GATES))
+    q.add_argument("--ok", type=lambda v: v.lower() in ("1", "true", "yes"),
+                   required=True, metavar="BOOL")
+    q.add_argument("--note", default="")
+    q.set_defaults(fn=cmd_gate)
+
+    q = sub.add_parser("decision", help="record an assumption instead of asking")
+    q.add_argument("--run", required=True)
+    q.add_argument("--question", required=True)
+    q.add_argument("--assumption", required=True)
+    q.add_argument("--risk", required=True)
+    q.set_defaults(fn=cmd_decision)
 
     q = sub.add_parser("dispatch", help="plan, record or audit sub-agent dispatches")
     q.add_argument("--run", required=True)

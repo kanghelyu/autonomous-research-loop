@@ -204,6 +204,14 @@ def plan(run) -> dict:
     Effort is scaled, not fixed. The rule of thumb is the one in
     ``references/dispatch.md``: one agent for a single fact, a handful for
     independent sub-questions, more only when the work genuinely divides.
+
+    The plan reads the ledger, because a plan that does not is a plan that gets
+    re-issued forever. Spawning can fail for reasons that have nothing to do with
+    the work -- a rate limit, a missing runner, a sandbox that forbids it -- and a
+    role whose last dispatch came back ``blocked`` must be reported as blocked with
+    the inline fallback spelled out, rather than handed back as though nothing had
+    happened. The observed failure: a rate-limited runner plus a ledger-blind plan
+    is an infinite loop that burns the wall-clock budget without producing a line.
     """
     phase = (run.meta or {}).get("phase", "SCOPE")
     if phase in NO_DISPATCH:
@@ -211,6 +219,10 @@ def plan(run) -> dict:
 
     claims = _claim_count(run)
     cap = max_subagents()
+
+    # The most recent ledger entry per role decides whether that role is blocked.
+    last = last_by_role(run)
+
     out = []
     for name, r in ROLES.items():
         if r["phase"] != phase:
@@ -226,7 +238,9 @@ def plan(run) -> dict:
             count = min(cap, max(1, len(formal)))
         else:
             count = min(cap, int(count))
-        out.append({
+        prev = last.get(name) or {}
+        blocked = prev.get("result") == "blocked"
+        entry = {
             "role": name,
             "count": count,
             "purpose": r["purpose"],
@@ -237,12 +251,22 @@ def plan(run) -> dict:
             "independence": r.get("independence"),
             "note": r.get("note"),
             "delegation": delegation_message(run, name, count),
-        })
+        }
+        if blocked:
+            entry["blocked"] = True
+            entry["blocked_note"] = prev.get("note")
+            entry["fallback"] = (
+                "Do the role's work inline, in this context, and record it with "
+                f"`--record --role {name} --result inline --note <why>`. Do not "
+                "re-issue the same dispatch: a plan that ignores a blocked dispatch "
+                "loops until the wall-clock budget is gone.")
+        out.append(entry)
     return {
         "phase": phase,
         "dispatch": out,
         "claims_registered": claims,
         "cap": cap,
+        "results_vocabulary": ["dispatched", "blocked", "inline", "done"],
         "why": ("roles are dispatched only for the current phase; the orchestrator "
                 "records each dispatch with `ar dispatch --record`"),
     }
@@ -259,9 +283,24 @@ def delegation_message(run, role: str, count: int = 1) -> str:
     """
     r = ROLES[role]
     q = (run.meta or {}).get("question", "")
+    root = pathlib.Path(run.root).resolve()
+    ar_cmd = (pathlib.Path(__file__).resolve().parent.parent / "ar")
+    try:
+        n_claims = len(run.claims())
+    except Exception:
+        n_claims = 0
     return "\n".join([
         f"ROLE: {role}   (phase {(run.meta or {}).get('phase', '?')}; "
         f"{count} instance(s) of this role are being dispatched)",
+        "",
+        "RUN",
+        f"  run directory: {root}",
+        f"  command:       {ar_cmd if ar_cmd.is_file() else 'ar'}   "
+        "(if that path does not exist, `ar` is on PATH)",
+        f"  claims registered so far: {n_claims}",
+        "  You have a FRESH context: you have not seen the conversation, the earlier "
+        "phases, the ledger, or any file. Everything you need is in this brief or "
+        "under the run directory above -- read what you need before writing.",
         "",
         "OBJECTIVE",
         f"  {r['purpose']}",
@@ -414,3 +453,26 @@ def ledger(run) -> list:
             except ValueError:
                 pass
     return out
+
+
+def last_by_role(run) -> dict:
+    """The most recent ledger entry per role.
+
+    One function, because two places need this and the first version had them
+    computed differently: ``plan()`` looked at the last entry per role and cleared
+    a role once it had been re-recorded as ``inline``, while the CLI summary asked
+    whether *any* entry for the role said ``blocked`` and so kept reporting it. Two
+    readers of the same ledger disagreeing about the same role, in the same output,
+    is worse than either answer alone.
+    """
+    last = {}
+    for rec in ledger(run):
+        if rec.get("role"):
+            last[rec["role"]] = rec
+    return last
+
+
+def blocked_roles(run) -> list:
+    """Roles whose most recent dispatch came back blocked."""
+    return sorted(r for r, rec in last_by_role(run).items()
+                  if rec.get("result") == "blocked")

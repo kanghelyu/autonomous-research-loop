@@ -932,3 +932,96 @@ proof is not a hypothesis of the statement.
 checked, which is worse than having no corpus, because the failure is silent in the
 direction of confidence. The check is one line -- does the identifier match -- and it
 belongs in the literature role's brief rather than in the orchestrator's judgement.
+
+## 37. The delegation brief did not say where the run was
+
+**What happened.** The first end-to-end exercise of the dispatch layer printed a
+delegation message and handed it to a fresh-context sub-agent. The message carried
+the role, the objective, the output format, the boundaries and the two hard rules --
+and not the run directory, nor the path of the `ar` command. A sub-agent that has
+never seen the conversation has no way to guess either.
+
+**False verdict it would have produced.** Every dispatch, silently unusable. The
+sub-agent would either do nothing and report success, or invent a plausible path and
+write outside the run. Both read, in the orchestrator's summary, as a completed
+dispatch -- which is the same shape as item 12: the artefact misdescribing where the
+work actually is.
+
+**Fix.** A `RUN` block at the top of every brief: the absolute run directory, the
+command, the number of claims registered so far, and an explicit statement that the
+context is fresh. Found on the first dispatch, before any sub-agent ran.
+
+## 38. The plan did not read the ledger, so a blocked dispatch was re-issued forever
+
+**What happened.** The sub-agent runner returned a rate limit. The orchestrator
+recorded the dispatch as `blocked` -- and the next `ar dispatch` printed the same
+plan, with the same role, unchanged. Nothing in the plan consulted the ledger.
+
+**False verdict it would have produced.** An unbounded loop. Spawning fails for
+reasons that have nothing to do with the work -- a rate limit, a missing runner, a
+sandbox that forbids it -- and a plan that ignores a recorded failure will re-issue
+it until the wall-clock budget is gone, producing no line of output. The failure
+looks like slow progress, which is why it would not have been diagnosed.
+
+**Fix.** `plan()` reads the most recent ledger entry per role; a role whose last
+dispatch came back `blocked` is reported as blocked, with the inline fallback spelled
+out and the reason attached. A later record with a different result clears it. The
+result vocabulary is stated in the plan itself: `dispatched`, `blocked`, `inline`,
+`done`.
+
+## 39. The dispatch command stopped being parseable as soon as a ledger existed
+
+**What happened.** `ar dispatch` printed the plan as JSON and then, if the ledger was
+non-empty, appended a prose line -- "dispatched so far: 1 (arl-scoper)". Every
+consumer that piped the command into a JSON reader broke on the first run that had
+recorded a dispatch, which is every run that has done anything.
+
+**False verdict it would have produced.** None directly, but it made the plan
+unusable by the one kind of caller that matters: the orchestrator, which is a
+program in every respect except that it reasons. A command whose output format
+depends on the run's history is a command that cannot be scripted.
+
+**Fix.** The ledger summary is a key inside the JSON. The general rule: a command's
+output shape must not depend on the state of the run it is reporting on.
+
+## 40. Two readers of the same ledger disagreed about the same role
+
+**What happened.** After a blocked dispatch was re-recorded as `inline`, `plan()`
+correctly reported the role as unblocked -- it looked at the last entry per role --
+while the CLI's own ledger summary kept listing the role as blocked, because it
+asked whether *any* entry said `blocked`. Both appeared in the same output.
+
+**False verdict it would have produced.** A contradiction in a single response,
+which is worse than either answer alone: the reader cannot tell which half to
+believe, and the half that is wrong is the one a human would skim.
+
+**Fix.** One function, `last_by_role`, used by both. The duplicate computation was
+the defect; the disagreement was only its symptom.
+
+## 41. There was no CLI for advancing a phase, so `SOLVED` was unreachable
+
+**What happened.** Found by walking the phase machine by hand at the end of the
+end-to-end exercise. `ar finish` reported "no terminal condition reached yet" while
+every claim was verified, because `decide_terminal` requires every gate to be met,
+and the gates G0--G3, G5, G6 are set in exactly one place: the three scripted
+fixtures. G4 alone is set by the battery. There is no command that sets a gate and
+no command that advances a phase.
+
+**False verdict it would have produced.** Not a false verdict -- an unreachable one.
+A real run could never reach `SOLVED`, and the documented operating procedure
+("`ar next`, carry out the instruction, `ar render`") could not terminate. The
+evidence that this was already biting: a live run in this project had written its
+own 23-line wrapper, `ar-phase-driver.py`, with the comment *"In agent mode there is
+no CLI for those, so this thin wrapper calls the same API"* -- and that wrapper lived
+in a **project** directory, so every future run would rewrite it from scratch.
+
+**Fix.** `ar phase`, `ar gate` and `ar decision` are now subcommands: the first two
+are the wrapper's API, and the third is the CLI face of the first hard guarantee,
+since a sub-agent cannot ask and the ledger is its only outlet. The end-to-end
+exercise then walked SCOPE to PAPER, set every gate, and reached `SOLVED` with
+`ar render` exiting 0.
+
+**The general rule.** A capability that exists only as a Python API is a capability
+that every caller re-implements. If the documented procedure cannot be carried out
+with the documented commands, the procedure is wrong or the command set is -- and it
+is always cheaper to find out which before the procedure is followed thirty times.

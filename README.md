@@ -145,6 +145,8 @@ $AR init --run ./runs/myquestion \
   --question "Verify and formalize: sum_{k=0}^{n} C(n,k)^2 = C(2n,n)"
 
 $AR next     --run ./runs/myquestion   # instruction for the current phase
+$AR phase    --run ./runs/myquestion --to EXECUTE   # advance the phase machine
+$AR gate     --run ./runs/myquestion --gate G0 --ok true
 $AR dispatch --run ./runs/myquestion   # the sub-agent plan for this phase
 $AR dispatch --run ./runs/myquestion --freeze   # hash the criteria, once
 $AR verify   --run ./runs/myquestion   # run the ten-channel battery
@@ -394,7 +396,7 @@ because it is trusted.
   table, delegation contract, effort scaling, the criteria freeze, when *not* to
   delegate, and the sources this layer was built from.
 - `agents/` — eight role definitions as markdown plus YAML frontmatter.
-- `references/pitfalls.md` — thirty-six defects found while building this, each
+- `references/pitfalls.md` — forty-one defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing

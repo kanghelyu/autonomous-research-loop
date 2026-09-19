@@ -24,6 +24,21 @@ dispatches nobody -- the battery is a program and no sub-agent produces a
 verdict. `ar dispatch --freeze` hashes the criteria, and `ar verify` refuses
 with exit 3 if a criterion moved afterwards. See `references/dispatch.md`.
 
+## Advancing the machine in agent mode
+
+The scripted fixtures walk the phase machine through the state API. In agent mode
+the same API is reachable as commands, so a real run does not have to write its own
+wrapper:
+
+    ar phase    --run DIR --to EXECUTE --note "artifacts built"
+    ar gate     --run DIR --gate G3 --ok true
+    ar decision --run DIR --question Q --assumption A --risk R
+
+`ar phase` advances and `ar gate` marks the gate the phase was meant to close:
+SCOPE/G0, LITERATURE/G1, HYPOTHESIS/G2, EXECUTE/G3, VERIFY/G4 (set by the battery
+itself), REVIEW/G5, PAPER/G6. A gate that is never set stays false, and
+`decide_terminal` requires all of them, so an unmarked run cannot reach `SOLVED`.
+
 ## Gates
 
 ```
