@@ -133,15 +133,73 @@ def cmd_gate(a) -> int:
     it is how a run reaches SOLVED with nothing behind it. So `--ok true` requires
     `--evidence` naming the file or claim id that closes the gate. The evidence is
     stored and shown by `ar status`, so a gate that was waved through is visible.
+
+    It also requires a recorded literature pass for the phase the gate closes. A
+    phase gate closed with no prior literature sweep is a gate closed on
+    assumption: the loop may have skipped the survey that would have shown the
+    result was already known. VERIFY (G4) is the only gate with no literature
+    pre-requisite, because it is a deterministic program, not a research phase.
     """
     run = _run(a.run)
     if a.ok and not a.evidence:
         print("gate --ok true requires --evidence <file-or-claim-id that closes the gate>",
               file=sys.stderr)
         return 2
+    if a.ok:
+        need = GATE_PHASE.get(a.gate)
+        if need:
+            require_claim = (a.gate == "G3")
+            passes = run.lit_for_phase(need, require_claim=require_claim)
+            if not passes:
+                if require_claim:
+                    msg = (f"gate {a.gate} requires a TARGETED literature pass for the core "
+                           f"non-trivial proof/computation (EXECUTE phase, with --claim); "
+                           f"record one first with `ar lit --phase EXECUTE --claim <id> "
+                           f"--file review/<artifact>`")
+                else:
+                    msg = (f"gate {a.gate} requires a literature pass for the {need} phase; "
+                           f"record one first with `ar lit --phase {need} "
+                           f"--file review/<artifact>`")
+                print(msg, file=sys.stderr)
+                return 2
     run.set_gate(a.gate, a.ok, note=a.note or "", evidence=a.evidence or "")
     print(json.dumps(run.meta["gates"], indent=2))
     print(f"unmet: {run.unmet_gates() or 'none'}")
+    return 0
+
+
+#: Gate -> phase it closes. VERIFY (G4) has no literature pre-requisite: it is a
+#: program, not a research phase. Every other phase gate requires a recorded
+#: literature pass for that phase before it may be closed.
+GATE_PHASE = {
+    "G0": "SCOPE", "G1": "LITERATURE", "G2": "HYPOTHESIS", "G3": "EXECUTE",
+    "G5": "REVIEW", "G6": "PAPER",
+}
+
+
+def cmd_lit(a) -> int:
+    """Record a literature pass: a broad survey, or a targeted pass on one claim.
+
+    The pass is the recorded fact that the loop did a literature sweep before a
+    phase began. ``--file`` must already exist under the run directory, because a
+    report is a claim about the literature, not evidence of having read it -- the
+    same rule as the evidence gate. Without this ledger the "literature before
+    every phase" rule is unenforceable; with it, `ar gate` refuses to close a
+    phase gate that has no matching pass.
+
+    The EXECUTE phase requires a *targeted* pass (``--claim <id>``): the initial
+    LITERATURE sweep was broad and had no concrete sub-questions yet, so the core
+    non-trivial proof or computation needs its own pass once it is known.
+    """
+    run = _run(a.run)
+    fp = run.root / a.file
+    if not fp.is_file():
+        print(f"literature pass requires an artifact file that exists: "
+              f"{a.file} not found under {run.root}", file=sys.stderr)
+        return 2
+    rec = run.record_lit(a.phase, a.scope, a.question, a.file,
+                         claim=a.claim, decision=a.decision)
+    print(json.dumps(rec, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -325,6 +383,22 @@ def build() -> argparse.ArgumentParser:
     q.add_argument("--assumption", required=True)
     q.add_argument("--risk", required=True)
     q.set_defaults(fn=cmd_decision)
+
+    q = sub.add_parser("lit", help="record a literature pass (broad survey or targeted)")
+    q.add_argument("--run", required=True)
+    q.add_argument("--phase", required=True, choices=list(st.PHASES),
+                   help="phase this pass serves (SCOPE/LITERATURE/HYPOTHESIS/EXECUTE/REVIEW/PAPER)")
+    q.add_argument("--scope", required=True,
+                   help="broad survey, or 'core proof of <id>' for a targeted EXECUTE pass")
+    q.add_argument("--question", required=True,
+                   help="the specific sub-question this pass answers")
+    q.add_argument("--file", required=True,
+                   help="artifact under review/ the pass wrote (must exist on disk)")
+    q.add_argument("--claim", default=None,
+                   help="claim id this targeted pass covers (required for the EXECUTE gate)")
+    q.add_argument("--decision", default=None,
+                   help="novelty vs verification track decision (LITERATURE pass)")
+    q.set_defaults(fn=cmd_lit)
 
     q = sub.add_parser("dispatch", help="plan, record or audit sub-agent dispatches")
     q.add_argument("--run", required=True)

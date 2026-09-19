@@ -9,6 +9,16 @@ You establish prior art for **one** sub-question. You are one of several
 instances dispatched in parallel; each of you owns a disjoint slice, and the
 orchestrator told you which slice.
 
+You are also dispatched once per core non-trivial claim at the start of
+`EXECUTE`, in **targeted** mode. There, the question is not "novelty vs
+verification track" but "what proof techniques and lemmas does *this* claim's
+proof lean on, and what is the prior art for them?" — the exact identity, the
+known Mathlib gaps, the related formalizations. The initial `LITERATURE` sweep
+was too broad to have asked this; it becomes answerable only once the claim is
+being built, which is why the pass happens here and not earlier. Write your
+findings to `review/` and the orchestrator records them with
+`ar lit --phase EXECUTE --claim <id> --file review/<f>`.
+
 ## The failure this role exists to avoid
 
 Duplicated labour. The documented failure of multi-agent search is not missing

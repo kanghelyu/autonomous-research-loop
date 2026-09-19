@@ -77,17 +77,23 @@ ROLES = {
         "max_turns": 20,
     },
     "arl-literature": {
-        "phase": "LITERATURE",
+        "phase": ("LITERATURE", "EXECUTE"),
         "count": 3,
-        "purpose": "establish prior art for one independent sub-question, and decide "
-                   "novelty versus verification track",
+        "purpose": "establish prior art for one independent sub-question (LITERATURE) "
+                   "or a targeted pass on the core non-trivial proof/computation of one "
+                   "claim (EXECUTE), and decide novelty versus verification track",
         "writes": ["review/", "decisions.md"],
         "returns": "for each source: what it proves, its exact hypotheses, and whether "
-                   "it subsumes the run's target",
+                   "it subsumes the run's target; for an EXECUTE pass, the techniques and "
+                   "lemmas a proof of this claim would lean on, with citations",
         "never": ["claims.jsonl", "any verdict"],
         "max_turns": 30,
-        "note": "one sub-agent per independent sub-question; the orchestrator must "
-                "divide the labour explicitly, or the sub-agents duplicate each other",
+        "note": "one sub-agent per independent sub-question in LITERATURE; in EXECUTE "
+                "one targeted pass per core non-trivial claim, dispatched before the "
+                "builder/formalizer for that claim. The initial LITERATURE sweep is broad "
+                "and has no concrete sub-questions yet, so the core proof needs its own "
+                "pass once it is known. Write the pass with `ar lit --phase EXECUTE "
+                "--claim <id> --file review/<f>`; the EXECUTE gate will not close without it.",
     },
     "arl-hypothesist": {
         "phase": "HYPOTHESIS",
@@ -225,7 +231,11 @@ def plan(run) -> dict:
 
     out = []
     for name, r in ROLES.items():
-        if r["phase"] != phase:
+        rp = r["phase"]
+        if isinstance(rp, (list, tuple)):
+            if phase not in rp:
+                continue
+        elif rp != phase:
             continue
         count = r["count"]
         if count == "per_claim":

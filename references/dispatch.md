@@ -39,6 +39,7 @@ why.
 | SCOPE | G0 | `arl-scoper` | 1 | the sharpening is long-form reasoning; it does not need the run's history |
 | LITERATURE | G1 | `arl-literature` | 3 (one per independent sub-question) | breadth-first search is the case multi-agent is actually good at |
 | HYPOTHESIS | G2 | `arl-hypothesist` | 1 | claim specification is one coherent act; splitting it fragments the criteria |
+| EXECUTE | G3 | `arl-literature` (targeted) | one per core non-trivial claim | the core proof/computation pass: runs *before* the builder/formalizer for that claim |
 | EXECUTE | G3 | `arl-artifact-builder` | one per numeric claim, capped | each claim's debugging output is high-volume and belongs in its own window |
 | EXECUTE | G3 | `arl-formalizer` | one per formal claim, capped | Lean error output is the single largest context consumer in the whole loop |
 | VERIFY | G4 | — | 0 | the battery is `ar verify`; see §1 |
@@ -214,3 +215,44 @@ built. Freezing an empty ledger hashes nothing and protects nothing; freezing af
 the artifacts exist is too late to be worth anything. Because the freeze is now
 mandatory, `ar verify` will not run without it — so freezing is a step in the loop,
 not a nice-to-have.
+
+## 11. Iterative literature passes
+
+One LITERATURE sweep at the start is not enough, and the loop is built to refuse to
+pretend it is. The rationale is mechanical, not stylistic:
+
+- The first sweep (the `LITERATURE` phase) is **broad by necessity**. It is run
+  before the claims exist, so it has no concrete sub-questions to aim at. It can say
+  "this identity is classical" or "this is open," but it cannot have surveyed the
+  specific techniques a *proof* will need.
+- The non-trivial proof or computation is only understood **while doing it**. The
+  lemma that the formalization actually leans on, the prior art for the exact
+  combinatorial identity, the known Mathlib gaps for the definition — these become
+  concrete only once the claim is being built. A literature pass aimed at them cannot
+  have happened earlier, so it must happen when it becomes possible.
+
+So literature research is **recursive**, not one-shot:
+
+1. **A broad survey before every phase.** Each phase gate (G0, G1, G2, G3, G5, G6)
+   may be closed only after a literature pass for that phase is recorded. The pass is
+   a file under `review/` plus a `literature.jsonl` entry (`ar lit --phase <PHASE>
+   --scope ... --question ... --file review/<f>`). A gate closed without the matching
+   pass is refused (`ar gate --ok true` returns exit 2) — the same refusal class as
+   the missing-evidence gate.
+2. **A targeted pass at EXECUTE for the core non-trivial proof/computation.**
+   Because the initial sweep could not have aimed at it, the entry into EXECUTE
+   requires a *targeted* pass for the specific claim (`ar lit --phase EXECUTE
+   --claim <id> --file review/<f>`). The EXECUTE gate (G3) will not close without
+   it. This is the step that the "I already read the literature" instinct skips, and
+   it is the one that matters most: it is where the proof-technique prior art is
+   actually gathered.
+
+`arl-literature` is therefore dispatched in two shapes: once per independent
+sub-question in `LITERATURE`, and once per core non-trivial claim in `EXECUTE`
+(targeted). In both, it writes under `review/` and the orchestrator records the pass
+with `ar lit`. The artifact file must exist on disk when `ar lit` is called: a
+report is a claim about the literature, not evidence of having read it.
+
+The loop's guarantee is that a deliverable can never be reached through an un-surveyed
+phase. If the prior art for a proof was never looked up, the gate that would have
+certified the proof stays unmet.

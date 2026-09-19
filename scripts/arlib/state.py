@@ -106,7 +106,7 @@ class Run:
         )
         for f in ("claims.jsonl", "archive/failures.jsonl",
                   "artifacts/provenance.jsonl", "review/rounds.jsonl",
-                  "dispatch.jsonl", "progress.log"):
+                  "dispatch.jsonl", "literature.jsonl", "progress.log"):
             (run.root / f).write_text("", encoding="utf-8")
         return run
 
@@ -234,6 +234,40 @@ class Run:
         with (self.root / "claims.jsonl").open("w", encoding="utf-8") as fh:
             for c in claims:
                 fh.write(json.dumps(c, ensure_ascii=False) + "\n")
+
+    # ------------------------------------------------------------- literature
+    def record_lit(self, phase, scope, question, file, claim=None, decision=None):
+        """Append a literature pass to ``literature.jsonl`` and emit a heartbeat.
+
+        A pass is the recorded fact that, before a phase began, the loop did a
+        literature sweep and wrote an artifact under ``review/``. The artifact
+        file must already exist on disk: a report is a claim about the
+        literature, not evidence of having read it.
+        """
+        rec = {"ts": _now(), "phase": phase, "scope": scope,
+               "question": question, "file": file, "claim": claim,
+               "decision": decision}
+        with (self.root / "literature.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        self.heartbeat("literature", phase=phase, scope=scope,
+                       claim=claim or "-", file=file)
+        return rec
+
+    def lit_entries(self) -> list:
+        p = self.root / "literature.jsonl"
+        if not p.exists():
+            return []
+        return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+    def lit_for_phase(self, phase, require_claim=False) -> list:
+        out = []
+        for e in self.lit_entries():
+            if e.get("phase") != phase:
+                continue
+            if require_claim and not e.get("claim"):
+                continue
+            out.append(e)
+        return out
 
     # ------------------------------------------------------------------ phases
     def advance(self, to: str | None = None, reason: str = ""):

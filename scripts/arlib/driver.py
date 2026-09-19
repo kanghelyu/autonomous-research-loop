@@ -535,8 +535,12 @@ PHASE_INSTRUCTION = {
     "HYPOTHESIS": ("Propose falsifiable claims. Each claim needs: a natural-language statement, "
                    "a LaTeX form, a closed-form expression for symbolic checking, a plan for an "
                    "executed artifact, and a counterexample search."),
-    "EXECUTE": ("Write the scripts that produce the numbers, and the Lean files that carry the "
-                "formal statements. Execute through the provenance layer only."),
+    "EXECUTE": ("Before building anything, run a TARGETED literature pass for the core "
+                "non-trivial proof or computation of each claim (`ar lit --phase EXECUTE "
+                "--claim <id> --file review/<artifact>`). Then write the scripts that produce "
+                "the numbers, and the Lean files that carry the formal statements -- every "
+                "theorem is `kind: formal` with a `lean` block; a theorem you never "
+                "formalize is a theorem you never check. Execute through the provenance layer only."),
     "VERIFY": ("Run the battery. For every failing channel, either repair the artifact or record "
                "the obligation. Never adjust the criterion to make a check pass."),
     "REVIEW": ("Search for counterexamples and for mistranslation between the natural-language "
@@ -567,6 +571,10 @@ def agent_next(run) -> pathlib.Path:
         "- Never put a number in a claim that was not produced by an executed artifact.",
         "- Never leave `sorry` in a Lean file, and never weaken a statement to make it compile.",
         "- Never edit a verification criterion to make a check pass.",
+        "- Never close a phase gate without a recorded literature pass for that phase "
+        "(broad survey, or a targeted `ar lit --phase EXECUTE --claim <id>` pass for the core proof).",
+        "- Never register a theorem as `numeric`/`identity` to avoid Lean; a proof target is "
+        "`kind: formal` with a `lean` block, and `ar verify` refuses a formal claim with no Lean statement.",
         "",
         "## Available commands",
         "",

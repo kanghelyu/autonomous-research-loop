@@ -468,6 +468,27 @@ def run_battery(run, require_freeze: bool = False) -> dict:
         return {"refused": t["reason"], "tamper": t, "claims": len(run.claims())}
 
     claims = run.claims()
+
+    # A theorem (kind: formal) must be formalized. A formal claim that declares no
+    # `lean` statement is not a verified theorem -- it is a void claim whose three
+    # Lean channels all SKIP, which used to leave it silently `open` and let the
+    # run drift toward PARTIAL/EXHAUSTED while the proof was never written. Refuse
+    # the battery instead, naming the offending claim, so the loop cannot finish
+    # without the formalizer having run. This is environment-independent: the agent
+    # must at least *declare* the formalization, whether or not Mathlib is present
+    # to compile it. A formal claim that declares `lean` but fails to compile is a
+    # FAIL (handled below), not a refusal.
+    formal_no_lean = [c.get("id") for c in claims
+                      if c.get("kind") == "formal" and not c.get("lean")]
+    if formal_no_lean:
+        run.heartbeat("battery", result="refused",
+                      reason="formal claim without a lean declaration")
+        return {"refused": "formal claim(s) without a `lean` declaration: "
+                           + ", ".join(formal_no_lean)
+                           + "; a theorem (kind: formal) must declare its Lean statement -- "
+                           "dispatch arl-formalizer, write the .lean file, then verify",
+                "formal_no_lean": formal_no_lean, "claims": len(claims)}
+
     run.heartbeat("battery", result="start", claims=len(claims))
     out = []
     for i, c in enumerate(claims, 1):
