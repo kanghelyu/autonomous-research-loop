@@ -1,8 +1,8 @@
 ---
 name: autonomous-research-loop
-description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The orchestrator plans and delegates to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) while every verdict stays with a deterministic engine, and a criteria freeze refuses the battery if a sub-agent moves a verification criterion. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, 全自动科研, 自动出论文, 子agent, 不要问我.
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停.
 agent_created: true
-version: 1.1.0
+version: 1.2.0
 ---
 
 # Autonomous Research Loop
@@ -44,6 +44,16 @@ execution, each claim in the battery) writes a flushed heartbeat to
 timeout that will fire. A `start` beat without a matching `done` is a wedged
 step, stated as a fact rather than inferred from silence.
 
+**It never takes shortcuts.** The loop does the full work for every claim the
+question implies. It does not skip the literature pass, does not register fewer
+claims than the question needs, does not omit the Lean formalization of a theorem
+claim, does not degrade a result to PARTIAL without first exhausting every repair
+round, and does not wave a gate through without evidence. Where a check can be
+relaxed to turn a FAIL into a PASS, the engine refuses the result instead of
+trusting it. Laziness here is not a style issue: a research deliverable that was
+reached by skipping steps is a deliverable that is wrong, and the whole point of
+the battery is to make that impossible to hide.
+
 Terminal states are exactly three, and none of them is "asked the user":
 
 | State | Condition | Deliverable |
@@ -83,16 +93,16 @@ ar status   --run DIR
 ar progress --run DIR [--tail N] [--json]  # heartbeat log: working or wedged?
 ar next     --run DIR                     # write NEXT_STEP.md for the current phase
 ar phase    --run DIR --to PHASE [--note TEXT]   # advance the phase machine
-ar gate     --run DIR --gate G0 --ok true        # set a gate flag
+ar gate     --run DIR --gate G0 --ok true --evidence "..."   # close a gate, citing the file/claim that proves it
 ar decision --run DIR --question Q --assumption A --risk R   # never ask; record
 ar dispatch --run DIR                     # plan sub-agent dispatches for this phase
-ar dispatch --run DIR --freeze            # hash the verification criteria
+ar dispatch --run DIR --freeze            # MANDATORY: hash the verification criteria before building artifacts
 ar dispatch --run DIR --check             # has any criterion moved since the freeze?
-ar dispatch --run DIR --record --role R   # append a dispatch to dispatch.jsonl
+ar dispatch --run DIR --record --role R --agent A   # append a dispatch to dispatch.jsonl
 ar exec     --run DIR --script F --artifact ID [--probe]
 ar add-claim --run DIR --json FILE
 ar roundtrip --run DIR --claim ID --informal TEXT --verdict match|mismatch
-ar verify   --run DIR
+ar verify   --run DIR                            # refuses (exit 3) unless the criteria were frozen
 ar render   --run DIR                     # write the deliverable; exits non-zero if it
                                           # does not state the run's real outcome
 ar run      --run DIR --fixture solved|exhausted|fabrication
@@ -145,7 +155,10 @@ This is a loop, not a checklist. After each action the orchestrator immediately 
 is produced between actions.
 
 1. `ar init` with the user's question verbatim.
-2. Loop until `ar finish` reports a terminal state:
+2. After `HYPOTHESIS` has registered the first claim, run `ar dispatch --freeze`
+   **before** any artifact is built. `ar verify` refuses outright (exit 3) until a
+   freeze exists, so this is not optional.
+3. Loop until `ar finish` reports a terminal state:
    1. `ar next` to read the instruction for the current phase.
    2. For phases that dispatch sub-agents (`SCOPE`, `LITERATURE`, `HYPOTHESIS`,
       `EXECUTE`, `REVIEW`, `PAPER`), run `ar dispatch --run DIR` to get the plan,
@@ -156,16 +169,20 @@ is produced between actions.
       claim and one `arl-formalizer` per formal claim in parallel. They own disjoint
       files and do not block each other.
    5. For `VERIFY`, run `ar verify` directly — the battery is a program and dispatches
-      nobody.
-   6. After the phase work is committed to disk, run `ar phase --to NEXT` and
-      `ar gate --gate GX --ok true` for the gate this phase was meant to close.
-   7. If a claim fails verification, route it back to `EXECUTE` for repair rather than
+      nobody. Run `ar dispatch --check` first; if it reports moved criteria, the
+      freeze has been violated and the run is invalid.
+   6. After the phase work is committed to disk, confirm the expected files exist
+      (e.g. `lean/` and `artifacts/` for `EXECUTE`, `workstreams/` claims for
+      `HYPOTHESIS`) — a sub-agent's report is not evidence that the files are there.
+   7. Close the gate this phase was meant to serve with `ar gate --gate GX --ok true
+      --evidence "<file or claim id that proves the gate>"`. Do not mark a gate
+      without citing the artifact that justifies it.
+   8. If a claim fails verification, route it back to `EXECUTE` for repair rather than
       summarising the failure. Use `ar phase --to EXECUTE` with a note naming the
-      failing claim and channel.
-3. `ar dispatch --freeze` once the first claims exist and before any artifact is
-   built. After this, a change to a criterion refuses the battery.
+      failing claim and channel. Re-enter repair until `max_roundtrip_rounds` /
+      `max_phase_attempts` is hit, then record the obligation — never just degrade.
 4. `ar finish` fixes the terminal state. If it prints "no terminal condition reached
-   yet", return to step 2.
+   yet", return to step 3.
 5. `ar render`, then report the terminal state to the user in one short message.
 
 The orchestrator may read files and run CLI commands; it may not write a verdict, edit
@@ -208,15 +225,17 @@ Three rules that are specific to the delegated loop:
 - **A sub-agent's report is not evidence.** It is a claim about the work. Evidence is
   a file plus its hash in `artifacts/provenance.jsonl`.
 
-And the structural guard that delegation makes necessary: **the criteria freeze.**
-A builder that cannot make a check pass can edit the criterion instead, and its own
-account would not say so. So `ar dispatch --freeze` hashes what each claim says is
-checked — the columns, the closed form, the declared domain, the limits, the
-counterexample search, the Lean statement and its anchors — together with the engine
-modules that implement the criteria. `ar verify` then refuses (exit 3) if any of them
-moved. What is hashed is the criteria, never the results: the battery rewrites
-verdicts into `claims.jsonl` on every run, so hashing that file would fire on every
-legitimate run and be ignored within a day.
+And the structural guard that delegation makes necessary: **the criteria freeze, which
+is now mandatory.** A builder that cannot make a check pass can edit the criterion
+instead, and its own account would not say so. So `ar dispatch --freeze` hashes what
+each claim says is checked — the columns, the closed form, the declared domain, the
+limits, the counterexample search, the Lean statement and its anchors — together with
+the engine modules that implement the criteria. `ar verify` then refuses (exit 3)
+unless a freeze exists, or if any of the hashed criteria moved since the freeze. The
+guard is no longer opt-in: an unfrozen run has nothing protecting its verdicts, so its
+verdicts are not trustworthy. What is hashed is the criteria, never the results: the
+battery rewrites verdicts into `claims.jsonl` on every run, so hashing that file would
+fire on every legitimate run and be ignored within a day.
 
 The full specification — the delegation contract, effort scaling, when *not* to
 delegate, and the sources this layer was built from — is in
@@ -244,8 +263,40 @@ delegate, and the sources this layer was built from — is in
 - Never produce a mid-run summary, status table, or end-of-phase prose. The
   heartbeat log and the state files are the status. If the user needs an update,
   they run `ar status` or `ar progress`; the orchestrator does not volunteer one.
+- Never mark a gate true without `--evidence` naming the file or claim id that
+  closes it. A gate waved through with no evidence is how a run reaches `SOLVED`
+  with nothing behind it.
+- Never verify without a criteria freeze, and never let a criterion move after
+  the freeze. `ar verify` enforces both; a violation is a refused battery, not a
+  warning.
+- Never stop at `PARTIAL` while a repair round or a re-entry is still available.
+  Exhaust `max_roundtrip_rounds` and `max_phase_attempts` first, then record the
+  surviving obligation. Degrading early is the laziest way to end a run.
+- Never under-delegate. If the question implies several independent sub-questions,
+  `LITERATURE` gets one sub-agent each; if it implies several claims, `EXECUTE`
+  gets one builder/formalizer each, run in parallel. Fewer agents than the work
+  needs is not efficiency, it is coverage you will not notice is missing.
+- Never register a claim you then do not check, and never skip the Lean channel
+  for a theorem claim. An unverified theorem is a claim nobody may trust.
 - A definition in a formal statement may not use `sorry`. If it does, the
   statement is vacuous and the whole formalization is worthless.
+
+## Laziness audit
+
+This section names the specific shortcuts the loop is built to refuse, so the
+orchestrator knows what "least lazy" actually means and cannot drift into them.
+
+| Shortcut | Why it is wrong | What blocks it |
+|---|---|---|
+| Mark every gate true after one dispatch | reaches `SOLVED` with no work behind it | `ar gate --ok true` requires `--evidence`; `ar status` shows the evidence (or its absence) |
+| Verify without freezing the criteria | a builder can relax a criterion to flip a FAIL to PASS | `ar verify` refuses (exit 3) until a freeze exists |
+| Move a criterion after the freeze | same, harder to notice | `ar dispatch --check` reports the move; `ar verify` refuses |
+| Stop at `PARTIAL` to end the run early | hides un-repaired failures as "open problems" | repair round is re-entered until the cap; only the cap records an obligation |
+| Register fewer claims than the question needs | un-checked parts of the answer are never claimed | `arl-scope-keeper` audits drift; the question is the spec for the claim set |
+| Skip `LITERATURE` because "it's known" | a novelty claim that is actually a rediscovery | `arl-literature` is dispatched per sub-question; prior art is a logged finding |
+| Skip the Lean channel for a theorem | a theorem claim with no kernel check is unverified | `lean*` channels are structural for `kind: formal` claims |
+| Trust a sub-agent's "done" without the file | a report is a claim, not evidence | only a file plus its hash in `artifacts/provenance.jsonl` counts |
+| Produce a mid-run summary and stop | the run ends on a prose boundary, not on a result | the continuous execution contract: only `ar finish` stops the loop |
 
 ## The verification battery
 

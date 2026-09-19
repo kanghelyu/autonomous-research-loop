@@ -92,6 +92,7 @@ class Run:
             "budgets": {**DEFAULTS, **(budgets or {})},
             "started_epoch": time.time(),
             "gates": {k: False for k in GATES},
+            "gate_evidence": {},
             "blocked_reentries": [],
             "stalled_rounds": 0,
         }
@@ -137,8 +138,10 @@ class Run:
         return None
 
     # ------------------------------------------------------------------- gates
-    def set_gate(self, gate: str, ok: bool, note: str = ""):
+    def set_gate(self, gate: str, ok: bool, note: str = "", evidence: str | None = None):
         self.meta["gates"][gate] = bool(ok)
+        if ok:
+            self.meta.setdefault("gate_evidence", {})[gate] = evidence or ""
         if note and not ok:
             self.log_failure(phase=self.meta["phase"], kind="GATE", what=gate, why=note)
         self._save()

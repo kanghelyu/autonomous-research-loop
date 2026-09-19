@@ -117,8 +117,12 @@ What is *not* hashed is `claims.jsonl` as a file. The battery rewrites verdicts 
 it on every run, so hashing the file would fire on every legitimate run and be
 ignored within a day. Freeze the criteria, never the results.
 
-The guard is opt-in: a run that never freezes behaves exactly as before, which is why
-adding it could not change the verdict of any existing run.
+The freeze is now **mandatory**, not opt-in. `ar verify` refuses (exit 3) unless a
+freeze exists, because an unfrozen run has nothing anchoring its criteria and its
+verdicts are not trustworthy. The one exception is the deterministic smoke-test
+fixtures (`ar run`), which exercise the unfrozen path on purpose and pass
+`--no-require-freeze`. A real run that skips the freeze is not a faster run; it is an
+unaudited one.
 
 ## 6. What the sources say, and what was taken from where
 
@@ -193,13 +197,20 @@ summarise between dispatches.
 
 ## 10. Operating procedure with dispatch
 
-    ar dispatch --run DIR                 # the plan and the delegation messages
-    ar dispatch --run DIR --freeze        # once, after the first claims exist
+    ar init      --run DIR --question "..."        # create the run
+    ar dispatch   --run DIR                        # the plan and the delegation messages
     # ... spawn each role as a sub-agent in parallel where independent ...
-    ar dispatch --run DIR --record --role arl-adversary --agent adv-1
-    ar dispatch --run DIR --check         # before every battery run
-    ar verify   --run DIR
+    ar dispatch   --run DIR --record --role arl-adversary --agent adv-1
+    ar dispatch   --run DIR --freeze               # MANDATORY: after first claims, before artifacts
+    # ... loop: EXECUTE (parallel builders) -> VERIFY -> repair if FAIL -> re-verify ...
+    ar dispatch   --run DIR --check                # before every battery run; refuses if criteria moved
+    ar verify     --run DIR                        # refuses (exit 3) unless frozen and unchanged
+    ar gate       --run DIR --gate GX --ok true --evidence "<file or claim>"
+    ar phase      --run DIR --to NEXT
+    ar finish     --run DIR                        # only stop here, never on a summary
 
 The freeze goes **after** the first claims are registered and before any artifact is
 built. Freezing an empty ledger hashes nothing and protects nothing; freezing after
-the artifacts exist is too late to be worth anything.
+the artifacts exist is too late to be worth anything. Because the freeze is now
+mandatory, `ar verify` will not run without it — so freezing is a step in the loop,
+not a nice-to-have.

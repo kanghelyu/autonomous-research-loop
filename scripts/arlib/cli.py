@@ -36,6 +36,12 @@ def cmd_init(a) -> int:
 def cmd_status(a) -> int:
     run = _run(a.run)
     print(run.summary())
+    ev = run.meta.get("gate_evidence") or {}
+    if any(ev.values()):
+        print("gate evidence:")
+        for g, e in ev.items():
+            if e:
+                print(f"  {g}: {e}")
     hb = run.heartbeats()
     if hb:
         last = hb[-1]
@@ -121,9 +127,19 @@ def cmd_phase(a) -> int:
 
 
 def cmd_gate(a) -> int:
-    """Set a gate flag. Without this a manual run can never satisfy G0..G6."""
+    """Set a gate flag. Without this a manual run can never satisfy G0..G6.
+
+    Marking a gate true without evidence is the laziest move in the whole loop:
+    it is how a run reaches SOLVED with nothing behind it. So `--ok true` requires
+    `--evidence` naming the file or claim id that closes the gate. The evidence is
+    stored and shown by `ar status`, so a gate that was waved through is visible.
+    """
     run = _run(a.run)
-    run.set_gate(a.gate, a.ok, note=a.note or "")
+    if a.ok and not a.evidence:
+        print("gate --ok true requires --evidence <file-or-claim-id that closes the gate>",
+              file=sys.stderr)
+        return 2
+    run.set_gate(a.gate, a.ok, note=a.note or "", evidence=a.evidence or "")
     print(json.dumps(run.meta["gates"], indent=2))
     print(f"unmet: {run.unmet_gates() or 'none'}")
     return 0
@@ -183,7 +199,7 @@ def cmd_dispatch(a) -> int:
 
 def cmd_verify(a) -> int:
     run = _run(a.run)
-    n = vf.run_battery(run)
+    n = vf.run_battery(run, require_freeze=not a.no_require_freeze)
     print(json.dumps(n, indent=2))
     if n.get("refused"):
         print("\nREFUSED: " + n["refused"], file=sys.stderr)
@@ -298,6 +314,8 @@ def build() -> argparse.ArgumentParser:
     q.add_argument("--gate", required=True, choices=list(st.GATES))
     q.add_argument("--ok", type=lambda v: v.lower() in ("1", "true", "yes"),
                    required=True, metavar="BOOL")
+    q.add_argument("--evidence", default="",
+                   help="file or claim id that closes the gate; required with --ok true")
     q.add_argument("--note", default="")
     q.set_defaults(fn=cmd_gate)
 
@@ -323,6 +341,8 @@ def build() -> argparse.ArgumentParser:
 
     q = sub.add_parser("verify", help="run the verification battery")
     q.add_argument("--run", required=True)
+    q.add_argument("--no-require-freeze", action="store_true",
+                   help="allow verifying without a criteria freeze (fixtures only)")
     q.set_defaults(fn=cmd_verify)
 
     q = sub.add_parser("render", help="write the deliverable")

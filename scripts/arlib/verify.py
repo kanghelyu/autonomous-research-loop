@@ -446,14 +446,23 @@ def _aggregate(channels, has_script: bool) -> str:
     return "verified"
 
 
-def run_battery(run) -> dict:
+def run_battery(run, require_freeze: bool = False) -> dict:
     # The criteria freeze. A sub-agent -- or the orchestrator -- could relax a
     # criterion to turn a FAIL into a PASS, and no report would say so. When a
     # freeze exists, the criteria are hashed and compared before any verdict is
     # produced; a change refuses the battery outright rather than recording
     # verdicts that were computed against a moved target.
+    #
+    # `require_freeze` makes the guard non-optional. Agent-mode runs pass True:
+    # a run with no freeze has nothing protecting its criteria, so its verdicts
+    # are not trustworthy and the battery refuses. Fixtures pass False, because
+    # a smoke test exercises the *unfrozen* path on purpose.
     from . import dispatch as dp
     t = dp.tamper_check(run)
+    if require_freeze and not t.get("frozen"):
+        run.heartbeat("battery", result="refused", reason="no criteria freeze was taken")
+        return {"refused": "no criteria freeze was taken; run `ar dispatch --freeze` "
+                           "before verifying", "tamper": t, "claims": len(run.claims())}
     if t.get("frozen") and not t["ok"]:
         run.heartbeat("battery", result="refused", reason=t["reason"])
         return {"refused": t["reason"], "tamper": t, "claims": len(run.claims())}
