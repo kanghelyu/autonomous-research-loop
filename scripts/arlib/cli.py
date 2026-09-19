@@ -209,20 +209,33 @@ def cmd_anchor(a) -> int:
             return 2
         run.heartbeat("anchor.discharge", result="done", claims=len(met["claims"]))
         print(json.dumps(met, indent=2, ensure_ascii=False))
-        print(f"\nanchor: {run.anchor_state()['why']}")
+        state_ = run.anchor_state()
+        print(f"\nanchor: {state_['why']}")
         print(f"gates unmet: {run.unmet_gates() or 'none'}")
+        if not state_["ok"]:
+            # The record stands -- it is what the run is claiming -- but it does not
+            # satisfy the criterion, and saying so with an exit code is the difference
+            # between recording a discharge and certifying one.
+            print("\nthe discharge is recorded, but it does not satisfy the criterion "
+                  "above; G7 stays unmet and the run cannot reach SOLVED.",
+                  file=sys.stderr)
+            return 3
         return 0
 
-    if a.sharpened or a.criterion:
+    if a.sharpened or a.criterion or a.scope:
         try:
-            rec = an.write(run, a.sharpened or "", a.criterion or "")
+            rec = an.write(run, a.sharpened or "", a.criterion or "", a.scope or "")
         except ValueError as exc:
             print(str(exc), file=sys.stderr)
             return 2
         run.heartbeat("anchor.write", result="done",
-                      sharpened_sha=an._sha16(rec["sharpened"]))
+                      sharpened_sha=an._sha16(rec["sharpened"]),
+                      criterion_scope=rec["criterion_scope"])
         print(json.dumps(an.frozen_projection(rec), indent=2, ensure_ascii=False))
         print(f"\nstamp: {rec['sha16']}  (this is what the criteria freeze hashes)")
+        print(f"the run is now held to {rec['criterion_scope']}-strength evidence: every "
+              f"claim offered at discharge must reach that level, measured from the "
+              f"channel verdicts rather than declared.")
         return 0
 
     cur = an.load(run)
@@ -445,6 +458,14 @@ def build() -> argparse.ArgumentParser:
                    help="the precise restatement of the question (SCOPE; before any claim)")
     q.add_argument("--criterion", default="",
                    help="what must be exhibited for the run to claim success")
+    q.add_argument("--scope", default="",
+                   choices=[""] + [s for s in vf.SCOPE_ORDER if s != "none"],
+                   help="strength of evidence the criterion demands; required with "
+                        "--criterion. kernel = all three Lean channels pass on the "
+                        "statement | symbolic = an identity or limit decided over the "
+                        "declared domain | finite = a finite grid was computed. The "
+                        "engine measures each claim's scope from the channel verdicts "
+                        "and refuses a discharge that does not reach this level.")
     q.add_argument("--met", action="store_true",
                    help="record which claims discharge the criterion (closes G7)")
     q.add_argument("--claims", default="",

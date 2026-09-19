@@ -1,8 +1,8 @@
 ---
 name: autonomous-research-loop
-description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server (lemma retrieval by type and by meaning, goal and diagnostic inspection after every change, parallel tactic trials at one node, `lean_verify` on the named declaration), statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The run is anchored to the question it was given: `init` copies the question verbatim into `anchor.json`, SCOPE writes the sharpened question and the operational success criterion into the same file before any claim exists, the criteria freeze hashes them, and a derived gate G7 refuses SOLVED until the run names claims that passed the battery as its answer to that criterion -- so a long run cannot drift onto a neighbouring problem, prove it correctly, and still report success. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, when a long research run risks answering a question nobody asked, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏. The loop also refuses a claim whose own prose asserts a proof while its declared kind is not `formal` (both at `ar add-claim` and at `ar verify`), refuses any gate closure attempted by calling the library instead of `ar gate` (the prerequisites live on the run object, so a wrapper gets the same refusal), refuses to verify a theorem (kind: formal) that declares no Lean statement, refuses to close a phase gate without a recorded literature pass for that phase, refuses to close a phase gate without a recorded dispatch for the roles the plan asks for in that phase, refuses to close G0 without a written anchor, and refuses to set G7 by hand.
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no user interaction and no hanging. It runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server, statement-fidelity repair, adversarial counterexample search and rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the verbatim question copied at init, the criterion written before any claim exists) and to the strength of evidence it declared, which the engine measures from channel verdicts rather than trusting: a criterion demanding a proof cannot be discharged by a finite table. Work is delegated to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer); every verdict stays with a deterministic engine and no sub-agent's report counts as evidence. Use for an unattended question-to-paper pipeline, for a Lean formalization that keeps stalling on a missing Mathlib lemma, or when a long research run risks answering a question nobody asked. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
 agent_created: true
-version: 1.7.0
+version: 1.8.0
 ---
 
 # Autonomous Research Loop
@@ -23,79 +23,78 @@ never asks the user anything and never runs forever.
 Not for: literature-only summaries, one-off computations, or questions where
 the answer is already known and no verification is wanted.
 
-## The five hard guarantees, and how they are implemented
+## Do not edit this skill from inside a run
 
-**It never asks.** Any point that would otherwise be a question becomes a
-recorded entry in `decisions.md`: the question, the default assumption taken,
-and the risk if the assumption is wrong. The loop proceeds on the assumption.
-The ledger is a mandatory section of the deliverable, so the user audits the
-assumptions afterwards instead of being interrupted during the run.
+This skill is the instrument that decides what counts as a verified result. It is
+version-controlled and reviewed outside the run. **A session that loads it must not modify
+it** -- not `SKILL.md`, not `references/`, not `scripts/`, not `agents/` -- neither during
+the run nor as a closing step.
 
-**It never hangs.** Three budgets plus a per-phase attempt cap. A phase may not
-be re-entered more than `max_phase_attempts` times; when the cap is hit, the
-blocked re-entry is recorded and the run is forced toward a terminal state. This
-is the direct answer to the non-termination / death-spiral failure mode of
-iterative-review architectures.
+This overrides any general instruction to reflect on a skill and patch it in the same
+turn. That instruction is for the agent's own procedural skills; applied to this one it
+means the party being judged rewrites the criteria between runs, which is the conflict the
+engine forbids for its own sub-agents (*the adversary is never the builder*, *no sub-agent
+produces a verdict*).
 
-**It never hangs invisibly.** Bounds only help if a spent bound can be observed.
-Every phase transition and every long-running step (Lean compile, script
-execution, each claim in the battery) writes a flushed heartbeat to
-`progress.log` before and after, with a duration and, where applicable, the
-timeout that will fire. A `start` beat without a matching `done` is a wedged
-step, stated as a fact rather than inferred from silence.
+Found a defect? Write `SKILL-FEEDBACK.md` in the workspace -- the claim, the run that
+shows it, the evidence -- and leave the skill alone. The maintainer lands it as a
+versioned commit. The first ten commits of this repository were written by research
+sessions before this rule existed; see `references/pitfalls.md` item 51.
 
-**It never takes shortcuts.** The loop does the full work for every claim the
-question implies. It does not skip the literature pass — a broad survey before
-every phase, and a targeted pass on the core non-trivial proof or computation the
-moment it is known (the initial LITERATURE sweep is too coarse to have asked the
-right sub-questions yet) — does not register fewer claims than the question
-needs, does not omit the Lean formalization of a theorem claim, does not degrade
-a result to PARTIAL without first exhausting every repair round, and does not wave
-a gate through without evidence. Where a check can be relaxed to turn a FAIL into a
-PASS, the engine refuses the result instead of trusting it. Laziness here is not a
-style issue: a research deliverable that was reached by skipping steps is a
-deliverable that is wrong, and the whole point of the battery is to make that
-impossible to hide. The six shortcuts the engine now refuses outright: a phase gate
-closed with no recorded literature pass for that phase (`ar gate --ok true` returns
-exit 2), a phase gate closed with no recorded dispatch for the roles the plan asks
-for in that phase (same exit 2 — doing the work inline is allowed, leaving no trace
-of the decision is not), a `formal` claim that declares no `lean` statement
-(`ar verify` returns exit 3), a gate closed without a written anchor — G0, whose own
-text asserts that a criterion exists, refuses (exit 2) until `anchor.json` holds one —
-a claim whose own text asserts a proof while its declared `kind` is not `formal`
-(`ar verify` returns exit 3, and `ar add-claim` refuses it at registration with exit 2),
-and any attempt to close a gate by calling `Run.set_gate` directly instead of going
-through `ar gate`, which now raises the same `GateRefused` the CLI would print.
+## The five hard guarantees
 
-That last one is a structural rule rather than a shortcut, and it is worth stating
-plainly: **every guard lives on the object, not on the CLI.** They used to live in
-`cmd_gate`, and a real run then bypassed all of them with a 23-line wrapper calling
-`Run.set_gate` directly — `G0`..`G6` all true, no evidence, and no `literature.jsonl`,
-`dispatch.jsonl`, `criteria.freeze.json` or `anchor.json` on disk. Every guard added
-between v1.3.0 and v1.6.0, absent. A guard a caller can step around by importing the
-library is not a guard. See `references/pitfalls.md` items 48 and 49.
+Each is a mechanism, not an aspiration. The failure each one was built from, with the
+measurements, is in `references/pitfalls.md`.
 
-**It never answers a different question.** A long run drifts, and the drift is not
-a defect in any single claim: each round can be correct while the *set* of claims
-quietly becomes a neighbouring problem. Nothing else in this engine can see that
-failure, because every other guard is local to a claim — the criteria freeze stops a
-claim's criterion from moving, the battery stops a claim from passing unverified, and
-none of them looks at whether the claims answer what was asked. So the run's question
-is an artifact: `ar init` copies it verbatim into `anchor.json`, SCOPE writes the
-sharpened question and the operational success criterion **into the same file** with
-`ar anchor` (refused once a claim exists, because a criterion written after the claim
-set is a criterion fitted to what was proved), the criteria freeze hashes it (so
-narrowing it afterwards is a tamper), and gate `G7` is satisfied only when
-`ar anchor --met --claims C1[,C3] --how "..."` offers claims that all passed the
-battery. G7 is derived and cannot be closed by hand. A run whose claims all pass but
-which never connects them to the criterion ends `PARTIAL`, saying so.
+**It never asks.** Every would-be question becomes an entry in `decisions.md` -- the
+question, the default assumption, the risk -- and the loop proceeds on the assumption. The
+ledger is a mandatory section of the deliverable, so the user audits the assumptions
+afterwards instead of being interrupted during the run.
+
+**It never hangs.** Three budgets plus a per-phase attempt cap. When the cap is hit the
+blocked re-entry is recorded and the run is forced toward a terminal state. This is the
+direct answer to the non-termination failure mode of iterative-review architectures.
+
+**It never hangs invisibly.** Bounds only help if a spent bound is observable. Every phase
+transition and every long-running step writes a flushed heartbeat -- with its duration and
+the timeout that will fire -- to `progress.log` before and after. A `start` beat with no
+matching `done` is a wedged step, stated as a fact rather than inferred from silence.
+
+**It never takes shortcuts.** The full work for every claim the question implies: a broad
+literature survey before every phase plus a targeted pass on the core non-trivial proof or
+computation the moment it is known; no claim omitted that the question needs; no theorem
+claim without its Lean formalization; no degradation to `PARTIAL` before every repair round
+is exhausted; no gate waved through. Six shortcuts are refused outright:
+
+| the shortcut | refused by |
+|---|---|
+| a phase gate closed with no recorded literature pass for that phase | `ar gate`, exit 2 |
+| a phase gate closed with no recorded dispatch for the roles the plan asks for | `ar gate`, exit 2 |
+| a `formal` claim that declares no `lean` statement | `ar verify`, exit 3 |
+| `G0` closed with no written anchor | `ar gate`, exit 2 |
+| a claim whose own text asserts a proof while its `kind` is not `formal` | `ar verify` exit 3, `ar add-claim` exit 2 |
+| a gate closed by calling `Run.set_gate` instead of `ar gate` | `Run.set_gate` raises `GateRefused` |
+
+The last row is structural rather than a shortcut: **every guard lives on the object, not
+on the CLI.** They used to live in `cmd_gate`, and a real run then stepped around all of
+them with a 23-line wrapper calling `Run.set_gate` directly. A guard a caller can step
+around by importing the library is not a guard (`references/pitfalls.md` 48-49).
+
+**It never answers a different question, or by weaker evidence than it claimed.** A long
+run drifts, and the drift is not a defect in any single claim: each round can be correct
+while the *set* of claims quietly becomes a neighbouring problem. No guard that is local to
+a claim can see that, so both the question and the strength of the answer are artifacts:
+`anchor.json` records what was asked and how strong an answer counts, and the engine
+*measures* what each claim established rather than letting the author declare it. Neither
+can be raised by wording, and neither can be lowered after the fact. See **Anchoring the
+run to its question** below.
 
 Terminal states are exactly three, and none of them is "asked the user":
 
 | State | Condition | Deliverable |
 |---|---|---|
 | `SOLVED` | every claim verified, no gate unmet **including G7** | `paper/paper.html` + `paper/paper.tex` |
-| `PARTIAL` | some claims verified, some refuted or open — or every claim verified but the anchored criterion was never discharged | paper with an explicit open-problem section |
+| `PARTIAL` | some verified and some refuted or open -- or every claim verified but the anchored criterion was not discharged | paper with an explicit open-problem section |
 | `EXHAUSTED` | budget spent, or every candidate refuted | `paper/negative_result.md` |
 
 ## Layout
@@ -135,7 +134,7 @@ ar phase    --run DIR --to PHASE [--note TEXT]   # advance the phase machine
 ar gate     --run DIR --gate G0 --ok true --evidence "..."   # close a gate, citing the file/claim that proves it
                                             # G7 is derived from anchor.json and refused here
 ar anchor   --run DIR                     # what this run was asked, and whether it is discharged
-ar anchor   --run DIR --sharpened "..." --criterion "..."    # SCOPE; refused once a claim exists
+ar anchor   --run DIR --sharpened "..." --criterion "..." --scope kernel   # SCOPE; refused once a claim exists
 ar anchor   --run DIR --met --claims C1,C3 --how "..."       # offer those claims as the answer; closes G7
 ar decision --run DIR --question Q --assumption A --risk R   # never ask; record
 ar lit     --run DIR --phase P --scope S --question Q --file F [--claim ID] [--decision D]   # record a literature pass (broad survey, or targeted at EXECUTE)
@@ -302,22 +301,14 @@ Three rules that are specific to the delegated loop:
 - **A sub-agent's report is not evidence.** It is a claim about the work. Evidence is
   a file plus its hash in `artifacts/provenance.jsonl`.
 
-And the structural guard that delegation makes necessary: **the criteria freeze, which
-is now mandatory.** A builder that cannot make a check pass can edit the criterion
-instead, and its own account would not say so. So `ar dispatch --freeze` hashes what
-each claim says is checked — the columns, the closed form, the declared domain, the
-limits, the counterexample search, the Lean statement and its anchors, **and the
-claim's own statement and LaTeX form** — together with the anchored criterion in
-`anchor.json` and the engine modules that implement the criteria. `ar verify` then
-refuses (exit 3) unless a freeze exists, or if any of the hashed criteria moved since
-the freeze. The guard is no longer opt-in: an unfrozen run has nothing protecting its
-verdicts, so its verdicts are not trustworthy. What is hashed is the criteria, never
-the results: the battery rewrites verdicts into `claims.jsonl` on every run, so hashing
-that file would fire on every legitimate run and be ignored within a day.
-
-The full specification — the delegation contract, effort scaling, when *not* to
-delegate, and the sources this layer was built from — is in
-`references/dispatch.md`.
+And the structural guard delegation makes necessary: **the criteria freeze, which is
+mandatory.** A builder that cannot make a check pass can edit the criterion instead, and its
+own account would not say so. `ar dispatch --freeze` hashes what each claim says is checked
+together with the anchored criterion and the engine modules that implement the criteria, and
+`ar verify` refuses (exit 3) unless a freeze exists or if anything hashed has moved since.
+The criteria are hashed, never the results. What is hashed, and why each field is in it, is
+in `references/dispatch.md`; the full delegation contract, effort scaling and when *not* to
+delegate are in the same file.
 
 ## Hard rules
 
@@ -326,16 +317,11 @@ delegate, and the sources this layer was built from — is in
 - Never put a number in a claim that was not produced by an executed artifact.
 - Never leave `sorry` in a Lean file. A file with `sorry` compiles with exit
   code 0 in Lean 4.35, so the exit code alone proves nothing.
-- Never weaken a formal statement so that it compiles. Write the missing
-  definition or lemma instead; the strategy ladder in `references/protocol.md`
-  spells out the order, and the formalizer works it with the Lean language
-  server — `lean_loogle`/`lean_leansearch`/`lean_hammer_premise` to retrieve a
-  lemma by shape or meaning before writing its name, `lean_goal` and
-  `lean_diagnostic_messages` after each single change,
-  `lean_multi_attempt` to trial several tactics at one node at once, and
-  `lean_verify` on the named declaration as the backstop. A lemma name recalled
-  from training data is not a retrieval; a `lake env lean` exit code of 0 is not
-  a proof.
+- Never weaken a formal statement so that it compiles. Write the missing definition or
+  lemma instead. The order to try is the strategy ladder in `references/protocol.md` and
+  the tooling is the Lean language server, which the formalizer's brief specifies in
+  full: a lemma name recalled from training data is not a retrieval, and a `lake env lean`
+  exit code of 0 is not a proof.
 - Never edit a verification criterion to make a check pass. If a check fails,
   state whether the mathematics or the criterion is wrong.
 - Never let a sub-agent write a verdict, edit `claims.jsonl`, or edit the engine.
@@ -476,71 +462,64 @@ channels alone.
 
 ## Declaring the symbolic domain
 
-A symbolic identity is only decidable once the domain is known. sympy cannot
-evaluate `Sum(binomial(n,k)**2,(k,0,n))` unconditionally with an unsigned `n`; it
-returns a `Piecewise` whose fallback branch still contains the sum, and
-escalating over that expression does not terminate. The same identity decides in
-under 0.3s once `n` is declared nonnegative.
-
-So the domain is a required declaration, not an inference:
+A symbolic identity is only decidable once its domain is known, so the domain is a
+**required declaration, not an inference** -- `sympy.assumptions` with `free` variables and
+one of `integer | nonnegative | positive | real | complex`. An undeclared variable stays a
+plain symbol and is never silently upgraded, because a false statement about real arguments
+must not be reported as a verified identity.
 
 ```json
-"sympy": {
-  "lhs": "Sum(binomial(n,k)**2,(k,0,n))",
-  "rhs": "binomial(2*n,n)",
-  "free": ["n"],
-  "assumptions": {"n": "nonnegative"}
-}
+"sympy": {"lhs": "...", "rhs": "...", "free": ["n"], "assumptions": {"n": "nonnegative"}}
 ```
 
-Accepted kinds: `integer`, `nonnegative`, `positive`, `real`, `complex`. An
-undeclared variable stays a plain symbol and is never silently upgraded -- a
-false statement about real arguments must not be reported as a verified
-identity.
-
-Two consequences, both deliberate:
-
-- **A `Sum`/`Product` bound with no declared domain is refused up front** with an
-  actionable SKIP, rather than being attempted and abandoned on the timeout.
-- **The verdict is conditional on the declared domain.** Declaring
-  `nonnegative` when the statement only holds for `n >= 1` yields a symbolic
-  PASS that is wrong at `n = 0`. The declaration is echoed into the evidence, and
-  the numeric table and counterexample search remain independent channels.
-
-An undecided or killed decision is `SKIP`, never `FAIL`. An unfinished
-computation is evidence of nothing; the claim stays `open`.
+- A `Sum`/`Product` bound with no declared domain is **refused up front** with an actionable
+  `SKIP`, rather than attempted and abandoned on a timeout. Why sympy cannot decide it
+  unconditionally is in `references/protocol.md`.
+- The verdict is **conditional on the declared domain**: declaring `nonnegative` for a
+  statement that only holds for `n >= 1` yields a PASS that is wrong at `n = 0`. The
+  declaration is echoed into the evidence, and the numeric table and counterexample search
+  stay independent channels.
+- An undecided or killed decision is `SKIP`, never `FAIL`. An unfinished computation is
+  evidence of nothing; the claim stays `open`.
 
 ## Anchoring the run to its question
 
-The drift this section addresses is not a defect in any claim. Each round can be
-correct, every channel can pass, and the *set* of claims can still have become a
-neighbouring problem — which is invisible to every guard that is local to a claim.
+The drift this addresses is not a defect in any claim. Each round can be correct, every
+channel can pass, and the *set* of claims can still have become a neighbouring problem --
+invisible to every guard that is local to a claim. Four pieces, one file:
 
-Three pieces, one file:
-
-- **`ar init` copies the question verbatim into `anchor.json`.** Nothing downstream
-  retypes it, and `ar anchor` refuses to overwrite it. If the copy and `run.json` ever
-  diverge, `ar status` says `the anchored question no longer matches run.json` rather
-  than picking a winner.
-- **SCOPE writes the sharpened question and the criterion into the same file**, and
-  the write is refused once a claim exists. A criterion written after the claim set is
-  a criterion fitted to what was proved — the one shape of criterion-editing the freeze
+- **`ar init` copies the question verbatim into `anchor.json`.** Nothing downstream retypes
+  it and `ar anchor` will not overwrite it; if the copy and `run.json` diverge, `ar status`
+  says `the anchored question no longer matches run.json` rather than picking a winner.
+- **SCOPE writes the sharpened question, the criterion, and how strong an answer counts**,
+  and the write is refused once a claim exists. A criterion written after the claim set is
+  a criterion fitted to what was proved -- the one shape of criterion-editing the freeze
   cannot catch, because it happens before the freeze.
-- **`G7` is satisfied only by a discharge.** `ar anchor --met --claims C1,C3 --how
-  "..."` names the claims offered as the answer; the gate is satisfied only when every
-  one of them is `verified`. `G7` is derived from the file on every read and
-  `ar gate --gate G7` is refused, so the gate that ties the claims back to the question
-  is not closable by the run it audits.
+- **`--scope kernel|symbolic|finite` declares the strength of evidence the criterion
+  demands.** The engine then *measures* what each claim's channels established
+  (`kernel` = all three Lean channels passed, `symbolic` = an identity or limit was decided
+  over the declared domain, `finite` = a finite grid was computed) and G7 refuses a
+  discharge in which no cited claim reaches it. Measured, not declared: `kind` is written by
+  the author and the prose can be reworded, so neither can be the input. `finite` is a
+  legitimate scope for a question that is genuinely a finite question; what the ordering
+  prevents is choosing it after seeing that the proofs did not come out. This is the check
+  whose absence let a real run call a headline theorem `verified` on one numerical instance
+  of it, with 27 of its 36 claims finite-grid and 32 with the Lean channels `SKIP`
+  (`references/pitfalls.md` 50).
+- **`G7` is satisfied only by a discharge.** `ar anchor --met --claims C1,C3 --how "..."`
+  names the claims offered as the answer; every one must be `verified`, and at least one
+  must reach the declared scope. `G7` is derived from the file on every read and
+  `ar gate --gate G7` is refused, so the gate that ties the claims back to the question is
+  not closable by the run it audits.
 
-What this buys, and what it does not: the engine checks that the cited claims passed
-the battery, that the criterion has not moved, and that the question has not been
-retyped. It cannot check that those claims *imply* the criterion — that is a judgement.
-So the criterion and the claims offered as its discharge are printed in the deliverable
-(`paper.html`, `paper.tex`, and the negative-result report) as mandatory content, next
-to the result, because the judgement has to be auditable by the only party who can
-actually make it. `arl-scope-keeper` is dispatched against the same file during
-`REVIEW`, with the explicit instruction to say when the criterion itself looks narrowed
-to fit what the claims happen to show.
+What this buys, and what it does not: the engine checks that the cited claims passed the
+battery, that at least one reaches the declared strength, that the criterion has not moved,
+and that the question has not been retyped. It cannot check that those claims *imply* the
+criterion -- that is a judgement. So the criterion, the strength it demanded, and each cited
+claim's *measured* strength are printed in the deliverable as mandatory content, next to the
+result, because the judgement has to be auditable by the only party who can make it.
+`arl-scope-keeper` is dispatched against the same file during `REVIEW`, with the explicit
+instruction to say when the criterion itself looks narrowed to fit the claims.
 
 ## Statement fidelity: the round-trip loop
 
@@ -599,43 +578,15 @@ formalizer's turn budget goes into mathematics instead of name-not-found errors.
 
 ## MathAtlas bridge (optional, offline)
 
-`mathatlas/` is a source snapshot of a separate research-assistance project,
-reachable through `ar mathatlas`. It sits outside the phase machine: nothing here
-is a verification channel, nothing contributes to a claim verdict, and no run
-needs it in order to finish. Reach for it when a run wants a reading list or a
-share-boundary audit; otherwise ignore it.
-
-| Surface | Phase it serves | Purpose |
-|---|---|---|
-| `ar mathatlas profile` | SCOPE | Validate the declarative institution profiles |
-| `ar mathatlas retrieve` | LITERATURE | Deterministic BM25 retrieval over a pluggable JSONL corpus |
-| `ar mathatlas boundary` | after PAPER | Share-boundary audit, of the snapshot or of a run tree with `--scope run` |
-| `ar mathatlas selftest` | any time | The snapshot's manifest check plus its own synthetic suite |
-
-Exit codes are 0 pass, 1 fail, 2 `REFUSED` and 4 `SKIP`. `REFUSED` means a
-precondition for a trustworthy verdict is unmet; `SKIP` means the question is
-empty or undecidable here. Neither is a pass, and both are ordinary on this
-machine: `ar mathatlas profile` exits 2 because the snapshot's validator pins its
-own runtime before a profile verdict may be relied on, and `ar mathatlas retrieve`
-exits 4 for a query the ASCII tokenizer reduces to no terms -- which is what any
-Chinese query does. Read the stated reason rather than the code.
-
-Two rules protect the thing worth protecting:
-
-- **Never widen `mathatlas/share_manifest.json`.** That allowlist is the
-  snapshot's governance. A file the loop wants and the manifest omits needs the
-  author's agreement, not a new line of JSON.
-- **Never present ARL's policy as the snapshot's.** `ar mathatlas boundary
-  --scope run` audits a run tree under ARL's own policy, named `arl_run_boundary_v1`
-  in its output. It reuses the snapshot's credential patterns and path rules but
-  not its extension list, because a run tree carries evidence formats that a
-  source tree does not.
-
-Do not wire any of this into the battery, and do not route generation or blind
-judging through it: those need models and two independent human reviewers, and
-the loop's guarantees are worth more than the feature. `references/mathatlas.md`
-holds the provenance, the publishing constraint on the snapshot, and the platform
-workaround for the snapshot's symlink-averse temporary-directory guard.
+`mathatlas/` is a vendored snapshot of a separate project, reachable through `ar mathatlas profile`, `ar mathatlas retrieve`,
+`ar mathatlas boundary` and `ar mathatlas selftest`. It sits **outside the phase machine**:
+nothing in it is a verification channel, nothing contributes to a claim verdict, and no run
+needs it to finish. Reach for it for a reading list or a share-boundary audit; otherwise
+ignore it. Two rules: **never widen `mathatlas/share_manifest.json`** -- that allowlist is
+the snapshot's governance -- and **never present ARL's policy as the snapshot's** (`ar
+mathatlas boundary --scope run` audits under ARL's own policy, `arl_run_boundary_v1`). Do
+not wire any of it into the battery. Exit codes, surfaces, provenance and the publishing
+constraint are in `references/mathatlas.md`.
 
 ## Reference material
 

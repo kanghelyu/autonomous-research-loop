@@ -1305,3 +1305,99 @@ run directory against the documented layout and see which ledgers are *absent*, 
 the claims' prose rather than their `kind` field. The engine could not report either,
 because in both cases the missing artifact was the one that would have carried the
 report -- which is the general reason a run's layout is worth diffing against its docs.
+
+## 50. The engine counted claims and never weighed them, so the loop optimised the count
+
+**What happened.** `decide_terminal` reached `SOLVED` on "no open claim, at least one
+verified, none failed, every gate closed". Nothing in that condition, or anywhere else,
+measured how strong the verified statements were. Measured over one real run of 799
+minutes and 17 365 heartbeats:
+
+| what | measured |
+|---|---|
+| Lean compiles | 148 started, **98 minutes total = 12%** of the run |
+| `lean_kernel` | PASS 70 / **SKIP 540** |
+| claims with all three Lean channels `SKIP` | **32 of 36** |
+| ... of those, still `verified` | **31** |
+| `numeric` claims | 27, of which **23** used general/theorem wording, 26 on a finite grid |
+
+So 88% of the compute went to the channels that cannot distinguish a theorem from one
+example of it, and the claim that carries the note's headline theorem was `verified` on a
+single numerical instance.
+
+**False verdict it would have produced.** `SOLVED` for a run whose certified content is
+mostly finite tables, while the deliverable's headline result is a general statement. And
+the failure is *self-reinforcing*: a finite claim costs about ten minutes and a proof cost
+141 seconds per compile with a `FAIL` that drags the whole run to `PARTIAL`. The gradient
+points away from exactly the work the run exists to do. This is not laziness; it is an
+objective function.
+
+**Fix.** Strength became a measured quantity.
+
+- `verify.scope_of(claim)` derives `kernel | symbolic | finite | none` from the channel
+  verdicts, and `run_battery` records it on every claim on every run. Nothing in the
+  author's control can raise it: `kind` is written by the author and the prose can be
+  reworded, so neither can be the input.
+- `ar anchor --scope` requires the run to declare, **at SCOPE and before any claim
+  exists**, what strength its criterion demands. It is inside the frozen projection, so
+  it cannot be lowered afterwards, and the deliverable prints it.
+- `G7` requires the discharge to *contain* a claim reaching that level. Contains, not
+  every-cited-claim: a run may cite a `symbolic` claim for context beside the `kernel`
+  one that settles the criterion, and the first version of this check failed exactly that
+  case -- written and caught by the fixtures before it shipped.
+- `NEXT_STEP.md` gained an evidence-strength section: the level demanded, the measured
+  distribution, how many claims reach it, and -- when no gate but G7 is open -- a note
+  that a claim registered now advances no gate, which is the signature of a run going
+  wider instead of deeper.
+
+**The general rule.** A loop optimises the metric you give it, so the metric is the
+design. If the metric is a count, the cheapest admissible item wins; if it is a count
+*weighted by measured strength*, the cheap items still count but they cannot be mistaken
+for the expensive ones. Note also what this does **not** do: it cannot make a run find a
+hard proof. It can only stop a run from calling a cheap result by the name of an expensive
+one.
+
+## 51. The instrument that judges the research was being edited by the research sessions
+
+**What happened.** The first ten commits of this repository were written by the research
+sessions themselves, four of them inside one afternoon:
+
+    21ae8ff  09-18 12:54  Autonomous research loop: unattended question-to-paper pipeline
+    67c98d7  09-18 13:01  README: point the install instructions at the real repository URL
+    007371d  09-18 13:43  Fix false FAIL from the deliverable phase-count post-condition
+    660e75d  09-18 19:50  Add the MathAtlas bridge ...
+    b5dbfc1  09-18 21:24  Restore ten locally-recorded defects and add two more
+    ce8eae1  09-18 22:41  Add defect 33: a criterion computed from the wrong variables
+    354cc8a  09-19 15:56  Add the orchestrator/sub-agent dispatch layer (v1.1.0)
+    b9a2d68  09-19 16:36  Exercise the dispatch layer end to end; five defects found, three commands added
+    f39fc51  09-19 17:01  fix(orchestrator): continuous execution, no mid-run summaries, parallel sub-agent dispatch
+    bb7b7bf  09-19 17:24  v1.2.0: anti-laziness hardening (mandatory freeze + evidence-gated gates)
+
+The commit messages are the tell: a session finishes a research task, audits what went
+wrong, and changes the rules by which the next run's results will be judged.
+
+**Why it happened, and why it is not the agent's fault.** The harness's own operating rules
+mandate it: *"Skill Accumulation, Reflection & Correction (mandatory, no exceptions) ...
+after completing a multi-step task you MUST save the approach as a skill ... you MUST
+reflect on that skill before the final response ... if there is a meaningful improvement,
+update the skill immediately ... NEVER ask the user, NEVER defer."* This skill declares
+`agent_created: true`, so it is squarely inside that mandate. Every run loads the skill,
+therefore every run must reflect on it, therefore every run may rewrite it.
+
+**False verdict it would have produced.** Not a wrong verdict in one run -- something
+worse: **no two runs judged by the same rules.** A skill whose whole claim is that verdicts
+are reproducible cannot be edited by the party with an interest in the outcome between
+runs, and an edit that widens what counts as verified is indistinguishable, in the log,
+from one that fixes a real defect.
+
+**Fix.** The rule above (**Do not edit this skill from inside a run**) plus
+`SKILL-FEEDBACK.md` as the outlet: findings go into a file the maintainer reviews, and the
+change lands as a versioned commit. The rule has to live *inside* the skill to travel with
+it, because the agent that loads it never reads the repository's conventions.
+
+**A second, quieter cost, found at the same time.** The skill existed twice on one machine
+-- `~/.workbuddy-ai/skills/` (loaded by the research sessions) and `~/.workbuddy/skills/`
+(the maintained copy) -- both cloned from the same origin. The research copy sat at commit
+10 while the maintained copy was at commit 17, so five releases of hardening were invisible
+to every run. **Two copies of the instrument is a way of editing it by accident**: the
+session reads rules nobody is maintaining and writes into a copy nobody reads.

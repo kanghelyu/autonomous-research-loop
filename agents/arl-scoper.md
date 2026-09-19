@@ -35,7 +35,7 @@ and it is the whole brief.
 Your first three outputs are not a report. They are an artifact, and they go into
 `anchor.json`:
 
-    ar anchor --run <RUN> --sharpened "<the restatement>" --criterion "<what must be exhibited>"
+    ar anchor --run <RUN> --sharpened "<the restatement>" --criterion "<what must be exhibited>" --scope <level>
 
 Two things follow from that, and they are the reason this is a command rather than a
 paragraph in your answer:
@@ -52,6 +52,26 @@ paragraph in your answer:
 "the research question is precise and the success criterion is operational" — it
 asserts that a written criterion exists, and until this file existed it was satisfied
 by asserting the gate.
+
+`--scope` is required, and it is the same kind of choice as the criterion: it says what
+strength of evidence would count, and the engine holds the run to it by measuring each
+claim's strength from its channel verdicts. The levels:
+
+- `kernel` -- a proof assistant checked the statement: all three Lean channels pass. Pick
+  this whenever the answer is a theorem, an identity for all values of a variable, or
+  anything you would write `orall` in front of.
+- `symbolic` -- a symbolic identity or limit was decided over a declared domain.
+- `finite` -- a finite computation: a table, a scan for counterexamples, a certificate at
+  each of finitely many parameter values. **This is a legitimate choice** for a question
+  that is genuinely a finite question, and it is the weakest level so it is the one that
+  will let the most through.
+
+Pick the level *deliberately*, before you know what the run will find. Two failure modes
+sit here and they are opposite: choosing `finite` for a general question lets a table of
+instances be offered as the theorem, which is the defect that produced a headline result
+resting on one numerical instance; choosing `kernel` for a question that a computation
+answers will leave the run unable to discharge its own criterion. If you are unsure which
+the question is, the question is not yet sharpened.
 
 The criterion must be **operational**: name what must be exhibited -- a proof, a
 counterexample, a table with a stated precision, a compiled Lean file -- and say which

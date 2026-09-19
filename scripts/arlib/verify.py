@@ -484,6 +484,59 @@ def proof_claims_misdeclared(run) -> list:
     return out
 
 
+#: The three channels a Lean declaration is judged by. All three must pass before a
+#: claim counts as kernel-checked: `lean_kernel` alone says the file compiled, not that
+#: it states the claim (`lean_statement_fidelity`) or that the proof left nothing behind
+#: (`lean_obligations`).
+KERNEL_CHANNELS = ("lean_kernel", "lean_statement_fidelity", "lean_obligations")
+
+#: Evidence strength, weakest first. Measured from channel verdicts -- never declared.
+SCOPE_ORDER = ("none", "finite", "symbolic", "kernel")
+
+
+def scope_of(claim) -> str:
+    """The strongest kind of evidence this claim's channels actually produced.
+
+    This exists because the engine used to count claims and never weigh them, and an
+    unsupervised loop optimises what you measure. In one real run that produced 36
+    claims, 27 were `numeric`, 32 had all three Lean channels `SKIP`, and 31 of those
+    were still `verified` -- while 23 of them used the wording of a general theorem.
+    The run spent 88% of its compute on the cheap channels and 12% on Lean, because a
+    finite table passes in about ten minutes while a proof costs 141 seconds per
+    compile and a `FAIL` drags the whole run down to `PARTIAL`.
+
+    So strength is *measured* -- from what the channels did to executed artifacts and
+    to a proof assistant -- never taken from `kind` (which the author writes) or from
+    the prose (which can be reworded):
+
+      kernel    all three Lean channels passed: a proof assistant checked the statement
+      symbolic  a symbolic identity or limit was decided over the declared domain
+      finite    only the numeric channels passed: a finite grid was computed
+      none      nothing passed
+
+    `symbolic` is strictly above `finite` because an identity decided for every value
+    of the declared variables subsumes every table of instances of it, and `kernel` is
+    above `symbolic` because the statement was checked by the kernel rather than by
+    sympy.
+    """
+    ch = {k: (v or {}).get("status") for k, v in (claim.get("channels") or {}).items()}
+    if ch and all(ch.get(k) == "PASS" for k in KERNEL_CHANNELS):
+        return "kernel"
+    if ch.get("symbolic_identity") == "PASS" or ch.get("limits_special_cases") == "PASS":
+        return "symbolic"
+    if any(v == "PASS" for v in ch.values()):
+        return "finite"
+    return "none"
+
+
+def scope_below(got: str, want: str) -> bool:
+    """Is the measured scope `got` strictly weaker than the required `want`?"""
+    try:
+        return SCOPE_ORDER.index(got) < SCOPE_ORDER.index(want)
+    except ValueError:
+        return True
+
+
 def run_battery(run, require_freeze: bool = False) -> dict:
     # The criteria freeze. A sub-agent -- or the orchestrator -- could relax a
     # criterion to turn a FAIL into a PASS, and no report would say so. When a
@@ -563,8 +616,12 @@ def run_battery(run, require_freeze: bool = False) -> dict:
         run.heartbeat("battery.claim", result="start", id=c.get("id"),
                       index=f"{i}/{len(claims)}", kind=c.get("kind"))
         v = verify_claim(run, c)
+        # Record the measured strength next to the verdicts it is derived from, on
+        # every battery run: it cannot drift from them and the author cannot set it.
+        v["scope"] = scope_of(v)
         out.append(v)
-        run.heartbeat("battery.claim", result=v["status"], id=c.get("id"))
+        run.heartbeat("battery.claim", result=v["status"], id=c.get("id"),
+                      scope=v["scope"])
     run.rewrite_claims(out)
     n = {s: sum(1 for c in out if c["status"] == s)
          for s in ("verified", "failed", "open", "context")}

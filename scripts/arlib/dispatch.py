@@ -82,7 +82,11 @@ ROLES = {
         "never": ["claims.jsonl", "artifacts/", "any verdict"],
         "max_turns": 20,
         "note": "the criterion is not a paragraph in your reply, it is an artifact: write "
-                "it with `ar anchor --run <RUN> --sharpened \"...\" --criterion \"...\"`. "
+                "it with `ar anchor --run <RUN> --sharpened \"...\" --criterion \"...\" "
+                "--scope kernel|symbolic|finite`. The scope is what strength of evidence "
+                "would count and the engine measures each claim against it: `finite` for a "
+                "genuinely finite question, `symbolic` for an identity decided over a "
+                "declared domain, `kernel` for anything you would quantify over. "
                 "The run's verbatim question is already in that file -- do not retype it. "
                 "The write is REFUSED once a claim exists, so it must happen before the "
                 "claim set, or the criterion can be shaped to fit what was proved. G0 "

@@ -142,3 +142,22 @@ third-party material, so the snapshot creates none for the project it came from.
 ./scripts/ar mathatlas selftest        # the vendor's 118 synthetic tests
 python scripts/check_docs.py           # the snapshot matches the manifest exactly
 ```
+
+## Surfaces and exit codes
+
+Moved here from `SKILL.md`, where it was costing every run context for a feature no run
+needs.
+
+| Surface | Phase it serves | Purpose |
+|---|---|---|
+| `ar mathatlas profile` | SCOPE | Validate the declarative institution profiles |
+| `ar mathatlas retrieve` | LITERATURE | Deterministic BM25 retrieval over a pluggable JSONL corpus |
+| `ar mathatlas boundary` | after PAPER | Share-boundary audit, of the snapshot or of a run tree with `--scope run` |
+| `ar mathatlas selftest` | any time | The snapshot's manifest check plus its own synthetic suite |
+
+Exit codes: 0 pass, 1 fail, 2 `REFUSED`, 4 `SKIP`. `REFUSED` means a precondition for a
+trustworthy verdict is unmet; `SKIP` means the question is empty or undecidable here. Neither
+is a pass, and both are ordinary on this machine: `ar mathatlas profile` exits 2 because the
+snapshot's validator pins its own runtime before a profile verdict may be relied on, and
+`ar mathatlas retrieve` exits 4 for a query the ASCII tokenizer reduces to no terms -- which
+is what any Chinese query does. Read the stated reason rather than the code.

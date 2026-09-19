@@ -471,8 +471,8 @@ claim nothing could check stays `open`.
 ```
 
 Asserts that the channel set, the gate list, the CLI surface, the documented run
-layout, the vendored MathAtlas manifest and the generated `agents/*.md` all agree with
-the implementation, in both directions: an implemented channel that is undocumented
+layout, the vendored MathAtlas manifest, the generated `agents/*.md` and the **SKILL.md
+budget** all agree with the implementation, in both directions: an implemented channel that is undocumented
 fails the check just as an undocumented one does, a stated channel count that disagrees
 with `verify.py` fails too, a gate missing from `references/protocol.md`'s list fails
 because the list is compared with `state.GATES`, and a hand-edit to a generated agent
@@ -492,6 +492,13 @@ that `G0` refuses without a written criterion, that the criterion write is refus
 a claim exists, that rewriting the criterion after the freeze is reported as a tamper,
 that a discharge citing an unverified claim leaves `G7` unmet, that `SOLVED` requires
 the discharge and that a legacy tree is not held to any of it.
+
+`check_docs.py` also enforces a budget on the loaded surface: `SKILL.md` at most **620
+lines** and its description at most **1700 characters**. Both were once much larger -- the
+description had grown into a second copy of the contract, and the file went from ~200 to 669
+lines in a day of releases. The budget makes "the skill got too big" a failing test rather
+than an observation made a week later, and the way to add is to move rationale into
+`references/`, not to raise the number.
 
 `test_gate_guards.py` exists because of two defects that were found by reading a
 finished run's tree rather than by testing: a 23-line wrapper closed `G0`..`G6` by
@@ -523,7 +530,7 @@ because it is trusted.
   drift).
 - `scripts/tests/` — the anchor, gate-prerequisite and gate-guard suites. They assert
   refusal paths and exit codes, which is the part no document can be checked against.
-- `references/pitfalls.md` — forty-nine defects found while building this, each
+- `references/pitfalls.md` — fifty-one defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing

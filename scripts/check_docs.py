@@ -69,7 +69,7 @@ NUMBER_WORDS = {
     39: "thirty-nine", 40: "forty", 41: "forty-one",
     42: "forty-two", 43: "forty-three", 44: "forty-four", 45: "forty-five",
     46: "forty-six", 47: "forty-seven", 48: "forty-eight",
-    49: "forty-nine",
+    49: "forty-nine", 50: "fifty", 51: "fifty-one",
 }
 
 problems: list[str] = []
@@ -319,6 +319,45 @@ def check_gates(text: str) -> None:
             f"{implemented} (order and membership both count)")
 
 
+#: Budgets for the loaded surface. `SKILL.md` is what the Skill tool injects into a
+#: session, so its length is a cost every run pays; `description` is what a model reads
+#: when deciding whether to load the skill at all. Neither may grow past these without an
+#: edit to this dict, which makes growth a decision rather than a drift. The numbers are
+#: stated in `README.md` so a reader can see the budget without opening this file.
+SKILL_MD_MAX_LINES = 620
+DESCRIPTION_MAX_CHARS = 1700
+
+
+def check_skill_size() -> None:
+    """The loaded surface has a budget, and exceeding it is a failure rather than a trend.
+
+    This skill grew from ~200 to 669 lines in one day of releases, most of it rationale
+    that belongs in `references/`. A document that only grows stops being read, and a
+    skill that stops being read is not a contract. The budget is checked here so that
+    "the skill got too big" is a failing test instead of an observation made a week later.
+    """
+    p = ROOT / "SKILL.md"
+    if not p.is_file():
+        problems.append("SKILL.md is missing")
+        return
+    text = p.read_text(encoding="utf-8")
+    n = len(text.splitlines())
+    if n > SKILL_MD_MAX_LINES:
+        problems.append(
+            f"SKILL.md is {n} lines, over the {SKILL_MD_MAX_LINES}-line budget: move "
+            f"rationale into references/ rather than extending the loaded surface, or "
+            f"raise the budget in check_docs.py deliberately")
+    m = re.search(r"^description: (.*)$", text, re.M)
+    if not m:
+        problems.append("SKILL.md has no description")
+        return
+    if len(m.group(1)) > DESCRIPTION_MAX_CHARS:
+        problems.append(
+            f"the description is {len(m.group(1))} chars, over the "
+            f"{DESCRIPTION_MAX_CHARS}-char budget: it is the selection surface, not a "
+            f"second SKILL.md")
+
+
 def main() -> int:
     text = docs_text()
     check_channels(text)
@@ -327,6 +366,7 @@ def main() -> int:
     check_mathatlas(text)
     check_pitfalls(text)
     check_gates(text)
+    check_skill_size()
     check_agents()
 
     if problems:
@@ -336,7 +376,9 @@ def main() -> int:
         return 1
     n = len(implemented_channels())
     print(f"OK -- {n} channels, {len(st.GATES)} gates, all subcommands, the documented "
-          f"run layout and the MathAtlas bridge agree with the implementation")
+          f"run layout, the MathAtlas bridge and the SKILL.md budget "
+          f"({len((ROOT / 'SKILL.md').read_text(encoding='utf-8').splitlines())}"
+          f"/{SKILL_MD_MAX_LINES} lines) agree with the implementation")
     return 0
 
 

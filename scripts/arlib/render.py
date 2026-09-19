@@ -87,14 +87,18 @@ def render_html(run, title=None, verdict=None) -> pathlib.Path:
     # criterion, so the criterion has to be visible next to the result.
     ast_ = run.anchor_state()
     anchor_cls = "ok" if ast_["ok"] else ("bad" if ast_["required"] else "wa")
+    # Each cited claim carries its *measured* strength, so the reader can see what kind
+    # of evidence the answer actually rests on rather than only that the claims passed.
+    disch = ", ".join(f"{c} [{ast_['scopes'].get(c, '?')}]" for c in ast_["claims"])
     parts += [
         "<div class='q'><strong>Anchored criterion</strong> "
         f"<span class='badge {anchor_cls}'>"
         f"{'discharged' if ast_['ok'] else 'not discharged'}</span><br>"
         f"<em>Sharpened question</em>: {html.escape(ast_['sharpened'] or '(none written)')}<br>"
         f"<em>Success criterion</em>: {html.escape(ast_['criterion'] or '(none written)')}<br>"
+        f"<em>Evidence it demands</em>: {html.escape(ast_['criterion_scope'])}<br>"
         f"<em>Offered as its discharge</em>: "
-        f"{html.escape(', '.join(ast_['claims']) if ast_['claims'] else '(no claim was offered)')}"
+        f"{html.escape(disch if ast_['claims'] else '(no claim was offered)')}"
         + (f" &mdash; {html.escape((ast_['met'] or {}).get('how', ''))}" if ast_["met"] else "")
         + "<br><span class='ts'>"
         + html.escape(ast_["why"]) + "</span></div>",
@@ -275,7 +279,10 @@ def render_negative(run) -> pathlib.Path:
         "",
         f"- sharpened question: {ast_['sharpened'] or '(none written)'}",
         f"- success criterion: {ast_['criterion'] or '(none written)'}",
-        f"- offered as its discharge: {', '.join(ast_['claims']) or '(no claim was offered)'}",
+        f"- evidence the criterion demands: {ast_['criterion_scope']}",
+        f"- offered as its discharge: "
+        + (", ".join(f"{c} [{ast_['scopes'].get(c, '?')}]" for c in ast_['claims'])
+           or "(no claim was offered)"),
         f"- anchor state: {ast_['why']}",
         "",
         "A negative result is only as useful as the question it refutes. The two lines",

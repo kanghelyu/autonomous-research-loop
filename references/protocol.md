@@ -100,8 +100,9 @@ claim criteria, so rewriting the criterion after the freeze is reported by
 | Field | Written by | Frozen? |
 |---|---|---|
 | `question`, `question_sha16` | `ar init` (copied from `run.json`, never retyped) | yes, as part of the stamp |
-| `sharpened`, `criterion` | `ar anchor --sharpened ... --criterion ...`, SCOPE only | yes |
-| `sha16` | the command, over the three fields above | it *is* the freeze input |
+| `sharpened`, `criterion` | `ar anchor --sharpened ... --criterion ... --scope ...`, SCOPE only | yes |
+| `criterion_scope` | the same command, required | yes |
+| `sha16` | the command, over the four fields above | it *is* the freeze input |
 | `met` | `ar anchor --met --claims C1,C3 --how "..."`, any time after the criterion exists | **no** — deliberately outside the projection, or the only way to close G7 would be to break the freeze |
 
 `met` sits outside the frozen projection on purpose. G7 asks a question about the
@@ -109,6 +110,44 @@ criterion, not part of it, and it has to remain answerable after the freeze. Wha
 it honest is not the hash but the check: the cited ids must exist and must be
 `verified`. `ar anchor --run DIR` with no flags prints both the record and the state,
 which is the fastest way to see whether a run is still anchored to its question.
+
+## Evidence strength
+
+The engine counts claims and, since v1.8.0, also *weighs* them. The reason is measured: an
+unsupervised loop optimises what it measures, and with only a count to optimise, the
+cheapest way to move a run forward is a finite table. In one real run that produced 36
+claims, 27 were finite-grid `numeric` claims, 32 had all three Lean channels `SKIP`,
+31 of those were still `verified`, and 23 used the wording of a general theorem -- while
+88% of the compute went to the cheap channels.
+
+Measured strengths (`verify.scope_of`, from the channel verdicts, weakest first):
+
+| level | measured from | what it means |
+|---|---|---|
+| `kernel` | `lean_kernel` **and** `lean_statement_fidelity` **and** `lean_obligations` all PASS | a proof assistant checked the statement that the claim states |
+| `symbolic` | `symbolic_identity` or `limits_special_cases` PASS | an identity or limit was decided over the declared domain |
+| `finite` | any numeric channel PASS | a finite grid was computed |
+| `none` | nothing passed | -- |
+
+Two properties make this a check rather than a declaration:
+
+- **It is measured, never written.** `scope_of` reads the channel verdicts, which the
+  battery produces from executed artifacts and from the kernel. There is no field an
+  author can set, so it cannot be raised by wording -- and it is recorded on the claim at
+  every battery run, so it cannot drift from the verdicts it comes from.
+- **The requirement is chosen before the evidence exists.** `criterion_scope` is written
+  at SCOPE, is inside the frozen projection, and is printed in the deliverable. It cannot
+  be lowered to fit what turns up.
+
+The rule at discharge is that the discharge must **contain** a claim reaching the declared
+level -- not that every cited claim does. A run may cite a `symbolic` claim for context
+next to the `kernel` claim that settles the criterion; failing that would punish a
+stronger answer for being honest about its parts. `state()["too_weak"]` still reports the
+cited claims below the level, and the deliverable prints them.
+
+Choosing `finite` is legitimate: a question can genuinely be a finite question. What is
+not legitimate is choosing it *after* seeing that the proofs did not come out, which the
+ordering makes impossible.
 
 ## Claim schema
 
@@ -262,3 +301,13 @@ artifact with no provenance record, the structural channels SKIP, and a claim
 with a declared script and fewer than two passing structural channels is
 `open`, not `verified`. There is no path by which a typed-in number becomes a
 verified claim.
+
+## Why the symbolic domain must be declared
+
+Moved here from `SKILL.md`. sympy cannot evaluate `Sum(binomial(n,k)**2,(k,0,n))`
+unconditionally with an unsigned `n`: it returns a `Piecewise` whose fallback branch still
+contains the sum, and escalating over that expression does not terminate. The same identity
+decides in under 0.3s once `n` is declared nonnegative. That is why the domain is a required
+declaration rather than something the engine infers -- an inference here would be a guess
+about which theorem the claim is, and the guess would be made by the tool that is supposed
+to be checking it.

@@ -211,7 +211,8 @@ def fixture_solved(run) -> dict:
         "Success = the identity C1 verified on the numeric and symbolic channels, the same "
         "statement formalized as C3 with the Lean channels passing and the statement surviving "
         "the anchors, weak-tactic probe and back-translation checks. A formalization of a "
-        "weaker statement, or a numeric table alone, does not meet it.")
+        "weaker statement, or a numeric table alone, does not meet it.",
+        criterion_scope="kernel")
     _gate(run, "G0")
     log.append("SCOPE: 2 decisions recorded, success criterion operationalized")
 
@@ -367,7 +368,8 @@ def fixture_exhausted(run) -> dict:
         "Success = the candidate conjecture verified on the numeric, symbolic and "
         "recomputation channels for every n >= 0. A refutation is a complete answer too, "
         "and is reported as the negative result it is; what is not an answer is a weakened "
-        "variant that happens to hold.")
+        "variant that happens to hold.",
+        criterion_scope="symbolic")
     _gate(run, "G0")
     _gate(run, "G1")
 
@@ -431,7 +433,8 @@ def fixture_fabrication(run) -> dict:
         "Success = every row of the reported table is reproduced by executing the "
         "declared script through the provenance layer, with the anti-fabrication channels "
         "passing. A table that agrees with the closed form but was typed rather than "
-        "computed does not meet it.")
+        "computed does not meet it.",
+        criterion_scope="finite")
     _gate(run, "G0")
     _gate(run, "G1")
     _gate(run, "G2")
@@ -603,6 +606,71 @@ PHASE_INSTRUCTION = {
 }
 
 
+def _strength_block(run) -> list:
+    """The evidence-strength section of NEXT_STEP.md.
+
+    This is the objective-function fix. The terminal condition counts claims and never
+    weighed them, and an unsupervised loop optimises what it measures: in a real 799
+    minute run, 27 of 36 claims were finite-grid `numeric` claims, 32 had all three Lean
+    channels `SKIP`, and the run spent 88% of its compute on the cheap channels. Nothing
+    in the file the orchestrator reads each round said that a finite table is the
+    cheapest way to make progress and that a theorem is not.
+
+    So the file now says it: the strength the criterion demands, the strength the
+    registered claims actually have (measured, not declared), and -- when no gate is
+    unmet -- that a newly registered claim therefore advances nothing.
+    """
+    ast_ = run.anchor_state()
+    claims = [c for c in run.claims() if c.get("kind") != "context"]
+    if not claims:
+        return []
+    dist = {}
+    for c in claims:
+        # Fall back to measuring rather than to a placeholder: a claim written before
+        # the scope field existed, or edited by hand, still has channel verdicts, and a
+        # measurement that depends on a field being present is a measurement that can
+        # be switched off by not writing the field.
+        s = c.get("scope") or vf.scope_of(c)
+        dist[s] = dist.get(s, 0) + 1
+    want = ast_["criterion_scope"]
+    meets = sum(1 for c in claims if not vf.scope_below(c.get("scope") or vf.scope_of(c), want))
+    lines = [
+        "## Evidence strength",
+        "",
+        f"The criterion demands **{want}** evidence. Strength is measured from the "
+        f"channel verdicts, never declared, and it is what decides whether the run may "
+        f"call itself SOLVED: a discharge whose claims do not reach `{want}` is refused "
+        f"by G7 however many claims were verified.",
+        "",
+        f"- measured strength of the {len(claims)} registered claim(s): "
+        + ", ".join(f"`{k}` {v}" for k, v in sorted(dist.items(), key=lambda x: -x[1])),
+        f"- claim(s) reaching `{want}` or better: **{meets}/{len(claims)}**",
+    ]
+    if meets == 0:
+        lines += [
+            "",
+            "**None of them reach it.** A `finite` claim is the cheapest way to move "
+            "this run forward and it will not discharge the criterion: a table of "
+            "instances is not the theorem it is an instance of. Either build the "
+            "`kernel`/`symbolic` claim the criterion asks for, or record the obligation.",
+        ]
+    if ast_["discharged"]:
+        lines.append("- discharge: " + ", ".join(
+            f"`{cid}` ({ast_['scopes'].get(cid, '?')})" for cid in ast_["claims"]))
+    unmet = run.unmet_gates()
+    if not [g for g in unmet if g != "G7"]:
+        lines += [
+            "",
+            "**Every gate except G7 is already closed.** A claim registered now advances "
+            "no gate, which is the signature of a run going wider rather than deeper: "
+            "extending a parameter range, a graph class or a special case produces "
+            "verified claims and reads as progress without moving the answer. Check that "
+            "this is what you mean to do before registering another one.",
+        ]
+    lines.append("")
+    return lines
+
+
 def agent_next(run) -> pathlib.Path:
     """Write NEXT_STEP.md for the host agent and return its path."""
     phase = run.meta["phase"]
@@ -634,6 +702,7 @@ def agent_next(run) -> pathlib.Path:
         "The gate list is why the next action is the next action. A round that closes a",
         "gate already closed is off-target however good the work is.",
         "",
+    ] + _strength_block(run) + [
         "## Instruction",
         "",
         PHASE_INSTRUCTION.get(phase, "Terminal phase reached."),

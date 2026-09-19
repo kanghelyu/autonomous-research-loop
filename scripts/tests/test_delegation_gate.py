@@ -74,7 +74,7 @@ run = fresh("g0")
 # pass + dispatch record. Write the anchor first so these cases test the delegation
 # prerequisite and not the anchor one -- the anchor has its own suite.
 call("anchor", "--run", run, "--sharpened", "the sharpened question",
-     "--criterion", "the operational criterion")
+     "--criterion", "the operational criterion", "--scope", "finite")
 rc, _, _ = gate(run, "G0")
 check("G0 refused before any literature pass", rc == 2, f"rc={rc}")
 

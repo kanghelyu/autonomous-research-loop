@@ -73,15 +73,19 @@ def load(run):
 def frozen_projection(a: dict) -> dict:
     """The part of the anchor the freeze hashes.
 
-    Only these three fields. `met` is deliberately outside the projection: the
-    discharge is a claim about the criterion, not part of it, and it has to remain
-    writable after the freeze -- otherwise the only way to close G7 would be to
-    break the freeze.
+    `met` is deliberately outside the projection: the discharge is a claim about the
+    criterion, not part of it, and it has to remain writable after the freeze --
+    otherwise the only way to close G7 would be to break the freeze.
+
+    `criterion_scope` is inside it, for the same reason the criterion is: it says how
+    strong an answer the run committed to, and lowering it afterwards would be the
+    criterion-relaxation defect in a different field.
     """
     return {
         "question": a.get("question", ""),
         "sharpened": a.get("sharpened", ""),
         "criterion": a.get("criterion", ""),
+        "criterion_scope": a.get("criterion_scope", "finite"),
     }
 
 
@@ -109,6 +113,7 @@ def seed(run) -> dict:
         "question_sha16": _sha16(run.meta["question"]),
         "sharpened": "",
         "criterion": "",
+        "criterion_scope": "",
         "seeded": _now(),
         "written": None,
         "sha16": None,
@@ -117,20 +122,40 @@ def seed(run) -> dict:
     return _save(run, a)
 
 
-def write(run, sharpened: str, criterion: str) -> dict:
-    """Fix the sharpened question and the operational criterion.
+def write(run, sharpened: str, criterion: str, criterion_scope: str = "") -> dict:
+    """Fix the sharpened question, the operational criterion, and how strong an answer counts.
 
-    Refused once a claim exists. The ordering is the whole point: a criterion
-    written after the claim set is a criterion fitted to what was proved, which is
-    the failure mode the freeze exists to make impossible and would otherwise walk
-    straight through it.
+    Refused once a claim exists. The ordering is the whole point: a criterion written
+    after the claim set is a criterion fitted to what was proved, which is the failure
+    mode the freeze exists to make impossible and would otherwise walk straight through.
+
+    The same ordering argument is what makes `criterion_scope` a real constraint: it is
+    chosen here, before any claim exists, so it cannot be fitted to whatever evidence
+    later turns up. Choosing the weakest level is allowed -- a question can genuinely be
+    a finite question -- but it goes into a hash-frozen record that the deliverable
+    prints, so it is a decision the reader can see rather than a default nobody noticed.
     """
+    from . import verify as _vf
+
     sharpened = " ".join((sharpened or "").split())
     criterion = " ".join((criterion or "").split())
     if not sharpened or not criterion:
         raise ValueError("both --sharpened and --criterion are required and may not "
                          "be empty: an unwritten criterion is what G0 was supposed "
                          "to rule out and never could")
+    if criterion_scope not in _vf.SCOPE_ORDER or criterion_scope == "none":
+        raise ValueError(
+            "--scope is required and must be one of "
+            + " | ".join(s for s in _vf.SCOPE_ORDER if s != "none")
+            + ". It says what strength of evidence the criterion demands, and the "
+              "engine holds the discharge to it: kernel = all three Lean channels "
+              "passed on the statement (a proof assistant checked it); symbolic = a "
+              "symbolic identity or limit was decided over the declared domain; "
+              "finite = a finite grid was computed. Choose it NOW, before any claim "
+              "exists: it is hash-frozen with the criterion and printed in the "
+              "deliverable, so it cannot be lowered later to fit whatever evidence "
+              "turns up. `finite` is a legitimate choice for a question that is "
+              "genuinely a finite question.")
     registered = [c for c in run.claims() if c.get("kind") != "context"]
     if registered:
         raise ValueError(
@@ -143,6 +168,7 @@ def write(run, sharpened: str, criterion: str) -> dict:
         "question_sha16": _sha16(run.meta["question"]),
         "sharpened": sharpened,
         "criterion": criterion,
+        "criterion_scope": criterion_scope,
         "seeded": prior.get("seeded") or _now(),
         "written": _now(),
         "sha16": None,
@@ -194,6 +220,7 @@ def state(run) -> dict:
         # second time -- the deliverable has to state it, and a renderer that
         # re-reads `anchor.json` itself is a second place that can disagree.
         "question": "", "sharpened": "", "criterion": "", "met": None,
+        "criterion_scope": "finite", "scopes": {}, "too_weak": [], "reaching": [],
     }
     if a is None:
         out["ok"] = not required
@@ -207,6 +234,10 @@ def state(run) -> dict:
     out["question"] = a.get("question", "")
     out["sharpened"] = a.get("sharpened", "")
     out["criterion"] = a.get("criterion", "")
+    # An anchor that predates the scope field is held to `finite`, the weakest level,
+    # so the guard cannot retroactively fail an existing run. Same precedent as
+    # `anchor_required` and the criteria freeze.
+    out["criterion_scope"] = a.get("criterion_scope") or "finite"
     out["question_ok"] = a.get("question") == (run.meta or {}).get("question")
     out["question_moved"] = not out["question_ok"]
 
@@ -230,9 +261,33 @@ def state(run) -> dict:
                          if i in by and by[i].get("status") != "verified"]
     out["claims_ok"] = out["discharged"] and not out["unknown"] and not out["unverified"]
 
+    # Strength, not just existence. The run declared at SCOPE what strength of evidence
+    # its criterion demands; here the engine compares that with the strength the battery
+    # *measured* for each claim offered as the answer. This is the check whose absence
+    # let a criterion demanding a proof be discharged by claims whose strongest evidence
+    # was a finite table.
+    from . import verify as _vf
+    by_scope = {}
+    for cid in out["claims"]:
+        c = by.get(cid)
+        if c is not None:
+            by_scope[cid] = c.get("scope") or _vf.scope_of(c)
+    out["scopes"] = by_scope
+    want = out["criterion_scope"]
+    # The requirement is that the discharge *contains* evidence of the demanded
+    # strength, not that every cited claim has it. A discharge may name a symbolic
+    # claim for context alongside the kernel-checked one that actually settles the
+    # criterion, and failing that would be the check punishing a stronger answer for
+    # being honest about its parts. `too_weak` is kept as information -- it is printed
+    # in the deliverable -- but only `reaching` empty is a refusal.
+    out["too_weak"] = sorted(
+        cid for cid, got in by_scope.items() if _vf.scope_below(got, want))
+    out["reaching"] = sorted(
+        cid for cid, got in by_scope.items() if not _vf.scope_below(got, want))
+
     if not out["filled"]:
         out["reasons"].append("no criterion written "
-                              "(ar anchor --sharpened ... --criterion ...)")
+                              "(ar anchor --sharpened ... --criterion ... --scope ...)")
     if out["question_moved"]:
         out["reasons"].append("the anchored question no longer matches run.json")
     if not out["frozen_ok"]:
@@ -246,6 +301,13 @@ def state(run) -> dict:
     elif out["unverified"]:
         out["reasons"].append("the discharge cites claim(s) that did not pass the "
                               "battery: " + ", ".join(out["unverified"]))
+    elif not out["reaching"]:
+        out["reasons"].append(
+            "the criterion demands " + want + " evidence and no claim in the discharge "
+            "reaches it: " + ", ".join(f"{cid} ({by_scope[cid]})" for cid in out["too_weak"])
+            + ". Offer a claim that reaches " + want + ", or write a run whose criterion "
+              "says " + (min(by_scope.values()) if by_scope else "finite")
+            + " -- the criterion is hash-frozen, so it cannot be lowered here")
     out["ok"] = not out["reasons"]
     out["why"] = ("the anchored criterion is discharged by claims that passed the "
                   "battery" if out["ok"] else "; ".join(out["reasons"]))
