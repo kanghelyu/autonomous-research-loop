@@ -1,8 +1,8 @@
 ---
 name: autonomous-research-loop
-description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server (lemma retrieval by type and by meaning, goal and diagnostic inspection after every change, parallel tactic trials at one node, `lean_verify` on the named declaration), statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The run is anchored to the question it was given: `init` copies the question verbatim into `anchor.json`, SCOPE writes the sharpened question and the operational success criterion into the same file before any claim exists, the criteria freeze hashes them, and a derived gate G7 refuses SOLVED until the run names claims that passed the battery as its answer to that criterion -- so a long run cannot drift onto a neighbouring problem, prove it correctly, and still report success. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, when a long research run risks answering a question nobody asked, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏. The loop also refuses to verify a theorem (kind: formal) that declares no Lean statement, refuses to close a phase gate without a recorded literature pass for that phase, refuses to close a phase gate without a recorded dispatch for the roles the plan asks for in that phase, refuses to close G0 without a written anchor, and refuses to set G7 by hand.
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server (lemma retrieval by type and by meaning, goal and diagnostic inspection after every change, parallel tactic trials at one node, `lean_verify` on the named declaration), statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The run is anchored to the question it was given: `init` copies the question verbatim into `anchor.json`, SCOPE writes the sharpened question and the operational success criterion into the same file before any claim exists, the criteria freeze hashes them, and a derived gate G7 refuses SOLVED until the run names claims that passed the battery as its answer to that criterion -- so a long run cannot drift onto a neighbouring problem, prove it correctly, and still report success. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, when a long research run risks answering a question nobody asked, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏. The loop also refuses a claim whose own prose asserts a proof while its declared kind is not `formal` (both at `ar add-claim` and at `ar verify`), refuses any gate closure attempted by calling the library instead of `ar gate` (the prerequisites live on the run object, so a wrapper gets the same refusal), refuses to verify a theorem (kind: formal) that declares no Lean statement, refuses to close a phase gate without a recorded literature pass for that phase, refuses to close a phase gate without a recorded dispatch for the roles the plan asks for in that phase, refuses to close G0 without a written anchor, and refuses to set G7 by hand.
 agent_created: true
-version: 1.6.1
+version: 1.7.0
 ---
 
 # Autonomous Research Loop
@@ -55,14 +55,25 @@ a gate through without evidence. Where a check can be relaxed to turn a FAIL int
 PASS, the engine refuses the result instead of trusting it. Laziness here is not a
 style issue: a research deliverable that was reached by skipping steps is a
 deliverable that is wrong, and the whole point of the battery is to make that
-impossible to hide. The four shortcuts the engine now refuses outright: a phase gate
+impossible to hide. The six shortcuts the engine now refuses outright: a phase gate
 closed with no recorded literature pass for that phase (`ar gate --ok true` returns
 exit 2), a phase gate closed with no recorded dispatch for the roles the plan asks
 for in that phase (same exit 2 — doing the work inline is allowed, leaving no trace
 of the decision is not), a `formal` claim that declares no `lean` statement
-(`ar verify` returns exit 3), and a gate closed without a written anchor — G0, whose
-own text asserts that a criterion exists, refuses (exit 2) until `anchor.json` holds
-one.
+(`ar verify` returns exit 3), a gate closed without a written anchor — G0, whose own
+text asserts that a criterion exists, refuses (exit 2) until `anchor.json` holds one —
+a claim whose own text asserts a proof while its declared `kind` is not `formal`
+(`ar verify` returns exit 3, and `ar add-claim` refuses it at registration with exit 2),
+and any attempt to close a gate by calling `Run.set_gate` directly instead of going
+through `ar gate`, which now raises the same `GateRefused` the CLI would print.
+
+That last one is a structural rule rather than a shortcut, and it is worth stating
+plainly: **every guard lives on the object, not on the CLI.** They used to live in
+`cmd_gate`, and a real run then bypassed all of them with a 23-line wrapper calling
+`Run.set_gate` directly — `G0`..`G6` all true, no evidence, and no `literature.jsonl`,
+`dispatch.jsonl`, `criteria.freeze.json` or `anchor.json` on disk. Every guard added
+between v1.3.0 and v1.6.0, absent. A guard a caller can step around by importing the
+library is not a guard. See `references/pitfalls.md` items 48 and 49.
 
 **It never answers a different question.** A long run drifts, and the drift is not
 a defect in any single claim: each round can be correct while the *set* of claims
@@ -374,6 +385,21 @@ delegate, and the sources this layer was built from — is in
   `lean` block, and `ar verify` refuses (exit 3) a `formal` claim that declares
   no Lean statement. A theorem that was never formalized is a theorem that was
   never checked.
+- Never let a claim's prose claim more than its `kind` checks. `kind` is a
+  commitment about how the claim is verified, not a label: if the statement, the
+  comment or the LaTeX says "theorem", "is proved", "the proof", "formalized" or
+  "closes the obligation", the claim is `formal` and needs a `lean` block.
+  `ar add-claim` refuses (exit 2) the mismatch at registration and `ar verify`
+  refuses (exit 3) the battery over it. A numerical instance of a theorem is not
+  the theorem, and the numeric channels cannot tell the difference — 14 of 36
+  claims in one real run read as theorems while declared `numeric`, and the
+  headline theorem was counted as verified on one instance of it.
+- Never close a gate by calling `Run.set_gate` (or any library function) from a
+  script instead of `ar gate`. The prerequisites live on `Run`, so the direct call
+  gets the same refusal — but a wrapper written to "call the same API" is the
+  pattern that bypassed every guard in a real run. If a script genuinely needs past
+  them, `set_gate(..., scripted_reason="...")` is the one way, it must say why, and
+  it is recorded in the failure archive and the heartbeat.
 - Never retype the research question. `anchor.json` holds it, copied from `run.json`
   at `ar init`. `ar anchor` will not overwrite it, and `ar status` reports
   `the anchored question no longer matches run.json` if the two ever diverge — a
@@ -411,6 +437,8 @@ orchestrator knows what "least lazy" actually means and cannot drift into them.
 | Prove something true and call it an answer | the claims can all be correct while the set of them answers a neighbouring question; no claim-level guard can see this, because the defect is in the *set* | `anchor.json` holds the question and the criterion written before the first claim; the freeze hashes them; `SOLVED` requires `G7`, which is satisfied only when the discharge cites claims that passed the battery |
 | Narrow the criterion to fit what the claims show | the same move as relaxing a check, one level up, and it leaves every claim hash intact | the anchored criterion is inside the freeze's hash; `ar dispatch --check` reports `the anchored criterion was rewritten after the freeze` |
 | Discharge the anchor with whatever is verified | it converts "we proved things" into "we answered the question" without anyone asserting the link | every cited claim must be `verified`; the deliverable prints the criterion and the cited claims side by side so a reader can disagree; the scope-keeper is briefed to ask whether the criterion itself drifted |
+| Declare a proof claim `numeric` so it never reaches the formalizer | the claim's prose states a theorem, its checkable content is one instance, the three Lean channels `SKIP`, and one numeric channel is enough for `verified` | `ar add-claim` refuses (exit 2) a claim whose text asserts a proof while its kind is not `formal`; `ar verify` refuses (exit 3) the battery over the same mismatch, so a hand-written `claims.jsonl` cannot dodge it |
+| Close gates from a wrapper instead of the CLI | a wrapper calls the library, so every CLI-side prerequisite is skipped and the gates read green with nothing behind them | the prerequisites live in `Run.check_gate_prerequisites`, called by `Run.set_gate`; a direct call raises `GateRefused` with the same text the CLI prints, and `cmd_gate` is a thin caller rather than a second implementation |
 
 ## The verification battery
 
@@ -631,9 +659,11 @@ workaround for the snapshot's symlink-averse temporary-directory guard.
   generated `agents/*.md` all agree with the implementation, in both directions.
   Run it after changing any of them; its own failure modes are recorded as pitfalls
   item 16.
-- `scripts/tests/` — the two suites that cover the guards a doc check cannot:
-  `test_anchor.py` (the question anchor, gate G7, the discharge — 36 assertions)
-  and `test_delegation_gate.py` (the gate prerequisites, including the anchor
-  prerequisite on G0). Both run the CLI against throwaway runs and assert exit codes
-  and observable state. Run them from anywhere:
-  `python3 scripts/tests/test_anchor.py`, `python3 scripts/tests/test_delegation_gate.py`.
+- `scripts/tests/` — the three suites that cover the guards a doc check cannot:
+  `test_anchor.py` (the question anchor, gate G7, the discharge — 36 assertions),
+  `test_delegation_gate.py` (the gate prerequisites, including the anchor
+  prerequisite on G0) and `test_gate_guards.py` (the library-level refusal that
+  closes the wrapper bypass, and the claim-kind/text mismatch — 21 assertions).
+  All run the CLI against throwaway runs and assert exit codes and observable
+  state. Run them from anywhere:
+  `python3 scripts/tests/test_gate_guards.py`, and likewise for the other two.

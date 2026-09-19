@@ -111,12 +111,22 @@ ROLES = {
         "phase": "HYPOTHESIS",
         "count": 1,
         "purpose": "turn the scoped question into falsifiable claims, each with a "
-                   "verification plan and a declared domain",
+                   "verification plan and a declared domain, and with a `kind` that "
+                   "matches what the claim's own words assert",
         "writes": ["workstreams/", "decisions.md"],
         "returns": "one claim JSON per line of work, each with its closed form or its "
                    "Lean statement, and its counterexample search specified",
-        "never": ["artifacts/", "any verdict"],
+        "never": ["artifacts/", "any verdict",
+                  "declare a claim `numeric` or `identity` while its text claims a proof"],
         "max_turns": 30,
+        "note": "`kind` is a commitment about how the claim is checked, not a label: a "
+                "claim whose text says theorem / is proved / the proof / formalized / "
+                "closes the obligation must be `kind: formal` with a `lean` block, or "
+                "be reworded. `ar add-claim` refuses the mismatch at registration and "
+                "`ar verify` refuses the battery over it, because 14 of 36 claims in "
+                "one run read as theorems while declared `numeric`, all three Lean "
+                "channels SKIPped, and a numerical instance was counted as a verified "
+                "theorem.",
     },
     "arl-artifact-builder": {
         "phase": "EXECUTE",

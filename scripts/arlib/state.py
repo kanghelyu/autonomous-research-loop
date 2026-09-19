@@ -49,8 +49,33 @@ GATES = {
 #: G7 is derived, never set by hand: it is `anchor.state()`. Letting an agent close
 #: it with `ar gate --gate G7 --ok true` would put the one check that ties the
 #: verdict back to the question on the same footing as the checks it is meant to
-#: audit. `cli.cmd_gate` refuses it for that reason.
+#: audit. `Run.set_gate` refuses it for that reason.
 DERIVED_GATES = ("G7",)
+
+#: Gate -> phase whose literature pass and dispatch record it needs. VERIFY (G4) is
+#: absent on purpose: it is set by the battery, a program, and it dispatches nobody.
+#: Lives here rather than in `cli.py` because `Run.check_gate_prerequisites` is the
+#: only reader now -- two copies of this map drift, and the copy that drifts is the
+#: one that was being enforced.
+GATE_PHASE = {
+    "G0": "SCOPE", "G1": "LITERATURE", "G2": "HYPOTHESIS", "G3": "EXECUTE",
+    "G5": "REVIEW", "G6": "PAPER",
+}
+
+
+class GateRefused(Exception):
+    """A gate may not be closed as asked. Carries the reason and the remedy.
+
+    Raised by `Run.set_gate` / `Run.check_gate_prerequisites` so that every caller --
+    the CLI, a script, a sub-agent's wrapper -- gets the same refusal and the same
+    instruction. `cmd_gate` catches it and exits 2.
+    """
+
+    def __init__(self, gate: str, why: str, remedy: str = ""):
+        self.gate = gate
+        self.why = why
+        self.remedy = remedy
+        super().__init__(f"gate {gate}: {why}" + (f" {remedy}" if remedy else ""))
 
 
 def _now() -> str:
@@ -155,20 +180,115 @@ class Run:
         return None
 
     # ------------------------------------------------------------------- gates
-    def set_gate(self, gate: str, ok: bool, note: str = "", evidence: str | None = None):
+    def set_gate(self, gate: str, ok: bool, note: str = "", evidence: str | None = None,
+                 scripted_reason: str | None = None):
+        """Close or mark a gate. Every prerequisite lives here, not in the CLI.
+
+        Why here: the prerequisites were implemented in `cli.cmd_gate`, and a real run
+        then bypassed all of them by writing a 23-line wrapper that called this method
+        directly -- its docstring even said "in agent mode there is no CLI for those",
+        which was false, because `ar gate` has existed since the first release. The
+        result was a run with `G0`..`G6` all true, `gate_evidence` empty, and no
+        `literature.jsonl`, no `dispatch.jsonl`, no `criteria.freeze.json`, no
+        `anchor.json` on disk: every guard added between v1.3.0 and v1.6.0, absent,
+        because they were attached to the interface instead of to the object.
+
+        A guard that a caller can step around by importing the library is not a guard.
+        So the checks live on the object and `cmd_gate` catches `GateRefused` and
+        prints it -- one implementation, two callers, and the message a script author
+        sees now names the command that exists.
+
+        `scripted_reason` is the one deliberate way past them, for the scripted
+        fixtures: it must be a non-empty string saying why, and it is recorded in the
+        failure archive and the heartbeat. Silence is still the one thing that does
+        not pass.
+        """
         if gate in DERIVED_GATES:
-            raise ValueError(
-                f"{gate} is derived from anchor.json and cannot be set by hand: "
-                "record the discharge with `ar anchor --met --claims ... --how ...` "
-                "and let the engine re-read it. A gate whose value is a judgement "
-                "about the run's own relevance must not be closable by the part of "
-                "the run it audits.")
+            raise GateRefused(
+                gate, "it is derived from anchor.json and cannot be set by hand",
+                "Record the discharge with `ar anchor --run DIR --met --claims C1[,C2] "
+                "--how \"...\"`; the engine re-reads it, and it is satisfied only when "
+                "every claim it cites passed the battery.")
+        if ok and not evidence and not scripted_reason:
+            raise GateRefused(
+                gate, "closing a gate requires --evidence naming the file or claim that "
+                      "closes it",
+                f"`ar gate --run DIR --gate {gate} --ok true --evidence "
+                "<file-or-claim-id>`")
+        if ok and scripted_reason:
+            # One archive entry per run, not one per gate: thirteen identical lines
+            # would bury the failures the fixture is actually about. The heartbeat is
+            # per gate, so `ar progress` still shows which ones were skipped.
+            self.heartbeat("gate.scripted", gate=gate, why=scripted_reason)
+            already = any(f.get("kind") == "GATE" and "scripted plan" in str(f.get("why"))
+                          for f in self.failures())
+            if not already:
+                self.log_failure(phase=self.meta["phase"], kind="GATE", what="all gates",
+                                 why=f"gate prerequisites bypassed by a scripted plan: "
+                                     f"{scripted_reason}")
+        elif ok:
+            self.check_gate_prerequisites(gate)
+
         self.meta["gates"][gate] = bool(ok)
         if ok:
             self.meta.setdefault("gate_evidence", {})[gate] = evidence or ""
         if note and not ok:
             self.log_failure(phase=self.meta["phase"], kind="GATE", what=gate, why=note)
         self._save()
+
+    def check_gate_prerequisites(self, gate: str):
+        """Raise `GateRefused` unless `gate` may be closed on this run.
+
+        Split out from `set_gate` so a caller can ask the question without setting
+        anything -- `ar gate --ok false` should be able to report what is missing
+        without having to attempt the close.
+        """
+        from . import anchor as _anchor
+        from . import dispatch as _dp
+
+        if gate == "G0":
+            # G0 says "the research question is precise and the success criterion is
+            # operational". That is a claim about a written object, and until v1.6.0
+            # there was no written object, so the gate was satisfied by asserting it.
+            ast = _anchor.state(self)
+            if not ast["filled"]:
+                raise GateRefused(
+                    gate, "G0 asserts that a success criterion exists and none is "
+                          "written",
+                    'write it with `ar anchor --run DIR --sharpened "..." --criterion '
+                    '"..."`; the write is refused once a claim exists, so it has to '
+                    "happen in SCOPE.")
+            if ast["question_moved"]:
+                raise GateRefused(
+                    gate, "the anchored question no longer matches run.json's question "
+                          "-- the run is no longer answering what it was created with",
+                    "restore the question in run.json, or start a run for the new one.")
+
+        need = GATE_PHASE.get(gate)
+        if not need:
+            return
+        require_claim = (gate == "G3")
+        if not self.lit_for_phase(need, require_claim=require_claim):
+            if require_claim:
+                raise GateRefused(
+                    gate, "no TARGETED literature pass for the core non-trivial "
+                          "proof/computation of a claim is recorded",
+                    "record one with `ar lit --phase EXECUTE --claim <id> --file "
+                    "review/<artifact>`; the artifact must already exist.")
+            raise GateRefused(
+                gate, f"no literature pass for the {need} phase is recorded",
+                f"record one with `ar lit --phase {need} --scope <broad survey> "
+                f"--question <sub-question> --file review/<artifact>`.")
+        missing = _dp.unrecorded_roles(self, need)
+        if missing:
+            raise GateRefused(
+                gate, "the roles the plan asks for in the " + need
+                      + " phase were neither dispatched nor declared inline: "
+                      + ", ".join(missing),
+                "record each with `ar dispatch --record --role <r>`; if you did the "
+                "work inline instead, say so with `--result inline --note <why>`. A "
+                "phase whose roles were neither dispatched nor declared inline is a "
+                "phase that skipped its delegation.")
 
     def unmet_gates(self):
         """Gates that are not closed. G7 is computed, not read.

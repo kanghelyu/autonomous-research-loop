@@ -95,11 +95,35 @@ def cmd_exec(a) -> int:
 
 
 def cmd_add_claim(a) -> int:
+    """Register a claim.
+
+    Refuses a claim whose own text asserts a proof while its declared kind is not
+    `formal`. The refusal is here as well as in `ar verify` because this is where the
+    decision is actually made: the author picks the kind, and a proof obligation
+    routed to `numeric` gets verified on channels that cannot tell a theorem from a
+    numerical instance of it. It happened for real -- 14 of 36 claims in one run,
+    including the ones carrying the note's headline theorem, all `verified`, with all
+    three Lean channels `SKIP`.
+    """
     run = _run(a.run)
     claim = json.loads(pathlib.Path(a.json).read_text(encoding="utf-8"))
     if "script" in claim and not claim.get("artifact"):
         print("claim declares a script but no artifact id", file=sys.stderr)
         return 2
+    from . import verify as _vf
+    if claim.get("kind") not in ("formal", "context"):
+        text = " ".join(str(claim.get(k) or "")
+                        for k in ("statement", "comment", "latex"))
+        m = _vf.PROOF_WORDS.search(text)
+        if m:
+            print(f"claim {claim.get('id')} reads as a proof assertion "
+                  f"({m.group(0).strip()!r}) but is declared kind "
+                  f"{claim.get('kind')!r}. Either register it as `kind: formal` with a "
+                  f"`lean` block and let the formalizer write the proof, or reword the "
+                  f"claim so it does not claim one -- a numerical instance of a "
+                  f"theorem is not the theorem, and the numeric channels cannot tell "
+                  f"the difference.", file=sys.stderr)
+            return 2
     run.add_claim(claim)
     print(f"claim {claim.get('id')} registered")
     return 0
@@ -128,105 +152,37 @@ def cmd_phase(a) -> int:
 
 
 def cmd_gate(a) -> int:
-    """Set a gate flag. Without this a manual run can never satisfy G0..G6.
+    """Close or mark a gate. Without this a manual run can never satisfy G0..G7.
 
-    Marking a gate true without evidence is the laziest move in the whole loop:
-    it is how a run reaches SOLVED with nothing behind it. So `--ok true` requires
-    `--evidence` naming the file or claim id that closes the gate. The evidence is
-    stored and shown by `ar status`, so a gate that was waved through is visible.
+    This command *reports* the prerequisites; it does not implement them. They live
+    in `Run.check_gate_prerequisites`, because they used to live here and a real run
+    then bypassed every one of them with a 23-line wrapper calling `set_gate`
+    directly -- G0..G6 all true, no evidence, and no `literature.jsonl`,
+    `dispatch.jsonl`, `criteria.freeze.json` or `anchor.json` on disk. A guard a
+    caller can step around by importing the library is not a guard. Now the CLI is a
+    thin caller: it catches `GateRefused` and prints the same refusal a script gets.
 
-    It also requires a recorded literature pass for the phase the gate closes. A
-    phase gate closed with no prior literature sweep is a gate closed on
-    assumption: the loop may have skipped the survey that would have shown the
-    result was already known. VERIFY (G4) is the only gate with no literature
-    pre-requisite, because it is a deterministic program, not a research phase.
+    The prerequisites, for reference, are that `--ok true` needs `--evidence` naming
+    the file or claim that closes the gate; that the phase's literature pass is
+    recorded (`ar lit`, and for G3 a *targeted* one with `--claim`); that every role
+    the plan asks for in that phase is recorded as dispatched or explicitly declared
+    inline (`ar dispatch --record`); and, for G0 alone, a written anchor. VERIFY (G4)
+    needs none of the phase prerequisites: it is the battery, a program, and it
+    dispatches nobody.
 
-    And it requires that the roles the plan asks for in that phase were actually
-    recorded as dispatched (or explicitly declared inline/blocked). The engine can
-    plan a fan-out but it cannot spawn, so the one shortcut it can still catch is a
-    phase whose delegation was silently skipped -- the work done inline with no
-    trace, and no gate the wiser. A dispatch entry of any result satisfies this;
-    silence does not.
-
-    G0 carries a fourth prerequisite: a written anchor. G0's own text is "the
-    research question is precise and the success criterion is operational", which is
-    a claim about a written object -- and there was no written object, so the gate was
-    satisfied by asserting the gate. It now requires `anchor.json` to hold a
-    non-empty sharpened question and criterion.
-
-    G7 is derived from `anchor.json` and is refused here outright. Closing by hand
-    the one gate that ties the certified claims back to the question would put it on
-    the same footing as the gates it exists to audit.
+    G7 is derived from `anchor.json` and is refused outright. Closing by hand the one
+    gate that ties the certified claims back to the question would put it on the same
+    footing as the gates it exists to audit.
     """
     run = _run(a.run)
-    if a.gate in st.DERIVED_GATES:
-        print(f"gate {a.gate} is derived from anchor.json and cannot be set by hand. "
-              "Record the discharge with `ar anchor --run <DIR> --met --claims C1[,C2] "
-              "--how \"...\"`; the engine re-reads it, and it is satisfied only when "
-              "every claim it cites passed the battery.", file=sys.stderr)
+    try:
+        run.set_gate(a.gate, a.ok, note=a.note or "", evidence=a.evidence or "")
+    except st.GateRefused as exc:
+        print(str(exc), file=sys.stderr)
         return 2
-    if a.ok and not a.evidence:
-        print("gate --ok true requires --evidence <file-or-claim-id that closes the gate>",
-              file=sys.stderr)
-        return 2
-    if a.ok and a.gate == "G0":
-        # G0 says "the research question is precise and the success criterion is
-        # operational". That is a claim about a written object, and until v1.6.0
-        # there was no written object: the criterion lived in the assumption ledger
-        # and a sub-agent's reply, so G0 was satisfied by asserting G0.
-        st_anchor = run.anchor_state()
-        if not st_anchor["filled"]:
-            print("gate G0 requires a written anchor: the sharpened question and the "
-                  "operational success criterion. Record them with `ar anchor --run "
-                  "<DIR> --sharpened \"...\" --criterion \"...\"`. G0 asserts that a "
-                  "criterion exists; it cannot be closed on the strength of one that "
-                  "was never written down.", file=sys.stderr)
-            return 2
-        if st_anchor["question_moved"]:
-            print("gate G0: the anchored question no longer matches run.json's "
-                  "question. The run is no longer answering the question it was "
-                  "created with.", file=sys.stderr)
-            return 2
-    if a.ok:
-        need = GATE_PHASE.get(a.gate)
-        if need:
-            require_claim = (a.gate == "G3")
-            passes = run.lit_for_phase(need, require_claim=require_claim)
-            if not passes:
-                if require_claim:
-                    msg = (f"gate {a.gate} requires a TARGETED literature pass for the core "
-                           f"non-trivial proof/computation (EXECUTE phase, with --claim); "
-                           f"record one first with `ar lit --phase EXECUTE --claim <id> "
-                           f"--file review/<artifact>`")
-                else:
-                    msg = (f"gate {a.gate} requires a literature pass for the {need} phase; "
-                           f"record one first with `ar lit --phase {need} "
-                           f"--file review/<artifact>`")
-                print(msg, file=sys.stderr)
-                return 2
-            missing = dp.unrecorded_roles(run, need)
-            if missing:
-                print(f"gate {a.gate} requires a recorded dispatch for the {need} "
-                      f"role(s) the plan asks for: " + ", ".join(missing)
-                      + ". Record each with `ar dispatch --run <DIR> --record --role <r>`; "
-                        "if you did the work inline instead, say so with `--result inline "
-                        "--note <why>`. A phase whose roles were neither dispatched nor "
-                        "declared inline is a phase that skipped its delegation.",
-                      file=sys.stderr)
-                return 2
-    run.set_gate(a.gate, a.ok, note=a.note or "", evidence=a.evidence or "")
     print(json.dumps(run.meta["gates"], indent=2))
     print(f"unmet: {run.unmet_gates() or 'none'}")
     return 0
-
-
-#: Gate -> phase it closes. VERIFY (G4) has no literature pre-requisite: it is a
-#: program, not a research phase. Every other phase gate requires a recorded
-#: literature pass for that phase before it may be closed.
-GATE_PHASE = {
-    "G0": "SCOPE", "G1": "LITERATURE", "G2": "HYPOTHESIS", "G3": "EXECUTE",
-    "G5": "REVIEW", "G6": "PAPER",
-}
 
 
 def cmd_anchor(a) -> int:

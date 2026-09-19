@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -446,6 +447,43 @@ def _aggregate(channels, has_script: bool) -> str:
     return "verified"
 
 
+#: Words that assert a proof. Deliberately broad: a claim whose own text says
+#: "THEOREM" or "is proved" and whose declared kind is not `formal` is a proof
+#: obligation that has been routed away from the kernel, and every false positive
+#: here pushes toward the two honest resolutions (write the proof, or stop claiming
+#: one). Kept next to the refusal it feeds so the two cannot drift apart.
+PROOF_WORDS = re.compile(
+    r"\b("
+    r"theorem|lemma|proposition|corollary|"
+    r"is proved|are proved|proved,? not|was proved|"
+    r"we prove|proves that|proves the|proof of|the proof|"
+    r"formaliz\w*|qed|"
+    r"closes? the (?:obligation|gap|load-bearing gap)"
+    r")\b", re.I)
+
+
+def proof_claims_misdeclared(run) -> list:
+    """Claims whose own text asserts a proof while their kind says otherwise.
+
+    Returns ``[(id, kind, matched_word)]``. Only `formal` is exempt: it is the one
+    kind whose contract already requires a Lean statement, and `ar verify` refuses a
+    `formal` claim without one. Everything else -- `numeric`, `identity`,
+    `conjecture` -- is verified on channels that cannot distinguish a theorem from a
+    numerical instance of it, which is exactly the gap this closes.
+    """
+    out = []
+    for c in run.claims():
+        kind = c.get("kind")
+        if kind in ("formal", "context"):
+            continue
+        text = " ".join(str(c.get(k) or "")
+                        for k in ("statement", "comment", "latex"))
+        m = PROOF_WORDS.search(text)
+        if m:
+            out.append((c.get("id"), kind, m.group(0).strip().lower()))
+    return out
+
+
 def run_battery(run, require_freeze: bool = False) -> dict:
     # The criteria freeze. A sub-agent -- or the orchestrator -- could relax a
     # criterion to turn a FAIL into a PASS, and no report would say so. When a
@@ -489,6 +527,36 @@ def run_battery(run, require_freeze: bool = False) -> dict:
                            "dispatch arl-formalizer, write the .lean file, then verify",
                 "formal_no_lean": formal_no_lean, "claims": len(claims)}
 
+    # The mirror image, and the reason the check above was not enough: it only fires
+    # when the claim *says* it is formal. The declared kind is chosen by whoever
+    # registers the claim, so a proof obligation routed to `numeric` walks past it.
+    # Observed in a real run: of 36 claims, 15 had text reading "THEOREM ... E has
+    # empty interior. The proof is soft ..." or "THE DIAGONAL ANSATZ IS PROVED, NOT
+    # ASSUMED" while declared `kind: numeric`, with all three Lean channels SKIP and
+    # `verified` awarded on the strength of a numerical instance. The engine counted
+    # the note's headline theorem as established and never asked for a proof.
+    #
+    # So the check reads the claim's own words. It is a heuristic and it is meant to
+    # be: every false positive here pushes toward writing the proof or dropping the
+    # claim from the statement, which are the only two honest resolutions. The remedy
+    # is never "reword it to get past the check" -- that is available, and it is a
+    # decision the author has to make in the open.
+    misdeclared = proof_claims_misdeclared(run)
+    if misdeclared:
+        ids = ", ".join(f"{cid} (kind {kind}, says {word!r})"
+                        for cid, kind, word in misdeclared)
+        run.heartbeat("battery", result="refused",
+                      reason="claim asserting a proof but not declared formal",
+                      claims=len(misdeclared))
+        return {"refused": "claim(s) asserting a proof while declared something other "
+                           "than `formal`: " + ids
+                           + ". Either register it as `kind: formal` with a `lean` "
+                             "block, or reword the claim so it does not claim a proof. "
+                             "A numerical instance of a theorem is not the theorem, and "
+                             "the numeric channels cannot tell the difference.",
+                "proof_misdeclared": [c[0] for c in misdeclared],
+                "claims": len(claims)}
+
     run.heartbeat("battery", result="start", claims=len(claims))
     out = []
     for i, c in enumerate(claims, 1):
@@ -500,8 +568,15 @@ def run_battery(run, require_freeze: bool = False) -> dict:
     run.rewrite_claims(out)
     n = {s: sum(1 for c in out if c["status"] == s)
          for s in ("verified", "failed", "open", "context")}
+    # G4 carries its evidence: the battery is the engine's own verdict, and the
+    # counts are what "the battery ran and this is what it found" means. It has no
+    # phase prerequisites (GATE_PHASE omits it) -- it is a program, not a research
+    # phase -- but it still goes through `set_gate`, so there is one place where a
+    # gate can be closed and one place where the prerequisites live.
     run.set_gate("G4", n["open"] == 0 and n["verified"] > 0,
-                 note=f"verified={n['verified']} failed={n['failed']} open={n['open']}")
+                 note=f"verified={n['verified']} failed={n['failed']} open={n['open']}",
+                 evidence=f"ar verify: verified={n['verified']} failed={n['failed']} "
+                          f"open={n['open']}")
     run.heartbeat("battery", result="done", **n)
     return n
 

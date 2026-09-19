@@ -231,6 +231,31 @@ registering nothing: it looks like work.
    afterwards, the gaps section becomes a list of excuses; written now, it is a
    specification.
 
+## The kind must match the words
+
+`kind` is not a label you attach after writing the statement; it is a commitment
+about how the claim will be checked, and the engine reads your text against it.
+
+- **`formal`** — the claim is a theorem or a proof obligation. It requires a `lean`
+  block with the statement and the anchors, `ar verify` refuses (exit 3) a `formal`
+  claim without one, and the three Lean channels plus the statement-fidelity
+  round-trip are what judge it.
+- **`numeric` / `identity`** — the claim asserts what a *computation* shows: a table,
+  a closed form, a symbolic identity. `ar verify` refuses (exit 3) a claim of these
+  kinds whose statement, comment or LaTeX says "theorem", "is proved", "the proof",
+  "formalized" or "closes the obligation". You will get `ar add-claim` refused at
+  registration with the two remedies: register it as `formal`, or reword it so it
+  stops claiming a proof.
+
+That refusal exists because it happened: 14 of 36 claims in one run read as
+theorems -- "THE SINGLE COMPUTATIONAL INGREDIENT OF THE GENERIC-UNIQUENESS THEOREM",
+"THE DIAGONAL ANSATZ IS PROVED, NOT ASSUMED" -- while declared `numeric`. All three
+Lean channels `SKIP`ped, a numerical instance passed the numeric channels, and the
+claim came back `verified`. The engine then counted a headline theorem as
+established, and the note stated it. **A numerical instance of a theorem is not the
+theorem.** If what you have is an instance, write the instance; if you are claiming
+the theorem, register the theorem and let the formalizer work on it.
+
 ## Rules
 
 **Never ask.** Append to `decisions.md` and continue.

@@ -172,6 +172,21 @@ def _write(run, rel: str, text: str) -> pathlib.Path:
 
 
 # ------------------------------------------------------------------- fixtures
+#: Why the scripted fixtures are allowed past the gate prerequisites. They are canned
+#: plans that script which artifacts appear, so they do not run the literature or
+#: delegation machinery at all -- but the bypass has to be *stated*: `set_gate`
+#: records it in the failure archive and writes a heartbeat per gate, because the
+#: alternative (silently closing a gate with nothing behind it) is exactly how a run
+#: reached `SOLVED` with `gate_evidence` empty and no ledgers on disk.
+SCRIPTED = ("the scripted fixtures advance the phase machine directly, with no "
+            "literature pass and no sub-agent dispatch by design")
+
+
+def _gate(run, gate, ok=True):
+    """Close a gate from a scripted plan. Records that the prerequisites were skipped."""
+    run.set_gate(gate, ok, scripted_reason=SCRIPTED)
+
+
 def fixture_solved(run) -> dict:
     """A true identity, closed numerically and formalized in Lean."""
     log = []
@@ -197,7 +212,7 @@ def fixture_solved(run) -> dict:
         "statement formalized as C3 with the Lean channels passing and the statement surviving "
         "the anchors, weak-tactic probe and back-translation checks. A formalization of a "
         "weaker statement, or a numeric table alone, does not meet it.")
-    run.set_gate("G0", True)
+    _gate(run, "G0")
     log.append("SCOPE: 2 decisions recorded, success criterion operationalized")
 
     # ---- LITERATURE
@@ -211,7 +226,7 @@ def fixture_solved(run) -> dict:
     run.log_failure("LITERATURE", "PRIOR_ART", "sum_k C(n,k)^2 = C(2n,n)",
                     "already in Mathlib as Nat.sum_range_choose_sq; novelty claim withdrawn, "
                     "verification claim retained")
-    run.set_gate("G1", True)
+    _gate(run, "G1")
     log.append("LITERATURE: prior art found; novelty claim withdrawn")
 
     # ---- HYPOTHESIS
@@ -261,7 +276,7 @@ def fixture_solved(run) -> dict:
         },
         "gaps": [],
     })
-    run.set_gate("G2", True)
+    _gate(run, "G2")
     log.append("HYPOTHESIS: C1, C2, C3 registered, each with a falsification plan")
 
     # ---- EXECUTE
@@ -272,7 +287,7 @@ def fixture_solved(run) -> dict:
     ex.run_script(run, run.root / "artifacts/scripts/ce1.py", "CE1")
 
     _write(run, "lean/round1/C3.lean", LEAN_ROUND1)
-    run.set_gate("G3", True)
+    _gate(run, "G3")
     log.append("EXECUTE: A1 and CE1 produced with recorded provenance; Lean round 1 written")
 
     # ---- VERIFY, including the fidelity repair loop
@@ -314,14 +329,14 @@ def fixture_solved(run) -> dict:
         "confidence.",
         "If the formal statement were mistranslated, the finite search would not catch it; "
         "that risk is covered by the fidelity channels instead.")
-    run.set_gate("G5", True)
+    _gate(run, "G5")
     log.append("REVIEW: counterexample scope justified; fidelity channels cover the residual risk")
 
     # ---- VERIFY again after the repair, then PAPER
     run.mark_phase("VERIFY", note="re-run the battery after the fidelity repair")
     n = vf.run_battery(run)
     log.append(f"VERIFY round 2: {n}")
-    run.set_gate("G6", True)
+    _gate(run, "G6")
 
     run.mark_phase("PAPER", note="render the deliverable")
     # The last thing the run does before writing its paper is say, in one sentence,
@@ -353,8 +368,8 @@ def fixture_exhausted(run) -> dict:
         "recomputation channels for every n >= 0. A refutation is a complete answer too, "
         "and is reported as the negative result it is; what is not an answer is a weakened "
         "variant that happens to hold.")
-    run.set_gate("G0", True)
-    run.set_gate("G1", True)
+    _gate(run, "G0")
+    _gate(run, "G1")
 
     run.mark_phase("HYPOTHESIS", note="register the candidate conjecture")
     run.add_claim({
@@ -397,7 +412,7 @@ def fixture_exhausted(run) -> dict:
         run.log_failure("VERIFY", "REFUTED", "sum_k C(n,k)^2 = C(2n,n) - 1",
                         "refuted at n = 0: left side 1, right side 0")
     log.append(f"blocked re-entries: {run.meta.get('blocked_reentries')}")
-    run.set_gate("G6", True)
+    _gate(run, "G6")
     run.mark_phase("PAPER", note="negative-result report, not a paper")
     return {"log": log, "claims": n, "render": ["negative", "html"]}
 
@@ -417,9 +432,9 @@ def fixture_fabrication(run) -> dict:
         "declared script through the provenance layer, with the anti-fabrication channels "
         "passing. A table that agrees with the closed form but was typed rather than "
         "computed does not meet it.")
-    run.set_gate("G0", True)
-    run.set_gate("G1", True)
-    run.set_gate("G2", True)
+    _gate(run, "G0")
+    _gate(run, "G1")
+    _gate(run, "G2")
     run.mark_phase("HYPOTHESIS", note="register the fabricated candidate for testing")
     run.add_claim({
         "id": "C1", "kind": "numeric",
@@ -440,7 +455,7 @@ def fixture_fabrication(run) -> dict:
         if c["id"] == "C1" and c["status"] == "failed":
             run.log_failure("VERIFY", "FABRICATION", "C1",
                             "rejected by anti-fabrication channels; excluded from the paper")
-    run.set_gate("G6", True)
+    _gate(run, "G6")
     run.mark_phase("PAPER", note="negative-result report only; nothing may reach a paper")
     return {"log": log, "claims": n, "render": ["negative"]}
 

@@ -1208,3 +1208,100 @@ guard that overstates its reach is worse than no guard, because it is trusted.
 release does not carry the key and is not held to G7. The curated `examples/` were
 therefore left untouched -- they are evidence from the engine that produced them, and
 rewriting them to satisfy a new check is the defect item 45 already records.
+
+## 48. Every gate prerequisite lived in the CLI, and a wrapper stepped around all of them
+
+**What happened.** Found in a real run tree (`ar-run-masa-uniqueness`, 799 minutes of
+work), not in a test: `G0`..`G6` all `true`, `gate_evidence` `None`, and on disk no
+`literature.jsonl`, no `dispatch.jsonl`, no `criteria.freeze.json`, no `anchor.json`.
+Every guard added between v1.3.0 and v1.6.0, absent.
+
+The cause was 23 lines in the *project* directory:
+
+    # "In agent mode there is no CLI for those, so this thin wrapper calls the same API"
+    elif cmd == "gate":
+        run.set_gate(a[0], a[1].lower() in ("1","true","yes"), note=...)
+
+Two things went wrong and only one of them is the wrapper's fault. First, the premise
+was false: `ar gate` has existed since the first release, and `ar phase` was added for
+exactly this reason (its docstring in `cmd_phase` already records finding a wrapper like
+this one). Second -- and this is the defect worth fixing -- **every prerequisite lived in
+`cli.cmd_gate`**, so calling `Run.set_gate` directly skipped all of them. A guard that a
+caller can step around by importing the library is not a guard; it is a convention with
+a good reputation.
+
+**False verdict it would have produced.** A run whose gates read `met` while nothing
+behind them was ever recorded: no literature was surveyed, no delegation was dispatched
+or declared, no criteria were frozen, and the question was never anchored. `ar status`
+shows seven green gates. The engine has no way to tell this tree apart from one that did
+the work, because the only artifact that would have distinguished them is the ledger the
+wrapper never wrote.
+
+**Fix.** The checks moved from `cli.cmd_gate` to `Run.check_gate_prerequisites`, called
+by `Run.set_gate`; `GateRefused` carries the reason and the remedy, and `cmd_gate`
+catches it and exits 2. One implementation, two callers, and the message a script author
+now sees names `ar gate` -- the command whose existence the wrapper's docstring denied.
+The one deliberate way past is `scripted_reason=<why>`, used by the fixtures: it must be
+non-empty, it writes a heartbeat per gate, and it logs a single failure-archive entry
+per run so the bypass is visible without burying the failures the fixture is about.
+
+**The general rule.** A guard belongs on the object the caller holds, not on the
+interface you expect them to use. `docs`/`tests`/`CLI` are all bypassable by design; the
+only thing a determined caller cannot route around is the method that stores the value.
+This is the same reasoning that made G7 derived in `unmet_gates()` rather than a stored
+flag, and the same reasoning behind `check_gate_prerequisites` being callable without
+setting anything -- `ar gate --ok false` should be able to report what is missing.
+
+## 49. A claim's declared kind was taken at face value, so a proof could be registered as a number
+
+**What happened.** In the same run, 36 claims were registered: 4 `identity`, 27
+`numeric`, 4 `formal`, 1 `conjecture`. Of the 27 `numeric` ones, 14 had text reading as a
+proof:
+
+| claim | declared | its own words |
+|---|---|---|
+| C13 | `numeric` | "THE SINGLE COMPUTATIONAL INGREDIENT OF THE GENERIC-UNIQUENESS THEOREM (note Theorem 8.4). ... THEOREM: E has empty interior. The proof is soft ..." |
+| C22 | `numeric` | "THE DIAGONAL ANSATZ IS PROVED, NOT ASSUMED" |
+| C14 | `numeric` | "UPGRADES THE GENERIC-UNIQUENESS THEOREM FROM n = 2 TO EVERY n" |
+| C30 | `numeric` | "THE p = 4 CORNER REDUCTION IS GLOBAL, NOT MERELY LOCAL -- and it is proved, not bisected" |
+
+`kind` is chosen by whoever registers the claim, and the only check that existed was
+"a `formal` claim must declare a `lean` block" -- which fires on the *declared* kind. So
+C13's checkable content was a single numerical instance (`diag(3,2,1)`, `spec =
+{-24,-48,-96,-120}`), all three Lean channels returned `SKIP` ("no lean channel
+declared"), the numeric channels passed, and the claim came back **`verified`**. The
+headline theorem of the note was counted as established by the engine, and the note
+stated it.
+
+**False verdict it would have produced.** A paper whose central theorem is listed among
+the machine-verified claims, on the strength of one example of it. The three `SKIP`s do
+not stop it: `SKIP` never counts as a pass, but it also never counts as a failure, and a
+claim needs only *one* independent mathematical channel to reach `verified`. The channel
+machinery is doing exactly what it was built to do; the thing it cannot see is that the
+claim it just verified is not the claim the author is asserting.
+
+**Fix.** `verify.PROOF_WORDS` reads the claim's own `statement`, `comment` and `latex`,
+and `proof_claims_misdeclared()` returns the claims whose text asserts a proof while
+their kind is not `formal`. `ar verify` refuses the battery (exit 3) naming them and
+their matched word, and `ar add-claim` refuses the same claim at registration (exit 2),
+which is where the decision is actually made. Both remedies are named: register it as
+`kind: formal` and let the formalizer work, or reword it so it stops claiming a proof.
+
+The pattern is deliberately broad and it is meant to be: every false positive pushes
+toward writing the proof or dropping the claim from the statement. It is precise enough
+not to fire on a teeth-test sentence -- "a search that cannot see the failure band
+*proves nothing* about the complement" is not a proof assertion, and flagging it would
+make the guard unusable.
+
+**The general rule.** When a check keys on a field the checked party supplies, the field
+is not a check, it is a declaration. The counterpart is to read the artefact's own prose
+for the claim it is making and compare the two; here the mismatch is exactly the
+difference between "a numerical instance" and "the theorem".
+
+## A note on how both were found
+
+Neither came from a test suite. They came from reading a finished run's tree: `ls` the
+run directory against the documented layout and see which ledgers are *absent*, then read
+the claims' prose rather than their `kind` field. The engine could not report either,
+because in both cases the missing artifact was the one that would have carried the
+report -- which is the general reason a run's layout is worth diffing against its docs.

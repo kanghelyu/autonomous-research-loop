@@ -67,6 +67,14 @@ G7  the anchored success criterion is discharged by claims that passed the batte
 
 `SOLVED` requires G0..G7 all true. Any unmet gate forces `PARTIAL` at best.
 
+**The prerequisites are on the object, not on the CLI.** `Run.check_gate_prerequisites`
+raises `GateRefused` (reason + remedy) and `Run.set_gate` calls it; `ar gate` catches it
+and exits 2. They used to live in `cmd_gate`, and a real run then bypassed all of them by
+calling `set_gate` from a 23-line wrapper: G0..G6 true, no evidence, and no
+`literature.jsonl`, `dispatch.jsonl`, `criteria.freeze.json` or `anchor.json` on disk.
+The one deliberate way past them is `set_gate(..., scripted_reason="...")`, which the
+scripted fixtures use; it must be non-empty and it is recorded. See pitfalls item 48.
+
 G0 and G7 are the two gates that are not simply "the phase did its work":
 
 - **G0 requires a written anchor.** Its text asserts that a criterion exists, which is
@@ -108,6 +116,11 @@ which is the fastest way to see whether a run is still anchored to its question.
 {
   "id": "C1",
   "kind": "identity",              // identity | numeric | formal | conjecture | context
+  // `kind` is a commitment about how the claim is checked, not a label. `formal`
+  // requires a `lean` block (verify refuses otherwise). A claim of any other kind
+  // whose statement/comment/latex says theorem, "is proved", "the proof",
+  // "formalized" or "closes the obligation" is refused at add-claim and at verify:
+  // the numeric channels cannot tell a theorem from a numerical instance of it.
   "statement": "the natural-language statement, in the claim's own words",
   "latex": "\\sum_{k=0}^{n}\\binom{n}{k}^{2}=\\binom{2n}{n}",
   "comment": "free-text rationale shown in the deliverable",

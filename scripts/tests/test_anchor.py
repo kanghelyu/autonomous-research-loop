@@ -57,7 +57,8 @@ check("seeded stamp non-empty", bool(a["sha16"]))
 
 # 2. G0 refuses without a written criterion
 rc, out = sh("gate", "--run", str(RUN), "--gate", "G0", "--ok", "true", "--evidence", "e1")
-check("G0 refused with no criterion", rc == 2 and "written anchor" in out, out.strip())
+check("G0 refused with no criterion",
+      rc == 2 and "none is written" in out and "--sharpened" in out, out.strip())
 
 # 3. G7 cannot be set by hand
 rc, out = sh("gate", "--run", str(RUN), "--gate", "G7", "--ok", "true", "--evidence", "e1")
