@@ -677,6 +677,13 @@ def agent_next(run) -> pathlib.Path:
     run.heartbeat("next", phase=phase, claims=len(run.claims()),
                   budget_left=json.dumps(run.budget_left()))
     ast_ = run.anchor_state()
+    # Hoisted, not inlined. Inlining this into an f-string expression needs a backslash
+    # inside the braces, which CPython only allows from 3.12 (PEP 701) -- so the file
+    # parsed here and raised SyntaxError on 3.9/3.10/3.11, which is most machines this
+    # package will be carried to. `ast.parse(feature_version=...)` does NOT catch it;
+    # only compiling with an old interpreter does. See `install-check.sh`.
+    _NOT_YET = ('(not written yet -- `ar anchor --sharpened "..." --criterion "..." '
+                '--scope kernel`)')
     lines = [
         f"# NEXT STEP -- phase {phase}",
         "",
@@ -688,8 +695,9 @@ def agent_next(run) -> pathlib.Path:
         "The question above is the one the run was created with, copied verbatim. What",
         "it was narrowed to, and what counts as answering it, live in `anchor.json`:",
         "",
-        f"- **Sharpened**: {ast_.get('sharpened') or '(not written yet -- `ar anchor --sharpened \"...\" --criterion \"...\"`)'}",
-        f"- **Criterion**: {ast_.get('criterion') or '(not written yet)'}",
+        f"- **Sharpened**: {ast_.get('sharpened') or _NOT_YET}",
+        f"- **Criterion**: {ast_.get('criterion') or _NOT_YET}",
+        f"- **Evidence the criterion demands**: {ast_['criterion_scope']}",
         f"- **Discharge**: {('claims ' + ', '.join(ast_['claims']) + ' -- ' + ast_['why']) if ast_['discharged'] else '(not recorded)'}",
         "",
         f"**Anchor state**: {ast_['why']}",
