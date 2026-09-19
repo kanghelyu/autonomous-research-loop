@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停. The loop also refuses to verify a theorem (kind: formal) that declares no Lean statement, refuses to close a phase gate without a recorded literature pass for that phase, and refuses to close a phase gate without a recorded dispatch for the roles the plan asks for in that phase.
 agent_created: true
-version: 1.4.0
+version: 1.4.1
 ---
 
 # Autonomous Research Loop
@@ -23,7 +23,7 @@ never asks the user anything and never runs forever.
 Not for: literature-only summaries, one-off computations, or questions where
 the answer is already known and no verification is wanted.
 
-## The two hard guarantees, and how they are implemented
+## The four hard guarantees, and how they are implemented
 
 **It never asks.** Any point that would otherwise be a question becomes a
 recorded entry in `decisions.md`: the question, the default assumption taken,
@@ -516,7 +516,8 @@ workaround for the snapshot's symlink-averse temporary-directory guard.
   how to reproduce its verification, the governance rule for its allowlist, what
   the bridge deliberately refuses to do, the licensing constraint on publishing
   the snapshot, and the macOS temp-directory defect it works around.
-- `scripts/check_docs.py` — asserts that the channel set, the CLI surface and
-  the documented run layout agree with the implementation, in both directions.
-  Run it after changing any of them; its own failure modes are recorded as
-  pitfalls item 16.
+- `scripts/check_docs.py` — asserts that the channel set, the CLI surface, the
+  documented run layout, the vendored MathAtlas snapshot and the generated
+  `agents/*.md` all agree with the implementation, in both directions. Run it
+  after changing any of them; its own failure modes are recorded as pitfalls
+  item 16.

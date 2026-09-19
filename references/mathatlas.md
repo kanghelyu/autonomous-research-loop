@@ -116,7 +116,8 @@ redirect is still refused.
 * It does not touch generation (`run_generation_v1_1.py`), model transport, the
   blind-judging packet, `safe_judge_v1_0.py` or `join_blind_judgments_v1_0.py`.
   Those can call models and require two independent human reviewers, which would
-  cost the loop both of its hard guarantees. They are present in the snapshot and
+  cost the loop two of its hard guarantees -- it would have to ask, and it would
+  have to hang. They are present in the snapshot and
   can be run by hand under the vendor's own instructions.
 * It does not write into a run directory, and it does not add heartbeats. A
   bridge call is not part of a run's evidence chain.

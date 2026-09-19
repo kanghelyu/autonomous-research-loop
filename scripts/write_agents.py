@@ -11,10 +11,9 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "agents"
-# Guard the mkdir: some sandboxes refuse mkdir on a path that already exists,
-# even with exist_ok=True, so ask first.
-if not OUT.is_dir():
-    OUT.mkdir(parents=True)
+# No mkdir at import time: this module is imported by scripts/check_docs.py to
+# regenerate the agent files in memory and compare them, so importing it must not
+# touch the filesystem. `write()` creates the directory when it is asked to write.
 
 # (name, description, tools, model, body)
 ROLES = [
@@ -91,6 +90,16 @@ reading -- record the ambiguity as an assumption and say which reading you took.
 """You establish prior art for **one** sub-question. You are one of several
 instances dispatched in parallel; each of you owns a disjoint slice, and the
 orchestrator told you which slice.
+
+You are also dispatched once per core non-trivial claim at the start of
+`EXECUTE`, in **targeted** mode. There, the question is not "novelty vs
+verification track" but "what proof techniques and lemmas does *this* claim's
+proof lean on, and what is the prior art for them?" -- the exact identity, the
+known Mathlib gaps, the related formalizations. The initial `LITERATURE` sweep
+was too broad to have asked this; it becomes answerable only once the claim is
+being built, which is why the pass happens here and not earlier. Write your
+findings to `review/` and the orchestrator records them with
+`ar lit --phase EXECUTE --claim <id> --file review/<f>`.
 
 ## The failure this role exists to avoid
 
@@ -548,16 +557,85 @@ paragraph it would have cost to hide.
 ),
 ]
 
-for name, desc, tools, model, body in ROLES:
-    p = OUT / f"{name}.md"
-    p.write_text(
-        "---\n"
-        f"name: {name}\n"
-        f"description: {' '.join(desc.split())}\n"
-        f"tools: {tools}\n"
-        f"model: {model}\n"
-        "---\n\n"
-        + body.strip() + "\n",
-        encoding="utf-8")
-    print(f"wrote agents/{name}.md  ({len(body.splitlines())} body lines)")
-print(f"\n{len(ROLES)} roles")
+def render(name, desc, tools, model, body) -> str:
+    """The exact bytes of one agent file."""
+    return ("---\n"
+            f"name: {name}\n"
+            f"description: {' '.join(desc.split())}\n"
+            f"tools: {tools}\n"
+            f"model: {model}\n"
+            "---\n\n"
+            + body.strip() + "\n")
+
+
+def rendered() -> dict:
+    """Mapping agent-file name -> rendered content, for every role.
+
+    The single source of truth for what ``agents/`` must contain.
+    ``scripts/check_docs.py`` compares the tree against this, so a hand-edit to a
+    generated file -- which is exactly how the targeted-EXECUTE paragraph went
+    missing once -- fails loudly instead of surviving silently until the next
+    regeneration overwrites it.
+    """
+    return {f"{name}.md": render(name, desc, tools, model, body)
+            for name, desc, tools, model, body in ROLES}
+
+
+def write(out_dir: pathlib.Path) -> list:
+    """Write every agent definition into ``out_dir``; return the paths."""
+    if not out_dir.is_dir():
+        out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for fname, content in rendered().items():
+        p = out_dir / fname
+        p.write_text(content, encoding="utf-8")
+        written.append(p)
+    return written
+
+
+def check(out_dir: pathlib.Path) -> list:
+    """Names of files that drift from the generator (missing/modified/extra)."""
+    drift = []
+    for fname, content in sorted(rendered().items()):
+        p = out_dir / fname
+        if not p.is_file():
+            drift.append(f"missing  {fname}")
+        elif p.read_text(encoding="utf-8") != content:
+            drift.append(f"modified {fname}")
+    if out_dir.is_dir():
+        for extra in sorted(x.name for x in out_dir.glob("*.md")
+                            if x.name not in rendered()):
+            drift.append(f"extra    {extra}")
+    return drift
+
+
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(
+        description="write the eight ARL sub-agent definitions into agents/")
+    ap.add_argument("--out", default=str(OUT),
+                    help="output directory (default: agents/)")
+    ap.add_argument("--check", action="store_true",
+                    help="do not write; exit 1 if agents/ drifts from this generator")
+    a = ap.parse_args(argv)
+    out_dir = pathlib.Path(a.out)
+
+    if a.check:
+        drift = check(out_dir)
+        if drift:
+            print("FAIL -- agents/ does not match write_agents.py:")
+            for d in drift:
+                print("  -", d)
+            return 1
+        print(f"OK -- {len(rendered())} agent definitions match the generator")
+        return 0
+
+    written = write(out_dir)
+    for p in written:
+        print(f"wrote {p}")
+    print(f"\n{len(written)} roles")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

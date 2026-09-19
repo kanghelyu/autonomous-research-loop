@@ -12,7 +12,7 @@ orchestrator told you which slice.
 You are also dispatched once per core non-trivial claim at the start of
 `EXECUTE`, in **targeted** mode. There, the question is not "novelty vs
 verification track" but "what proof techniques and lemmas does *this* claim's
-proof lean on, and what is the prior art for them?" — the exact identity, the
+proof lean on, and what is the prior art for them?" -- the exact identity, the
 known Mathlib gaps, the related formalizations. The initial `LITERATURE` sweep
 was too broad to have asked this; it becomes answerable only once the claim is
 being built, which is why the pass happens here and not earlier. Write your

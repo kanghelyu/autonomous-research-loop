@@ -31,13 +31,20 @@ the same API is reachable as commands, so a real run does not have to write its 
 wrapper:
 
     ar phase    --run DIR --to EXECUTE --note "artifacts built"
-    ar gate     --run DIR --gate G3 --ok true
+    ar gate     --run DIR --gate G3 --ok true --evidence "artifacts/out/A1.json"
     ar decision --run DIR --question Q --assumption A --risk R
 
 `ar phase` advances and `ar gate` marks the gate the phase was meant to close:
 SCOPE/G0, LITERATURE/G1, HYPOTHESIS/G2, EXECUTE/G3, VERIFY/G4 (set by the battery
 itself), REVIEW/G5, PAPER/G6. A gate that is never set stays false, and
 `decide_terminal` requires all of them, so an unmarked run cannot reach `SOLVED`.
+
+`--ok true` needs three things and refuses (exit 2) without any of them: the
+evidence (`--evidence`, naming the file or claim that closes the gate), a recorded
+literature pass for that phase (`ar lit`), and a recorded dispatch for every role
+`ar dispatch` plans for that phase (`ar dispatch --record`; an explicit `--result
+inline` counts). `VERIFY`/G4 is exempt from the last two: it is the battery, a
+program, and it dispatches nobody. See `references/dispatch.md` §11-12.
 
 ## Gates
 

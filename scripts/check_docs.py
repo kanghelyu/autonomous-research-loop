@@ -17,9 +17,11 @@ Checked:
      `ar mathatlas <surface>` in the docs is real, and vice versa.
   6. The number of entries in `references/pitfalls.md` matches the count the
      README states about it.
+  7. `agents/*.md` is byte-identical to what `scripts/write_agents.py` generates
+     -- the files are generated, so a hand-edit to one is drift, not an edit.
 
-Run it after touching the channel set, the CLI surface, the run layout, or the
-vendored MathAtlas snapshot:
+Run it after touching the channel set, the CLI surface, the run layout, the
+vendored MathAtlas snapshot, or the sub-agent definitions:
 
     python scripts/check_docs.py            # exit 0 = consistent
 """
@@ -63,6 +65,7 @@ NUMBER_WORDS = {
     33: "thirty-three", 34: "thirty-four", 35: "thirty-five",
     36: "thirty-six", 37: "thirty-seven", 38: "thirty-eight",
     39: "thirty-nine", 40: "forty", 41: "forty-one",
+    42: "forty-two", 43: "forty-three", 44: "forty-four", 45: "forty-five",
 }
 
 problems: list[str] = []
@@ -267,6 +270,25 @@ def check_pitfalls(text: str) -> None:
                 f"check can spell; extend NUMBER_WORDS")
 
 
+def check_agents() -> None:
+    """`agents/*.md` must equal what `scripts/write_agents.py` generates.
+
+    Every other generated artefact in this repo has a checker; these files did
+    not. So a hand-edit to a generated agent file survived with all checks green,
+    until the next regeneration silently reverted it -- which is exactly how the
+    targeted-EXECUTE paragraph in `arl-literature.md` went missing once.
+    `write_agents.py` is now import-safe and exposes `check()`; this compares its
+    output with the tree, so the drift class fails loudly here instead.
+    """
+    try:
+        import write_agents  # on sys.path via the ROOT/scripts insert above
+    except Exception as exc:  # pragma: no cover - import failure is the report
+        problems.append(f"could not import scripts/write_agents.py: {exc}")
+        return
+    for d in write_agents.check(ROOT / "agents"):
+        problems.append(f"agents/ drifts from write_agents.py: {d}")
+
+
 def main() -> int:
     text = docs_text()
     check_channels(text)
@@ -274,6 +296,7 @@ def main() -> int:
     check_layout(text)
     check_mathatlas(text)
     check_pitfalls(text)
+    check_agents()
 
     if problems:
         print(f"FAIL -- {len(problems)} inconsistency(ies):\n")

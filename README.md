@@ -71,13 +71,14 @@ Three checks, in increasing cost. All three must pass.
 ```sh
 # 4a. docs and implementation agree (seconds)
 ./scripts/check_docs.py
-# expected: OK -- 10 channels, all subcommands, and the documented run layout
-#           agree with the implementation
+# expected: OK -- 10 channels, all subcommands, the documented run layout and
+#           the MathAtlas bridge agree with the implementation
 
 # 4b. the CLI is wired up (seconds)
 ./scripts/ar --help
-# expected: a usage line listing init, status, progress, next, exec, add-claim,
-#           roundtrip, verify, render, run, finish
+# expected: a usage line listing every subcommand -- init, status, progress,
+#           next, phase, gate, decision, lit, dispatch, exec, add-claim,
+#           roundtrip, verify, render, run, finish, mathatlas
 
 # 4c. a full run end to end (seconds; no Lean required)
 ./scripts/ar init --run /tmp/ar-smoke --question "smoke test"
@@ -128,7 +129,7 @@ Mathlib checkout under `~/WorkBuddy AI/*/lean/mathlib4`, `~/mathlib4`,
 
 ### 6. What the agent should do next
 
-Read `SKILL.md`. It is the operating contract: the two hard guarantees, the
+Read `SKILL.md`. It is the operating contract: the four hard guarantees, the
 phase list, the hard rules, and the ten-channel verification battery. The
 non-negotiable rule is that the loop must never ask the user a question during a
 run — ambiguities are recorded in `decisions.md` with a default assumption and
@@ -145,13 +146,20 @@ $AR init --run ./runs/myquestion \
   --question "Verify and formalize: sum_{k=0}^{n} C(n,k)^2 = C(2n,n)"
 
 $AR next     --run ./runs/myquestion   # instruction for the current phase
-$AR phase    --run ./runs/myquestion --to EXECUTE   # advance the phase machine
-$AR gate     --run ./runs/myquestion --gate G0 --ok true
 $AR dispatch --run ./runs/myquestion   # the sub-agent plan for this phase
+$AR add-claim --run ./runs/myquestion --json workstreams/C1.json   # register a claim
 $AR dispatch --run ./runs/myquestion --freeze   # hash the criteria, once
 $AR verify   --run ./runs/myquestion   # run the ten-channel battery
+$AR gate     --run ./runs/myquestion --gate G2 --ok true \
+             --evidence workstreams/C1.json
 $AR render   --run ./runs/myquestion   # write the deliverable
 ```
+
+`ar gate --ok true` does not close on evidence alone: it also requires the phase's
+recorded literature pass (`ar lit`) and an `ar dispatch --record` entry for every
+role the plan asks for in that phase. A phase whose survey was never recorded, or
+whose delegation was silently skipped, cannot be closed. `SKILL.md`'s operating
+procedure is the authoritative loop; the sequence above is its shape.
 
 ## Delegating to sub-agents
 
@@ -228,9 +236,10 @@ have been reduced to `~`.
 | `examples/exhausted` | `EXHAUSTED` | A false conjecture refuted twice. `symbolic_identity` returns residual `-1`/`+1`, `independent_recompute` reports relative error `1.0`, `counterexample_search` finds the counterexample at `n = 0`. |
 | `examples/fabrication` | `EXHAUSTED` | A hand-typed table. `hardcode_scan` finds 10/10 output literals in the source and `probe_sensitivity` sees byte-identical output under perturbation — while `independent_recompute` **passes**, because the typed numbers are correct. The claim is rejected on provenance, not on arithmetic. |
 
-Every example directory contains `progress.log`, the flushed heartbeat for the
-run. `examples/solved/progress.log` records the four sequential Mathlib imports
-(113.3s, 70.3s, 49.6s, 48.6s) that make a live run look frozen if you cannot see
+Every run the engine produces contains `progress.log`, the flushed heartbeat.
+The checked-in examples ship the run's state and deliverables but not the
+heartbeat log; the excerpt below is from a solved run and shows the four
+sequential Mathlib imports that make a live run look frozen if you cannot see
 them.
 
 ## Watching a run that is still going
@@ -365,6 +374,13 @@ claim nothing could check stays `open`.
   so the exit code alone proves nothing.
 - Never weaken a formal statement so that it compiles.
 - Never edit a verification criterion to make a check pass.
+- Never close a phase gate without the phase's recorded literature pass and a
+  recorded dispatch for every role the plan asks for in that phase. Doing the work
+  inline is allowed; leaving no record of the decision is not. `ar gate --ok true`
+  refuses (exit 2) without them.
+- Never register a theorem — a statement to be proved — as `numeric` or `identity`
+  to avoid the formalizer. A proof target is `kind: formal` with a `lean` block, and
+  `ar verify` refuses (exit 3) a `formal` claim that declares no Lean statement.
 - Never write the deliverable before the run's outcome is fixed. A report that
   states its own terminal state as `None` is a defect in the artifact, not a
   formatting nit; `ar render` fails if it detects one.
@@ -396,7 +412,7 @@ because it is trusted.
   table, delegation contract, effort scaling, the criteria freeze, when *not* to
   delegate, and the sources this layer was built from.
 - `agents/` — eight role definitions as markdown plus YAML frontmatter.
-- `references/pitfalls.md` — forty-one defects found while building this, each
+- `references/pitfalls.md` — forty-five defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing

@@ -9,11 +9,15 @@ venv/
 # unless you deliberately check one in as evidence (see examples/).
 /runs/
 
-# LaTeX build products from the .tex deliverable
+# LaTeX build products from the .tex deliverable. The `!progress.log` negation is
+# needed because `*.log` would otherwise also hide the run's heartbeat, which is a
+# first-class artefact of the engine (see the run layout in README.md), not a
+# LaTeX byproduct.
 *.aux
 *.log
 *.out
 *.pdf
+!progress.log
 
 # Editors and OS
 .DS_Store
