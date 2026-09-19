@@ -264,8 +264,13 @@ def cmd_lit(a) -> int:
         print(f"literature pass requires an artifact file that exists: "
               f"{a.file} not found under {run.root}", file=sys.stderr)
         return 2
-    rec = run.record_lit(a.phase, a.scope, a.question, a.file,
-                         claim=a.claim, decision=a.decision)
+    try:
+        rec = run.record_lit(a.phase, a.scope, a.question, a.file,
+                             claim=a.claim, decision=a.decision,
+                             finding=a.finding, level=a.level)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     print(json.dumps(rec, indent=2, ensure_ascii=False))
     return 0
 
@@ -488,6 +493,16 @@ def build() -> argparse.ArgumentParser:
                    help="claim id this targeted pass covers (required for the EXECUTE gate)")
     q.add_argument("--decision", default=None,
                    help="novelty vs verification track decision (LITERATURE pass)")
+    q.add_argument("--finding", default="positive",
+                   choices=["positive", "negative", "inconclusive"],
+                   help="what the pass concluded. A `negative` finding ('nothing "
+                        "exists' / 'no precedent') requires --level body or deeper: "
+                        "an abstract can omit the very theorem a novelty verdict "
+                        "rests on (arXiv:1312.0624)")
+    q.add_argument("--level", default="",
+                   choices=[""] + list(st.LIT_LEVELS),
+                   help="how deep the pass actually read: abstract | body | section | "
+                        "verbatim. Required at body or deeper when --finding negative")
     q.set_defaults(fn=cmd_lit)
 
     q = sub.add_parser("dispatch", help="plan, record or audit sub-agent dispatches")

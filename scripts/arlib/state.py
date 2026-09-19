@@ -57,6 +57,13 @@ DERIVED_GATES = ("G7",)
 #: Lives here rather than in `cli.py` because `Run.check_gate_prerequisites` is the
 #: only reader now -- two copies of this map drift, and the copy that drifts is the
 #: one that was being enforced.
+#: How deep a literature pass looked. A `negative` finding -- "nothing exists" -- must
+#: reach at least `body`, because the abstract of a paper can omit the very theorem a
+#: novelty verdict is being built on: arXiv:1312.0624's abstract mentions only Givens
+#: rotations, and its section 5.1 contains the stationary-point theorem in question.
+LIT_LEVELS = ("abstract", "body", "section", "verbatim")
+LIT_DEEP_ENOUGH = ("body", "section", "verbatim")
+
 GATE_PHASE = {
     "G0": "SCOPE", "G1": "LITERATURE", "G2": "HYPOTHESIS", "G3": "EXECUTE",
     "G5": "REVIEW", "G6": "PAPER",
@@ -399,21 +406,49 @@ class Run:
                 fh.write(json.dumps(c, ensure_ascii=False) + "\n")
 
     # ------------------------------------------------------------- literature
-    def record_lit(self, phase, scope, question, file, claim=None, decision=None):
+    def record_lit(self, phase, scope, question, file, claim=None, decision=None,
+                   finding=None, level=None):
         """Append a literature pass to ``literature.jsonl`` and emit a heartbeat.
 
         A pass is the recorded fact that, before a phase began, the loop did a
         literature sweep and wrote an artifact under ``review/``. The artifact
         file must already exist on disk: a report is a claim about the
         literature, not evidence of having read it.
+
+        `finding` and `level` record *how deep* the pass looked, because a negative
+        verdict is as unverified as a positive one and is more dangerous in a novelty
+        judgement: "no precedent exists" silently raises the novelty claim while looking
+        like diligence. Measured on one real paper (arXiv:1312.0624), three sessions
+        reached three different conclusions -- "the closest precedent is its Theorem 3"
+        (report level), "no such theorem exists" (abstract page only), and "it exists,
+        section 5.1" (verbatim). The abstract mentions none of it. So a pass whose
+        `finding` is `negative` must state a `level` of `body` or deeper and is refused
+        otherwise. A `positive` pass may stay at `abstract`: citing something you found
+        is a claim the reader can open and check.
         """
+        finding = (finding or "positive").lower()
+        if finding not in ("positive", "negative", "inconclusive"):
+            raise ValueError("finding must be positive | negative | inconclusive")
+        level = (level or "").lower() or None
+        if level is not None and level not in LIT_LEVELS:
+            raise ValueError("level must be one of " + " | ".join(LIT_LEVELS))
+        if finding == "negative" and level not in LIT_DEEP_ENOUGH:
+            raise ValueError(
+                "a negative literature finding ('nothing exists' / 'no precedent') "
+                "requires --level body|section|verbatim; got "
+                f"{level or '(none)'}. A search that stopped at the abstract cannot "
+                "support the claim that something does not exist -- measured on "
+                "arXiv:1312.0624, whose abstract mentions only Givens rotations while "
+                "its section 5.1 contains the theorem a novelty verdict had already "
+                "been built on. Re-read at the level the claim needs, then record it.")
         rec = {"ts": _now(), "phase": phase, "scope": scope,
                "question": question, "file": file, "claim": claim,
-               "decision": decision}
+               "decision": decision, "finding": finding, "level": level}
         with (self.root / "literature.jsonl").open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
         self.heartbeat("literature", phase=phase, scope=scope,
-                       claim=claim or "-", file=file)
+                       claim=claim or "-", file=file,
+                       finding=finding, level=level or "-")
         return rec
 
     def lit_entries(self) -> list:

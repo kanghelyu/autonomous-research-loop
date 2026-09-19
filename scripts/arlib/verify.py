@@ -425,6 +425,11 @@ def verify_claim(run, claim) -> dict:
                                                 lambda: ch_independent_recompute(run, claim, tol))
         channels["limits_special_cases"] = _ch("limits_special_cases", lambda: ch_limits(claim, tol))
         channels["counterexample_search"] = _ch("counterexample_search", lambda: ch_counterexample(run, claim))
+        # Last, because it reads its siblings' verdicts. Its FAIL is handled explicitly in
+        # `_aggregate`: it belongs to neither STRUCTURAL nor INDEPENDENT, and a channel
+        # whose FAIL is silently ignored is a channel that does nothing.
+        channels["prose_vs_scope"] = _ch("prose_vs_scope",
+                                         lambda: ch_prose_vs_scope(claim, channels))
 
     status = "context" if claim.get("kind") == "context" else _aggregate(channels, has_script)
     claim["channels"] = {k: {"status": v["status"], "why": v["why"]} for k, v in channels.items()}
@@ -437,6 +442,12 @@ def _aggregate(channels, has_script: bool) -> str:
     if channels.get("counterexample_search", {}).get("status") == "FAIL":
         return "failed"
     if any(channels.get(k, {}).get("status") == "FAIL" for k in STRUCTURAL + INDEPENDENT):
+        return "failed"
+    # A claim whose own prose asserts a proof that its channels did not produce is not
+    # `open` (nothing is unfinished -- the evidence came in) and not `verified`. It is
+    # failed, and it fails here rather than in a refusal so that the run keeps its other
+    # claims and the deliverable names this one.
+    if channels.get("prose_vs_scope", {}).get("status") == "FAIL":
         return "failed"
     structural_ok = [k for k in STRUCTURAL if channels.get(k, {}).get("status") in ("PASS", "WAIVED")]
     independent_ok = [k for k in INDEPENDENT if channels.get(k, {}).get("status") == "PASS"]
@@ -459,7 +470,13 @@ PROOF_WORDS = re.compile(
     r"we prove|proves that|proves the|proof of|the proof|"
     r"formaliz\w*|qed|"
     r"closes? the (?:obligation|gap|load-bearing gap)"
-    r")\b", re.I)
+    r")\b"
+    # A universal quantifier is a proof claim too: "for every n" asserted over a claim
+    # that was checked on n = 1..7 says more than the table did. Restricted to the
+    # single-letter variables mathematical prose actually uses, so that "for all
+    # practical purposes" is not matched.
+    r"|\bfor (?:every|all) [nkmdijxyz]\b|∀",
+    re.I)
 
 
 def proof_claims_misdeclared(run) -> list:
@@ -470,6 +487,14 @@ def proof_claims_misdeclared(run) -> list:
     `formal` claim without one. Everything else -- `numeric`, `identity`,
     `conjecture` -- is verified on channels that cannot distinguish a theorem from a
     numerical instance of it, which is exactly the gap this closes.
+
+    This is the registration-time half of the check; `ch_prose_vs_scope` is the
+    measurement-time half. This one keys on the *declared* `kind` because at
+    registration nothing has been measured yet; that one keys on the strength the
+    channels actually produced, so it also catches a claim that declares `formal` to
+    get past this check and then fails to reach `symbolic`. `gaps` is scanned as well
+    as `statement` and `comment`: in practice the gaps are where the universal
+    quantifier sits ("this covers n >= 3"), and it is free text like the rest.
     """
     out = []
     for c in run.claims():
@@ -477,11 +502,53 @@ def proof_claims_misdeclared(run) -> list:
         if kind in ("formal", "context"):
             continue
         text = " ".join(str(c.get(k) or "")
-                        for k in ("statement", "comment", "latex"))
+                        for k in ("statement", "comment", "gaps", "latex"))
         m = PROOF_WORDS.search(text)
         if m:
             out.append((c.get("id"), kind, m.group(0).strip().lower()))
     return out
+
+
+def ch_prose_vs_scope(claim, channels) -> dict:
+    """Does the claim's own prose assert more than its channels established?
+
+    The mirror of `lean_statement_fidelity`, one level up. That channel exists because
+    a green compile is not a proof of the intended statement; this one exists because a
+    finite table is not a proof of the theorem the *same claim's comment* asserts. Both
+    are fidelity checks between a claim and its evidence.
+
+    Measured on a real ledger, claim C13 of `ar-run-masa-uniqueness`: the frozen `latex`
+    is a true statement about one instance (`diag(3,2,1)`, `spec = {-24,...}`), the
+    unfrozen `comment` presents that instance as "THE SINGLE COMPUTATIONAL INGREDIENT OF
+    THE GENERIC-UNIQUENESS THEOREM" and sketches an inference that does not hold, the
+    three Lean channels `SKIP`, and the claim came back `verified`. The comment is the
+    field a reader is most likely to read, and rewriting it moved no hashed byte.
+
+    It only fires below `symbolic`: an identity decided over its declared domain is a
+    proof there, and a kernel-checked statement is a proof outright, so both are
+    entitled to proof wording. A `lean` block also waives it, because then the kernel
+    channels are the ones judging the prose and this channel would be second-guessing
+    them.
+    """
+    scope = scope_of({"channels": channels})
+    if not scope_below(scope, "symbolic"):
+        return {"status": "PASS",
+                "why": f"the prose and the evidence agree at {scope} strength"}
+    if claim.get("lean"):
+        return {"status": "WAIVED",
+                "why": "declares a lean block: the kernel channels judge the statement"}
+    text = " ".join(str(claim.get(k) or "")
+                    for k in ("statement", "comment", "gaps", "latex"))
+    m = PROOF_WORDS.search(text)
+    if not m:
+        return {"status": "PASS",
+                "why": f"no proof claim in the prose, and the evidence is {scope}"}
+    return {"status": "FAIL",
+            "why": f"the claim's own text asserts a proof ({m.group(0).strip()!r}) while "
+                   f"its channels only establish {scope}. Either add the proof -- a "
+                   f"`lean` block, or a symbolic decision over the declared domain -- or "
+                   f"reword the claim so it stops claiming one. A finite table is not a "
+                   f"theorem, and this is the field a reader reads first"}
 
 
 #: The three channels a Lean declaration is judged by. All three must pass before a

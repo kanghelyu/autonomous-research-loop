@@ -44,9 +44,20 @@ def check(name, cond, detail=""):
 
 
 def call(*argv):
+    """Run the CLI in-process and return its exit code.
+
+    `SystemExit` is caught because argparse refuses a bad flag by exiting: without this,
+    a single case with a deliberately invalid choice takes the whole test process with
+    it and every later assertion silently never runs -- which is how the first version of
+    the `--level nonsense` case failed, reporting the suite as broken at a point two
+    sections before the real end.
+    """
     buf, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
-        rc = cli.main(list(argv))
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
+            rc = cli.main(list(argv))
+    except SystemExit as exc:
+        rc = exc.code if isinstance(exc.code, int) else 2
     return rc, buf.getvalue(), err.getvalue()
 
 
@@ -193,6 +204,123 @@ check("'THEOREM' in a comment is flagged",
 check("GATE_PHASE lives in state, not the CLI",
       hasattr(st, "GATE_PHASE") and not hasattr(cli, "GATE_PHASE"))
 check("GateRefused is exported by state", issubclass(st.GateRefused, Exception))
+
+# ------------------------------------------- 4. the literature verification level (F5)
+run3 = fresh()
+pathlib.Path(run3, "review").mkdir(parents=True, exist_ok=True)
+pathlib.Path(run3, "review", "lit.md").write_text("survey", encoding="utf-8")
+
+
+def lit(finding, level=None, phase="LITERATURE"):
+    argv = ["lit", "--run", run3, "--phase", phase, "--scope", "alias check",
+            "--question", "closest precedent?", "--file", "review/lit.md",
+            "--finding", finding]
+    if level:
+        argv += ["--level", level]
+    return call(*argv)
+
+
+rc, _, err = lit("negative", "abstract")
+check("a negative finding verified only at the abstract is refused",
+      rc == 2 and "body|section|verbatim" in err, f"rc={rc} {err.strip()[:90]}")
+rc, _, err = lit("negative")
+check("a negative finding with no level at all is refused",
+      rc == 2 and "requires --level" in err, f"rc={rc} {err.strip()[:90]}")
+rc, _, err = lit("negative", "body")
+check("a negative finding verified at the body is accepted", rc == 0, err.strip()[:90])
+rc, _, err = lit("negative", "verbatim")
+check("a negative finding verified verbatim is accepted", rc == 0, err.strip()[:90])
+rc, _, err = lit("positive", "abstract")
+check("a POSITIVE finding may stay at the abstract (no false positive)",
+      rc == 0, err.strip()[:90])
+rc, _, err = lit("positive", None)
+check("a positive finding needs no level", rc == 0, err.strip()[:90])
+rc, _, err = lit("positive", "nonsense")
+check("an unknown level is rejected", rc == 2, f"rc={rc}")
+
+entries = [json.loads(l) for l in
+           pathlib.Path(run3, "literature.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+check("the level is recorded on every accepted pass",
+      len(entries) == 4 and all("finding" in e and "level" in e for e in entries),
+      str([(e["finding"], e["level"]) for e in entries]))
+check("the refused passes were not recorded",
+      not any(e["finding"] == "negative" and e["level"] == "abstract" for e in entries))
+check("the levels are what was asked for",
+      [(e["finding"], e["level"]) for e in entries][:2] == [("negative", "body"), ("negative", "verbatim")],
+      str([(e["finding"], e["level"]) for e in entries]))
+
+# ------------------------------------------- 5. prose vs measured scope (F4)
+#: Channel verdicts that produce `finite` strength, and the three that produce `kernel`.
+#: Written here rather than imported so the mapping in `verify.scope_of` is what is
+#: exercised, not a constant copied from another suite.
+FINITE_CH = {"determinism": "PASS", "hardcode_scan": "PASS", "probe_sensitivity": "PASS",
+             "independent_recompute": "PASS"}
+FIN = {k: {"status": "PASS", "why": "t"} for k in FINITE_CH}
+KER = {k: {"status": "PASS", "why": "t"} for k in
+       ("lean_kernel", "lean_statement_fidelity", "lean_obligations")}
+SYM = {"symbolic_identity": {"status": "PASS", "why": "t"}}
+
+
+def prose_claim(comment, kind="numeric", lean=False):
+    c = {"id": "C1", "kind": kind, "comment": comment, "statement": "", "gaps": [],
+         "latex": ""}
+    if lean:
+        c["lean"] = {"statement": "x"}
+    return c
+
+
+check("finite evidence + theorem wording FAILs",
+      vf.ch_prose_vs_scope(prose_claim("THEOREM: E has empty interior. The proof is soft."), FIN)["status"] == "FAIL")
+check("finite evidence + no proof wording PASSes",
+      vf.ch_prose_vs_scope(prose_claim("a finite table over n = 1..7"), FIN)["status"] == "PASS")
+check("kernel evidence with the same wording PASSes (a proof may claim to be one)",
+      vf.ch_prose_vs_scope(prose_claim("THEOREM: E has empty interior."), KER)["status"] == "PASS")
+check("symbolic evidence with the same wording PASSes",
+      vf.ch_prose_vs_scope(prose_claim("THEOREM: the identity holds."), SYM)["status"] == "PASS")
+check("a declared lean block waives the check",
+      vf.ch_prose_vs_scope(prose_claim("THEOREM: x.", lean=True), FIN)["status"] == "WAIVED")
+check("the wording in `gaps` counts too (F4's second half)",
+      vf.ch_prose_vs_scope(
+          {"id": "C1", "kind": "numeric", "comment": "", "statement": "",
+           "gaps": ["we prove it for every n >= 3"], "latex": ""}, FIN)["status"] == "FAIL")
+check("a bare universal quantifier is a proof claim as well",
+      vf.ch_prose_vs_scope(
+          {"id": "C1", "kind": "numeric", "comment": "holds for every n", "statement": "",
+           "gaps": [], "latex": ""}, FIN)["status"] == "FAIL")
+check("'for all practical purposes' is NOT a proof claim",
+      not vf.PROOF_WORDS.search("this holds for all practical purposes here"))
+check("a FAIL from this channel actually fails the claim",
+      vf._aggregate({**FIN, "prose_vs_scope": {"status": "FAIL", "why": "x"}}, True) == "failed")
+check("a PASS from this channel leaves a verified claim verified",
+      vf._aggregate({**FIN, "symbolic_identity": {"status": "PASS", "why": "t"},
+                     "prose_vs_scope": {"status": "PASS", "why": "x"}}, True) == "verified")
+check("`gaps` is scanned by the declared-kind check as well",
+      any(c[0] == "C1" for c in vf.proof_claims_misdeclared(type(
+          "R", (), {"claims": lambda self: [
+              {"id": "C1", "kind": "numeric", "statement": "", "comment": "",
+               "gaps": ["we prove it for every n"], "latex": ""}]})())))
+
+# ------------------------------------------- 6. the same check, against the real ledger
+LEDGER = pathlib.Path("/Users/andylyu/WorkBuddy AI/2026-09-16-21-58-32/ar-run-masa-uniqueness")
+if not (LEDGER / "claims.jsonl").is_file():
+    print("  [skip] the historical ledger is not on this machine")
+else:
+    r = st.Run(str(LEDGER)).load()
+    kind_hits = {c[0] for c in vf.proof_claims_misdeclared(r)}
+    scope_hits = set()
+    for c in r.claims():
+        ch = {k: {"status": (v or {}).get("status")} for k, v in (c.get("channels") or {}).items()}
+        if vf.ch_prose_vs_scope(c, ch)["status"] == "FAIL":
+            scope_hits.add(c["id"])
+    check("the real ledger: C13 fails the scope check, as pitfall 52 records",
+          "C13" in scope_hits, str(sorted(scope_hits)))
+    check("the real ledger: the scope check is a strict refinement of the kind check",
+          scope_hits <= kind_hits, f"scope-only={sorted(scope_hits - kind_hits)}")
+    by = {c["id"]: c for c in r.claims()}
+    check("the real ledger: every claim the kind check flags but the scope check passes "
+          "has measured strength symbolic",
+          all(vf.scope_of(by[cid]) == "symbolic" for cid in kind_hits - scope_hits),
+          str({cid: vf.scope_of(by[cid]) for cid in sorted(kind_hits - scope_hits)}))
 
 print()
 print("all gate-guard tests passed" if not fails else f"{len(fails)} FAILED: {fails}")

@@ -1401,3 +1401,103 @@ it, because the agent that loads it never reads the repository's conventions.
 10 while the maintained copy was at commit 17, so five releases of hardening were invisible
 to every run. **Two copies of the instrument is a way of editing it by accident**: the
 session reads rules nobody is maintaining and writes into a copy nobody reads.
+
+## 52. A claim could assert a theorem in the one field the freeze did not cover
+
+**What happened.** Found by a session that installed v1.8.0 and re-read a ledger written
+before it. `CRITERIA_FIELDS` -- the projection the freeze hashes -- is
+
+    kind, script, artifact, statement, latex, columns, params, sympy, limits,
+    counterexample_search, lean
+
+`statement` and `latex` were added by the fix for item 47, whose own second hole was this
+shape one field over. The projection still omitted **`comment`** and **`gaps`**, and in
+practice those are where a claim's argument, its scope caveats, and its assertion about
+*what the machine-checked content establishes* all live.
+
+Claim **C13** of `ar-run-masa-uniqueness`, field by field:
+
+| field | frozen? | content |
+|---|---|---|
+| `latex` | yes | `V_0 = pure two-body, G = diag(3,2,1): #M(V_0) = 1 and Hess L < 0, spec = {-24,-48,-96,-120}` |
+| `comment` | **no** | "THE SINGLE COMPUTATIONAL INGREDIENT OF THE GENERIC-UNIQUENESS THEOREM (note Theorem 8.4). ... THEOREM: E has empty interior. The proof is soft ..." |
+
+The frozen half is a **true** statement about one instance. The unfrozen half presents that
+instance as the entire computational content of a theorem, and the inference it sketches is
+**invalid** -- the non-degeneracy of one witness says only that `E` avoids a neighbourhood of
+that witness, which carries no information about whether `E` has empty interior. A
+machine-checked counterexample is in that run's `evidence/generic_gap_checks.py` sections
+(A)/(B). So: the claim was `verified`, its `latex` true, its `comment` asserting a false
+theorem, and **rewriting the comment would have moved no hashed byte.**
+
+**What v1.8.0 already got right, stated so this is not overread.** `scope_of(C13)` returned
+`finite`, correctly, and the deliverable printed the measured distribution. The item-50 fix
+works. The residual hole is narrower: a claim can overclaim in the field a human is most
+likely to read, the mandatory printout is a *distribution* over scopes rather than a check of
+any individual claim's prose, and the existing wording check keyed on the author's **declared
+`kind`** -- which a claim can dodge by declaring `formal`.
+
+**Fix.** A new channel, `prose_vs_scope`, plus `gaps` added to the scanned fields.
+
+- The channel measures the claim's strength the same way `scope_of` does and fails it if its
+  own `statement`/`comment`/`gaps`/`latex` asserts a proof while the strength is below
+  `symbolic`. A `lean` block waives it: the kernel channels are then judging the prose.
+- Its `FAIL` is handled **explicitly** in `_aggregate`, because `prose_vs_scope` belongs to
+  neither `STRUCTURAL` nor `INDEPENDENT` and a channel whose FAIL is silently ignored is a
+  channel that does nothing. The first version had exactly that bug and the demonstration
+  caught it: the claim was still coming back `verified`.
+- Measured on the ledger it was written from: **12 of 36 claims fail**, including C13, and
+  **24 pass**. The 13 claims the declared-kind check flags but this one passes all have
+  measured strength `symbolic` -- a symbolically decided identity is entitled to proof
+  wording. So it is a refinement of the kind check, not a second opinion that can contradict
+  it, and `scope_hits` is a strict subset of `kind_hits`.
+- Adding `gaps` to the kind check raised *its* count on the same ledger from 14 to **25**:
+  eleven more claims were carrying the proof wording in the field nobody had told the check
+  to read.
+
+**Why not just freeze `comment` and `gaps`.** Because then every typo fix in a comment breaks
+the freeze, and a guard that fires on typos gets turned off. The engine's own philosophy is
+the better fit: measure the artifact rather than trust a declaration, and put the mechanism
+where the measurement is.
+
+## 53. A citation check that stops at the abstract is wrong in both directions
+
+**What happened.** Three sessions checked one paper -- arXiv:1312.0624 -- and produced three
+conclusions, two of them wrong, **both wrong the same way**.
+
+| session | verdict recorded | level actually checked |
+|---|---|---|
+| first | "closest precedent: Thm 3, stable stationary points are exactly permutations of `v_i`" | report-level |
+| second | "no such theorem; the paper is about Givens rotations; **the precedent does not exist**" | the arXiv **abstract page** |
+| third | "the theorem exists, section 5.1" | section 5.1 and Appendix B, verbatim |
+
+The paper's section 5.1 does contain the theorem. Its abstract mentions only Givens
+rotations, sparse PCA and tensor decomposition -- none of it. So the second session confirmed
+the abstract and then drew a conclusion about the paper, and the conclusion it drew was that
+a precedent **did not exist**, which is the direction that *raises* the novelty claim.
+
+**False verdict it would have produced.** Not a wrong verdict: a wrong *claim about the
+literature*, in the direction that is hardest to notice and most flattering to the work. The
+two wrong answers were not independent mistakes; they were one mistake -- checking one level
+above the claim -- producing opposite outputs. A negative verdict looks like diligence and
+silently increases novelty, so it must be held to a **higher** evidentiary standard than a
+positive one, not a lower one.
+
+**Fix.** `ar lit` records `--finding` and `--level`, and a `negative` finding is refused
+unless the level is `body` or deeper (exit 2):
+
+- `--finding positive|negative|inconclusive`, default `positive`.
+- `--level abstract|body|section|verbatim`, required at `body`+ when the finding is negative.
+- A `positive` pass **may** stay at `abstract`, because citing something you found is a claim
+  the reader can open and check. Only the negative direction is constrained, which is what
+  keeps the guard from becoming noise.
+- Both fields land in `literature.jsonl` and in the heartbeat, so a novelty verdict resting on
+  a shallow pass is visible in the artifact rather than invisible.
+
+**The general rule.** An absence is a claim. It has to be verified at the level the claim
+needs, and the level has to be recorded, because "I searched and found nothing" and "I
+searched the abstract and found nothing" are indistinguishable in a report and opposite in
+evidential weight. This is the literature-side analogue of the round-trip check: the Lean
+channels have `lean_statement_fidelity` because a green compile is not a proof of the
+intended statement, and the same gap sits between a matching abstract and the intended
+theorem.

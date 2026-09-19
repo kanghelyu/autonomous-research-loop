@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no user interaction and no hanging. It runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server, statement-fidelity repair, adversarial counterexample search and rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the verbatim question copied at init, the criterion written before any claim exists) and to the strength of evidence it declared, which the engine measures from channel verdicts rather than trusting: a criterion demanding a proof cannot be discharged by a finite table. Work is delegated to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer); every verdict stays with a deterministic engine and no sub-agent's report counts as evidence. Use for an unattended question-to-paper pipeline, for a Lean formalization that keeps stalling on a missing Mathlib lemma, or when a long research run risks answering a question nobody asked. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
 agent_created: true
-version: 1.8.0
+version: 1.9.0
 ---
 
 # Autonomous Research Loop
@@ -428,24 +428,22 @@ orchestrator knows what "least lazy" actually means and cannot drift into them.
 
 ## The verification battery
 
-Ten channels: three structural, six independent mathematical, one falsification.
+Eleven channels: three structural, six independent mathematical, one falsification, one
+fidelity check between the claim's own prose and its measured evidence.
 
 A claim is `verified` only when **at least two of the three structural channels**
 return `PASS` or `WAIVED`, and **at least one independent mathematical channel**
-returns `PASS`. Two rules override that:
+returns `PASS`. Three rules override that:
 
 - Any `FAIL` in a structural or independent channel forces `failed`.
 - A `FAIL` in `counterexample_search` forces `failed` on its own, because a
   counterexample refutes the claim regardless of what the other channels say.
+- A `FAIL` in `prose_vs_scope` forces `failed`. It is the one channel that reads its
+  siblings' verdicts, so it is named here rather than left to the structural rule, which
+  would silently ignore it.
 
-`SKIP` never counts as a pass. So a claim whose only available channels `SKIP`
-stays `open`, and the run cannot reach `SOLVED` by omission — it degrades to
-`PARTIAL`. This is the guard against reporting a result that nothing actually
-checked.
-
-Structural channels only run when the claim declares a `script`; a purely formal
-claim has no numbers to check for fabrication and is judged on the independent
-channels alone.
+`SKIP` never counts as a pass, so a claim nothing could check stays `open`; the run
+degrades to `PARTIAL` rather than reaching `SOLVED` by omission.
 
 | Channel | Prevents | Mechanism |
 |---|---|---|
@@ -459,6 +457,7 @@ channels alone.
 | `independent_recompute` | wrong tables | closed form recomputed per row; lhs vs rhs compared on the table |
 | `limits_special_cases` | wrong regime | declared limits and special cases evaluated symbolically |
 | `counterexample_search` | false conjectures | an executed search that reports the first counterexample |
+| `prose_vs_scope` | a claim whose prose asserts more than its evidence | the claim's own text may not assert a proof below `symbolic` strength; waived by a `lean` block (`references/protocol.md`) |
 
 ## Declaring the symbolic domain
 

@@ -130,7 +130,7 @@ Mathlib checkout under `~/WorkBuddy AI/*/lean/mathlib4`, `~/mathlib4`,
 ### 6. What the agent should do next
 
 Read `SKILL.md`. It is the operating contract: the five hard guarantees, the
-phase list, the hard rules, and the ten-channel verification battery. The
+phase list, the hard rules, and the eleven-channel verification battery. The
 non-negotiable rule is that the loop must never ask the user a question during a
 run — ambiguities are recorded in `decisions.md` with a default assumption and
 its risk, and the run continues.
@@ -152,7 +152,7 @@ $AR next     --run ./runs/myquestion   # instruction for the current phase
 $AR dispatch --run ./runs/myquestion   # the sub-agent plan for this phase
 $AR add-claim --run ./runs/myquestion --json workstreams/C1.json   # register a claim
 $AR dispatch --run ./runs/myquestion --freeze   # hash the criteria, once
-$AR verify   --run ./runs/myquestion   # run the ten-channel battery
+$AR verify   --run ./runs/myquestion   # run the eleven-channel battery
 $AR gate     --run ./runs/myquestion --gate G2 --ok true \
              --evidence workstreams/C1.json
 $AR anchor   --run ./runs/myquestion --met --claims C1 --how "C1 is the identity, \
@@ -275,7 +275,7 @@ heartbeat never influences a verdict: no channel reads `progress.log`.
 
 This is not decoration. It was added after a live run sat for seven minutes with
 zero writes and no way to tell a slow compile from a deadlock; the heartbeat then
-narrowed a separate wedge to one named channel out of ten, which turned out to be
+narrowed a separate wedge to one named channel out of eleven, which turned out to be
 an unbounded sympy call (`references/pitfalls.md`, items 14 and 15).
 
 ## Declaring the symbolic domain
@@ -404,25 +404,17 @@ is not a retrieval, and a `lake env lean` exit code of 0 is not a proof — in L
 
 ## The verification battery
 
-Ten channels: three structural, six independent mathematical, one falsification.
-A claim is `verified` only when at least two of the three structural channels
-return `PASS` or `WAIVED`, and at least one independent mathematical channel
-returns `PASS`. Any `FAIL` among those forces `failed`, and a `FAIL` in
-`counterexample_search` forces it on its own. `SKIP` never counts as a pass, so a
-claim nothing could check stays `open`.
+Eleven channels: three structural, six independent mathematical, one falsification, and one
+fidelity check between a claim's own prose and the strength its channels actually produced.
+A claim is `verified` only when at least two of the three structural channels return `PASS`
+or `WAIVED` and at least one independent mathematical channel returns `PASS`. Any `FAIL`
+among those forces `failed`; a `FAIL` in `counterexample_search` forces it on its own; and a
+`FAIL` in `prose_vs_scope` does too. `SKIP` never counts as a pass, so a claim nothing could
+check stays `open`.
 
-| Channel | Prevents |
-|---|---|
-| `determinism` | nondeterministic or fabricated results |
-| `hardcode_scan` | output typed into the source |
-| `probe_sensitivity` | no real computation |
-| `lean_kernel` | fake proofs |
-| `lean_statement_fidelity` | silently weakened goals |
-| `lean_obligations` | giving up quietly |
-| `symbolic_identity` | wrong algebra |
-| `independent_recompute` | wrong tables |
-| `limits_special_cases` | wrong regime |
-| `counterexample_search` | false conjectures |
+The channel-by-channel table, what each one prevents and how it works, is in
+`references/protocol.md` -- one owner per list, because two hand-maintained copies of the
+same table drift and the copy that drifts is the one being read.
 
 ## Non-negotiables
 
@@ -530,7 +522,7 @@ because it is trusted.
   drift).
 - `scripts/tests/` — the anchor, gate-prerequisite and gate-guard suites. They assert
   refusal paths and exit codes, which is the part no document can be checked against.
-- `references/pitfalls.md` — fifty-one defects found while building this, each
+- `references/pitfalls.md` — fifty-three defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing

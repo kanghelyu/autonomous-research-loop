@@ -111,6 +111,34 @@ it honest is not the hash but the check: the cited ids must exist and must be
 `verified`. `ar anchor --run DIR` with no flags prints both the record and the state,
 which is the fastest way to see whether a run is still anchored to its question.
 
+## The channels
+
+Eleven, in three groups plus one fidelity check:
+
+- **structural** (`determinism`, `hardcode_scan`, `probe_sensitivity`): the artifact is what
+  it claims to be. Only run when the claim declares a `script`.
+- **independent mathematical** (`lean_kernel`, `lean_statement_fidelity`, `lean_obligations`,
+  `symbolic_identity`, `independent_recompute`, `limits_special_cases`): a second route to
+  the same answer that does not share the first route's failure mode.
+- **falsification** (`counterexample_search`): an FAIL here forces `failed` on its own.
+- **fidelity** (`prose_vs_scope`): does the claim's own prose assert more than the channels
+  established? The mirror of `lean_statement_fidelity` one level up -- that one exists
+  because a green compile is not a proof of the intended statement, this one because a
+  finite table is not a proof of the theorem the *same claim's* `comment` asserts. It fails
+  only below `symbolic` strength and is waived by a `lean` block, so a claim whose identity
+  was decided symbolically over its declared domain is entitled to proof wording, and the
+  full demonstration on a real ledger is `ar-run-masa-uniqueness`: 12 of 36 claims fail it,
+  including C13, whose frozen `latex` is a true statement about one instance while its
+  unfrozen `comment` calls that instance "THE SINGLE COMPUTATIONAL INGREDIENT OF THE
+  GENERIC-UNIQUENESS THEOREM". The 13 claims the *declared-kind* check flags but this one
+  passes all have measured strength `symbolic` -- it is a refinement, not a contradiction.
+
+Two consequences spelled out: structural channels only run when the claim declares a
+`script` (a purely formal claim has no numbers to check for fabrication and is judged on the
+independent channels alone), and a claim whose only available channels `SKIP` stays `open` --
+the run degrades to `PARTIAL` rather than reaching `SOLVED` by omission, which is the guard
+against reporting a result nothing actually checked.
+
 ## Evidence strength
 
 The engine counts claims and, since v1.8.0, also *weighs* them. The reason is measured: an
