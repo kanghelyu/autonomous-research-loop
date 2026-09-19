@@ -123,14 +123,25 @@ ROLES = {
     "arl-formalizer": {
         "phase": "EXECUTE",
         "count": "per_formal_claim",
-        "purpose": "write the Lean statement and its proof, iterating on compiler "
-                   "errors without weakening the statement",
+        "purpose": "write the Lean statement and its proof, iterating against the Lean "
+                   "language server -- retrieval, compilation, parallel tactic trials "
+                   "-- without weakening the statement",
         "writes": ["lean/"],
-        "returns": "the file path, the theorem name, the pinned statement, and the "
-                   "compile result",
-        "never": ["weaken the statement to make it compile", "sorry", "a custom axiom",
+        "returns": "the file path, the theorem name, the pinned statement, the "
+                   "lean_verify result, the retrieval provenance for the non-obvious "
+                   "lemma names, and the failed strategies tried",
+        "never": ["write Lean without a retrieval call or a compiler diagnostic behind "
+                  "every lemma name",
+                  "weaken the statement to make it compile", "sorry", "a custom axiom",
                   "claims.jsonl", "any verdict"],
         "max_turns": 80,
+        "note": "this role has the mcp__lean-lsp__* tools and must use them: retrieve "
+                "before drafting (lean_loogle / lean_leansearch / lean_hammer_premise), "
+                "read the goal and diagnostics after each single change (lean_goal / "
+                "lean_diagnostic_messages), try several tactics at one node at once "
+                "(lean_multi_attempt), keep a failed-strategy memory, and confirm the "
+                "named theorem with lean_verify. Recalling a lemma name from training "
+                "data is the single largest source of wasted iterations here.",
     },
     "arl-adversary": {
         "phase": "REVIEW",
@@ -308,14 +319,34 @@ def plan(run) -> dict:
     }
 
 
+def _wrap(text: str, width: int) -> list:
+    """Wrap a role note to ``width`` columns, preserving its paragraph breaks.
+
+    A note that only ever reached `ar dispatch --json` was a note no delegate ever
+    read: the delegation message is the whole brief, and a constraint that is absent
+    from it is a constraint the delegate does not have.
+    """
+    import textwrap
+    out: list = []
+    for para in text.splitlines():
+        if not para.strip():
+            out.append("")
+        else:
+            out.extend(textwrap.wrap(para, width=width) or [""])
+    return out
+
+
 def delegation_message(run, role: str, count: int = 1) -> str:
-    """The four required parts of a delegation, plus this engine's two hard rules.
+    """The required parts of a delegation, plus this engine's two hard rules.
 
     A sub-agent starts with a fresh context window: it has not seen the
     conversation, the earlier phases, or the files already read. The delegation
     message is therefore the *whole* brief, and it must carry the objective, the
-    output format, the tools and sources, and the boundaries -- vague delegation
-    is the documented cause of duplicated work and of gaps that nobody notices.
+    output format, the tools and sources, the boundaries, and the role note --
+    vague delegation is the documented cause of duplicated work and of gaps that
+    nobody notices. The role note is included because it used to live only in the
+    JSON plan: a per-role constraint the delegate never reads is a constraint the
+    delegate does not have.
     """
     r = ROLES[role]
     q = (run.meta or {}).get("question", "")
@@ -351,6 +382,10 @@ def delegation_message(run, role: str, count: int = 1) -> str:
         f"  You may write only under: {', '.join(r['writes'])}",
         "  Produce numbers only through `ar exec`, which records provenance; a number "
         "that did not go through it does not exist.",
+        *(["",
+           "ROLE NOTE",
+           *[f"  {line}" if line else "" for line in _wrap(r["note"], 92)]]
+          if r.get("note") else []),
         "",
         "BOUNDARIES",
         "  Do not touch: " + "; ".join(r["never"]) + ".",

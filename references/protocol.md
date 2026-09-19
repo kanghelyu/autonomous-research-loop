@@ -151,20 +151,36 @@ channel that catches each one:
 
 ## Strategy ladder for unclosed Lean obligations
 
-Ordered by cost. "Not in Mathlib" is never a terminal answer; step 5 is to write
+Ordered by cost. "Not in Mathlib" is never a terminal answer; step 4 is to write
 the missing object from scratch.
 
-1. `exact?` / `apply?` / `rw?` — let Lean find the existing lemma.
-2. `aesop` / `simp` / `omega` / `norm_num` / `positivity` / `linarith`.
-3. `#check` / `exact?` to pin the lemma name and its typeclass assumptions. A
-   missing instance is a frequent cause of failure.
-4. Split the goal into local `have` statements and close them one at a time.
-5. **Write the missing definition or lemma from scratch.** Give a minimal
+The formalizer holds the `mcp__lean-lsp__*` tools and is required to use them. The
+ladder below is the order in which to spend them; it is not a list of shell
+workarounds, and a lemma name recalled from training data is not a retrieval.
+
+1. **Retrieve the lemma.** `lean_loogle` (search by type shape), `lean_leansearch`
+   (search by meaning), `lean_leanfinder` (semantic), `lean_local_search` (this
+   project), then `lean_state_search` or `lean_hammer_premise` against the open
+   goal itself. Confirm the exact name, namespace and signature with
+   `lean_declaration_file` / `lean_hover_info` before writing it down.
+2. **Read the goal, then try several tactics at once.** `lean_goal` after
+   elaboration — the goal Lean shows is frequently not the goal you expected — and
+   `lean_multi_attempt` with the obvious candidates (`rfl`, `simp`, `omega`,
+   `norm_num`, `positivity`, `linarith`, `ring`, `aesop`, `exact?`) in a single
+   call rather than one file edit each. `lean_diagnostic_messages` returns the
+   errors and warnings at the exact position.
+3. Split the goal into local `have` statements and close them one at a time.
+4. **Write the missing definition or lemma from scratch.** Give a minimal
    `def` / `structure` / `instance`, then prove the lemmas needed. Definitions
    may not use `sorry`; lemmas may temporarily, but every one must be
    discharged before the claim counts.
-6. Still open: record the obligation precisely (goal state, strategies tried,
-   why each failed), mark it OPEN, and downgrade the parent claim to `PARTIAL`.
+5. **Confirm with `lean_verify`** that the theorem you *named* is the one that got
+   proved, and that nothing leans on `sorry` or an unintended axiom. A bare
+   `lake env lean` exit code does not answer this question — in Lean 4.35 a file
+   full of `sorry` exits 0.
+6. Still open: record the obligation precisely (goal state, the retrieval calls
+   and strategies tried, why each failed), mark it OPEN, and downgrade the parent
+   claim to `PARTIAL`.
 
 ## Forbidden moves
 
@@ -173,7 +189,11 @@ the missing object from scratch.
 - switching to a different, easier proposition;
 - declaring success without a compile;
 - editing the original statement instead of the Lean statement;
-- relaxing a channel threshold to make a failing check pass.
+- relaxing a channel threshold to make a failing check pass;
+- writing a lemma or instance name with no retrieval call or diagnostic behind it;
+- re-deriving a tactic-and-context failure already recorded in the failed-strategy
+  memory.
+
 
 ## Anti-fabrication summary
 

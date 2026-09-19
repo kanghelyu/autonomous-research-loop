@@ -56,7 +56,7 @@ distinguishable from one that used none.
 
 A sub-agent starts with a **fresh context window**. It has not seen the conversation,
 the earlier phases, the assumption ledger, or the files already read. The delegation
-message is the entire brief. Four parts are required, and the fourth is the one
+message is the entire brief. Five parts are required, and the last two are the ones
 people leave out:
 
 1. **Objective** — what to produce, with the run's question verbatim.
@@ -67,6 +67,13 @@ people leave out:
 4. **Boundaries** — what it may **not** touch, and the turn budget. Without explicit
    boundaries sub-agents duplicate each other's work and leave gaps that nobody
    notices, because each of them believed the other had it.
+5. **The role note** — the per-role constraint that does not fit the four headings
+   above: the literature instance's "one pass per core claim, and this is the command
+   that records it"; the formalizer's "you hold `mcp__lean-lsp__*` and must spend it".
+   A note that exists only in `ar dispatch --json` is a note no delegate ever reads,
+   so `delegation_message` now wraps it into the brief itself. A capability present in
+   a role's tool list and absent from its brief is a capability the delegate will not
+   use — see `pitfalls.md` item 46.
 
 Plus the two rules of this engine, restated in every brief because the sub-agent
 cannot read them anywhere else:

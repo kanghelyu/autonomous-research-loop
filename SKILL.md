@@ -1,8 +1,8 @@
 ---
 name: autonomous-research-loop
-description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization, statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停. The loop also refuses to verify a theorem (kind: formal) that declares no Lean statement, refuses to close a phase gate without a recorded literature pass for that phase, and refuses to close a phase gate without a recorded dispatch for the roles the plan asks for in that phase.
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics. Takes a research question, then runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server (lemma retrieval by type and by meaning, goal and diagnostic inspection after every change, parallel tactic trials at one node, `lean_verify` on the named declaration), statement-fidelity round-trip repair, adversarial counterexample search and deliverable rendering, terminating in one of three states (SOLVED / PARTIAL / EXHAUSTED) without ever asking the user a question and without ever hanging. The orchestrator runs one uninterrupted loop and delegates every concrete task to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer) dispatched in parallel where work is independent; every verdict stays with a deterministic engine; the criteria freeze is mandatory and `ar verify` refuses unless it was taken; every gate must be closed with cited evidence; and a sub-agent's report is never treated as evidence. Use when the user wants an unattended pipeline that goes from a question to a verified paper or a negative-result report, when a formalization keeps stalling because the needed lemma is absent from Mathlib, or when a long research run needs sub-agents without losing verification integrity. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, orchestrator dispatch, parallel proofs, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停. The loop also refuses to verify a theorem (kind: formal) that declares no Lean statement, refuses to close a phase gate without a recorded literature pass for that phase, and refuses to close a phase gate without a recorded dispatch for the roles the plan asks for in that phase.
 agent_created: true
-version: 1.4.1
+version: 1.5.0
 ---
 
 # Autonomous Research Loop
@@ -242,8 +242,10 @@ Three rules that are specific to the delegated loop:
 
 - **A sub-agent starts with a fresh context.** It has not seen the conversation, the
   ledger, or the earlier phases. The delegation message is the whole brief: objective,
-  output format, tools and sources, and — the part usually left out — boundaries.
-  Without boundaries, sub-agents duplicate each other and leave gaps nobody owns.
+  output format, tools and sources, boundaries, and the role note — the per-role
+  constraint that does not fit the other four headings, such as the formalizer's
+  "you hold the Lean language server and must spend it". A note that lives only in
+  `ar dispatch --json` is a note no delegate reads, so it is printed into the brief.
 - **The adversary is never the builder.** A counterexample search written by the
   author of the claim is a self-review, and a self-review is not evidence.
 - **A sub-agent's report is not evidence.** It is a claim about the work. Evidence is
@@ -274,7 +276,14 @@ delegate, and the sources this layer was built from — is in
   code 0 in Lean 4.35, so the exit code alone proves nothing.
 - Never weaken a formal statement so that it compiles. Write the missing
   definition or lemma instead; the strategy ladder in `references/protocol.md`
-  spells out the order.
+  spells out the order, and the formalizer works it with the Lean language
+  server — `lean_loogle`/`lean_leansearch`/`lean_hammer_premise` to retrieve a
+  lemma by shape or meaning before writing its name, `lean_goal` and
+  `lean_diagnostic_messages` after each single change,
+  `lean_multi_attempt` to trial several tactics at one node at once, and
+  `lean_verify` on the named declaration as the backstop. A lemma name recalled
+  from training data is not a retrieval; a `lake env lean` exit code of 0 is not
+  a proof.
 - Never edit a verification criterion to make a check pass. If a check fails,
   state whether the mathematics or the criterion is wrong.
 - Never let a sub-agent write a verdict, edit `claims.jsonl`, or edit the engine.
@@ -443,6 +452,17 @@ The loop is three machine checks plus a bounded repair cycle:
 The probe layout requirement: the target theorem must be the last declaration in
 the file and must be proved in tactic mode (`:= by`). Imports, definitions and
 auxiliary lemmas above it are preserved by the probe.
+
+How the formalizer does its half is specified in `agents/arl-formalizer.md`: a
+mandatory iteration loop against the Lean language server — retrieve the lemma by
+shape or meaning before writing its name, change one thing per compile and read
+`lean_goal` / `lean_diagnostic_messages`, trial several tactics at one node in one
+`lean_multi_attempt` call, keep a failed-strategy memory, and confirm the *named*
+declaration with `lean_verify` — plus an output contract that requires the retrieval
+provenance and the failed strategies. The loop is machine-checked either way: the
+weak-tactic probe catches a weakened statement. What the iteration loop buys is that
+the repair round is not spent on a defect retrieval would have avoided, and the
+formalizer's turn budget goes into mathematics instead of name-not-found errors.
 
 ## Prerequisites
 

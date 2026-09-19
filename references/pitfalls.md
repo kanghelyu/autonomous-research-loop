@@ -1109,3 +1109,37 @@ a full Mathlib compile.
 **The general rule.** A glob intended for one directory's byproducts will match a
 same-named artefact elsewhere. Scope the rule or negate the exception -- and check
 that every file the docs promise to ship is actually tracked (`git ls-files`).
+
+## 46. The formalizer's brief predated the Lean language server it was given
+
+**What happened.** `arl-formalizer` is the one role dispatched with a full set of
+`mcp__lean-lsp__*` tools, and its brief told it to find missing lemmas by grepping
+the Mathlib source tree and by trying `exact?` / `library_search` in the file. Both
+are shell-era habits. The retrieval the role actually needed -- `lean_loogle` by type
+shape, `lean_leansearch` by meaning, `lean_hammer_premise` against the open goal,
+`lean_declaration_file` to confirm a name -- was in its tool list and mentioned
+nowhere in its instructions. Nor did the brief require `lean_verify`, whose entire
+purpose is to answer the one question the role exists to answer: was the theorem you
+*named* the theorem that got proved. A bare `lake env lean` exit code was presented
+as the compile result, and in Lean 4.35 a file full of `sorry` exits 0.
+
+**False verdict it would have produced.** A formalizer that recalls plausible lemma
+names from training data, spends its turn budget on name-not-found errors, and then
+does the thing this role was created to prevent: weakens the statement until
+something compiles and reports a green file. The failure is silent -- the report says
+"proved", the file compiles, and only the weak-tactic probe catches it, one repair
+round later.
+
+**Fix.** The brief now contains a mandatory iteration loop: retrieve before drafting,
+change one thing at a time and read `lean_goal` / `lean_diagnostic_messages`,
+`lean_multi_attempt` for parallel tactic trials at one node, a failed-strategy memory
+so a paid-for failure is not repaid, and `lean_verify` as the backstop on the named
+declaration. The output contract gained two required lines: the retrieval provenance
+for the non-obvious lemma names, and the failed strategies. The same rewrite reached
+`dispatch.py` (the delegation message the orchestrator passes) and the strategy
+ladder in `references/protocol.md`, which is what `SKILL.md` points a reader at.
+
+**The general rule.** A role's tool list and its brief are two halves of one
+instruction, and they drift. When a delegate is handed a capability, the brief must
+name the capability and say when to spend it; a tool that is present but
+unmentioned is a tool the delegate will not use.
