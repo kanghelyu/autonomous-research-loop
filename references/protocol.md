@@ -9,7 +9,7 @@ state.
 
 | Phase | Purpose | Gate it sets |
 |---|---|---|
-| `SCOPE` | make the question precise, define what "solved" means | G0 |
+| `SCOPE` | make the question precise, write the anchor (`ar anchor`), define what "solved" means | G0 |
 | `LITERATURE` | establish prior art; decide novelty vs verification track | G1 |
 | `HYPOTHESIS` | register falsifiable claims with verification plans | G2 |
 | `EXECUTE` | produce scripts and Lean sources through the provenance layer | G3 |
@@ -32,19 +32,23 @@ wrapper:
 
     ar phase    --run DIR --to EXECUTE --note "artifacts built"
     ar gate     --run DIR --gate G3 --ok true --evidence "artifacts/out/A1.json"
+    ar anchor   --run DIR --sharpened "..." --criterion "..."     # SCOPE, once
+    ar anchor   --run DIR --met --claims C1,C3 --how "..."        # PAPER, the discharge
     ar decision --run DIR --question Q --assumption A --risk R
 
 `ar phase` advances and `ar gate` marks the gate the phase was meant to close:
 SCOPE/G0, LITERATURE/G1, HYPOTHESIS/G2, EXECUTE/G3, VERIFY/G4 (set by the battery
-itself), REVIEW/G5, PAPER/G6. A gate that is never set stays false, and
-`decide_terminal` requires all of them, so an unmarked run cannot reach `SOLVED`.
+itself), REVIEW/G5, PAPER/G6. G7 is not in that list because it is not closable:
+it is derived from `anchor.json` on every read (see §Gates), and `SOLVED` requires
+all of G0..G7, so an unmarked or unanchored run cannot reach it.
 
-`--ok true` needs three things and refuses (exit 2) without any of them: the
+`--ok true` needs four things and refuses (exit 2) without any of them: the
 evidence (`--evidence`, naming the file or claim that closes the gate), a recorded
-literature pass for that phase (`ar lit`), and a recorded dispatch for every role
+literature pass for that phase (`ar lit`), a recorded dispatch for every role
 `ar dispatch` plans for that phase (`ar dispatch --record`; an explicit `--result
-inline` counts). `VERIFY`/G4 is exempt from the last two: it is the battery, a
-program, and it dispatches nobody. See `references/dispatch.md` §11-12.
+inline` counts), and — for G0 only — a written anchor. `VERIFY`/G4 is exempt from the
+last two: it is the battery, a program, and it dispatches nobody. See
+`references/dispatch.md` §11-12.
 
 ## Gates
 
@@ -58,9 +62,45 @@ G4  the battery passed: rerun-stable, no hardcoding, probe-sensitive,
 G5  adversarial review ran a counterexample search and listed surviving gaps
 G6  the deliverable is written, including open problems, assumption ledger
     and failure archive
+G7  the anchored success criterion is discharged by claims that passed the battery
 ```
 
-`SOLVED` requires G0..G6 all true. Any unmet gate forces `PARTIAL` at best.
+`SOLVED` requires G0..G7 all true. Any unmet gate forces `PARTIAL` at best.
+
+G0 and G7 are the two gates that are not simply "the phase did its work":
+
+- **G0 requires a written anchor.** Its text asserts that a criterion exists, which is
+  a claim about a written object. Until v1.6.0 there was no written object — the
+  criterion lived in `decisions.md` and a sub-agent's reply — so G0 was satisfied by
+  asserting G0. `ar gate --gate G0 --ok true` now refuses (exit 2) until
+  `anchor.json` holds a non-empty `sharpened` and `criterion`.
+- **G7 is derived, not set.** It is recomputed from `anchor.json` on every read of
+  `Run.unmet_gates()`, and `ar gate --gate G7` is refused outright (exit 2) as well as
+  `Run.set_gate("G7", ...)`. It is satisfied only when the run has recorded a discharge
+  (`ar anchor --met --claims ... --how ...`) and every claim that discharge cites is
+  `verified`.
+
+The ordering that makes G0 meaningful is enforced: the anchor may not be written once
+a claim exists, and `criteria.freeze.json` records the anchor's stamp alongside the
+claim criteria, so rewriting the criterion after the freeze is reported by
+`ar dispatch --check` as `the anchored criterion was rewritten after the freeze`.
+
+## The anchor
+
+`anchor.json` has one job per field, and the fields have different lifetimes:
+
+| Field | Written by | Frozen? |
+|---|---|---|
+| `question`, `question_sha16` | `ar init` (copied from `run.json`, never retyped) | yes, as part of the stamp |
+| `sharpened`, `criterion` | `ar anchor --sharpened ... --criterion ...`, SCOPE only | yes |
+| `sha16` | the command, over the three fields above | it *is* the freeze input |
+| `met` | `ar anchor --met --claims C1,C3 --how "..."`, any time after the criterion exists | **no** — deliberately outside the projection, or the only way to close G7 would be to break the freeze |
+
+`met` sits outside the frozen projection on purpose. G7 asks a question about the
+criterion, not part of it, and it has to remain answerable after the freeze. What keeps
+it honest is not the hash but the check: the cited ids must exist and must be
+`verified`. `ar anchor --run DIR` with no flags prints both the record and the state,
+which is the fastest way to see whether a run is still anchored to its question.
 
 ## Claim schema
 
@@ -68,8 +108,15 @@ G6  the deliverable is written, including open problems, assumption ledger
 {
   "id": "C1",
   "kind": "identity",              // identity | numeric | formal | conjecture | context
+  "statement": "the natural-language statement, in the claim's own words",
   "latex": "\\sum_{k=0}^{n}\\binom{n}{k}^{2}=\\binom{2n}{n}",
   "comment": "free-text rationale shown in the deliverable",
+
+  // `statement` and `latex` are inside the criteria freeze: a criterion is two
+  // things at once, what is checked and what it is claimed to establish, and
+  // freezing only the machine-checked fields left the second half open -- a
+  // numeric claim's prose could be reworded after the freeze without moving a
+  // single hashed byte.
 
   // --- executed evidence (optional; omit for purely formal claims)
   "script": "artifacts/scripts/a1.py",   // must honour AR_OUT and AR_PROBE

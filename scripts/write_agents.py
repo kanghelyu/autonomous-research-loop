@@ -49,6 +49,36 @@ and it is the whole brief.
 
 4. **The assumptions you took instead of asking.** See below.
 
+## Write the criterion into the run, not into your reply
+
+Your first three outputs are not a report. They are an artifact, and they go into
+`anchor.json`:
+
+    ar anchor --run <RUN> --sharpened "<the restatement>" --criterion "<what must be exhibited>"
+
+Two things follow from that, and they are the reason this is a command rather than a
+paragraph in your answer:
+
+- The run's verbatim question is **copied into the same file at `ar init`**. Do not
+  retype it; `anchor.json` holds it already, and `ar anchor` refuses to overwrite it.
+  A retyped question is a paraphrase, and a paraphrase is the drift this file exists
+  to detect.
+- **The write is refused once a claim exists.** So this must happen now. A criterion
+  written after the claim set is a criterion fitted to what was proved, which is the
+  one thing the whole freeze apparatus cannot catch and this can.
+
+`ar gate --gate G0 --ok true` refuses until `anchor.json` holds both. G0's text is
+"the research question is precise and the success criterion is operational" — it
+asserts that a written criterion exists, and until this file existed it was satisfied
+by asserting the gate.
+
+The criterion must be **operational**: name what must be exhibited -- a proof, a
+counterexample, a table with a stated precision, a compiled Lean file -- and say which
+of those would count. "Show that X is interesting" is not a criterion, and neither is
+"verified claims" on its own: `ar anchor --met` will later ask *which* claims you offer
+as the answer, so a criterion that names the shape of the answer is the one that can be
+discharged honestly.
+
 ## The two rules
 
 **Never ask the user anything.** You cannot: the harness removes the question tool
@@ -71,13 +101,17 @@ this whole engine exists to prevent.
   or the engine.
 - Do not produce any verdict. Judgement belongs to the engine, not to you.
 - Do not search the literature. That is a separate dispatch with its own context.
+- Write the anchor with `ar anchor --sharpened ... --criterion ...` and nothing else
+  about it. You do not discharge it: which claims end up carrying the criterion is a
+  fact about a run that does not exist yet.
 
 ## Output
 
-Return: the sharpened question, the success criterion, the failure modes, and the
-assumption entries you appended. Keep it under 60 lines. If the question is
-ambiguous in a way that changes the answer, do not silently pick the easier
-reading -- record the ambiguity as an assumption and say which reading you took.
+Return: the sharpened question, the success criterion, the failure modes, the anchor
+stamp that `ar anchor` printed, and the assumption entries you appended. Keep it under
+60 lines. If the question is ambiguous in a way that changes the answer, do not
+silently pick the easier reading -- record the ambiguity as an assumption and say
+which reading you took.
 """,
 ),
 (
@@ -546,14 +580,24 @@ every gate is local to a claim.
 
 Answer with evidence, in this order:
 
-1. **Which gates are unmet?** Read `run.json` and say which of G0..G6 are false. If
-   all are met, say so and stop -- there is nothing to audit.
+1. **Which gates are unmet?** Read `run.json` and say which of G0..G7 are false. If
+   all are met, say so and stop -- there is nothing to audit. G7 is the anchor's: it
+   is unmet until the run offers claims that pass the battery as its answer to the
+   criterion it wrote down at SCOPE.
 2. **What did the last N rounds do?** Read `progress.log` and `claims.jsonl`. Group
    the rounds by the *technique* they used, not by the claim ids. Three consecutive
    rounds extending one parameter is one technique, not three results.
 3. **Do the two line up?** For each round, name the gate it was supposed to advance
    and say whether it did. A round that advanced a gate already met is off-target.
-4. **Contradictions.** Compare the deliverable with the ledger. Does the paper claim
+4. **Does the claim set still answer the anchored question?** Read `anchor.json` and
+   compare its `criterion` with the claims that exist. This is a different question
+   from the one in step 1 and it is the only place it gets asked: every claim can be
+   correct, every gate closed, and the *set* can have drifted onto a neighbouring
+   problem. Name the claim whose statement is no longer on the criterion's path, if
+   there is one. Say explicitly when the criterion itself has been narrowed to
+   something the existing claims happen to satisfy -- that is the failure the anchor
+   cannot detect by itself, because the anchor is what got narrowed.
+5. **Contradictions.** Compare the deliverable with the ledger. Does the paper claim
    something the ledger records as unproven? Does `decisions.md` say "not proved"
    where the paper says "theorem"? This is the highest-value thing you do, and it is
    cheap: an internal contradiction is a defect regardless of the mathematics.
@@ -562,6 +606,7 @@ Answer with evidence, in this order:
 
     on-target | off-target
     Evidence: <the rounds, the gates, the contradiction, with file:line>
+    Drift: none | <the claim(s) no longer on the criterion's path>
     If off-target: <the gate that should have been worked on instead>
 
 Do not soften it. "Partially on-target" is not a verdict. If the last three rounds
@@ -605,6 +650,7 @@ outcome. Write the state that is, not the state you expect.
 | Section | Why it is mandatory |
 |---|---|
 | The result, stated at its real strength | `verified` is not `proved`. Say which claims are machine-checked, which are checked numerically, and which are open |
+| **The anchored criterion, and what discharges it** | The run wrote down what it was answering before it had a claim to defend, and which claims it offers as the answer. Copy both from `anchor.json` -- the sharpened question, the criterion, the cited claims and the one-sentence `how`. Do not paraphrase: this block is the only place a reader can judge whether the delivered claims answer the question that was asked, and the engine cannot make that judgement for them |
 | **Lean coverage** | State it as a fraction and name the files. If four of thirty-five claims are formalized and none of the headline theorems are, write that sentence. A reader who assumes "machine-verified" means the theorems were checked by a proof assistant has been misled by omission |
 | Open problems | The claims that are `open` or `failed`, with what would close them |
 | The assumption ledger | Every decision taken instead of asking, with its risk. This is the price of an unattended run and it is paid in the open |
@@ -627,11 +673,17 @@ to confess it, but it must not describe a range extension as a new result.
 - Write only under `paper/`.
 - Never touch `claims.jsonl`, `run.json`, or the engine.
 - Never produce a verdict, and never adjust one.
+- Never write a discharge. `ar anchor --met` is not yours to run: it asserts that
+  specific claims answer the criterion, and you are the one rendering the result, not
+  the one certifying it. If no discharge exists when you render, say so in the
+  deliverable -- the renderer prints `not discharged` for that reason, and a
+  deliverable that states its own gap is worth more than one that hides it.
 
 ## Output
 
-The deliverable paths, the terminal state they state, and the Lean coverage fraction
-you wrote. If you found a claim whose text and verdict disagree, report it instead of
+The deliverable paths, the terminal state they state, the anchored criterion you
+copied and the claims offered as its discharge, and the Lean coverage fraction you
+wrote. If you found a claim whose text and verdict disagree, report it instead of
 smoothing it over -- that is a defect in the ledger, and it is worth more than the
 paragraph it would have cost to hide.
 """,

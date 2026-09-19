@@ -77,6 +77,29 @@ def render_html(run, title=None, verdict=None) -> pathlib.Path:
         f"{run.meta['iteration']} iteration(s) -- generated "
         f"{html.escape(run.meta.get('finished') or '')}</p>",
         f"<div class='q'><strong>Research question</strong><br>{html.escape(run.meta['question'])}</div>",
+    ]
+
+    # The audit surface for drift. Everything else in this deliverable is a claim
+    # about the mathematics; this block is the only place where the reader can see
+    # what the run decided it was answering, and which claims it offers as the
+    # answer. Printing it is the point of the anchor -- the engine can check that
+    # the cited claims passed the battery, and nothing can check that they imply the
+    # criterion, so the criterion has to be visible next to the result.
+    ast_ = run.anchor_state()
+    anchor_cls = "ok" if ast_["ok"] else ("bad" if ast_["required"] else "wa")
+    parts += [
+        "<div class='q'><strong>Anchored criterion</strong> "
+        f"<span class='badge {anchor_cls}'>"
+        f"{'discharged' if ast_['ok'] else 'not discharged'}</span><br>"
+        f"<em>Sharpened question</em>: {html.escape(ast_['sharpened'] or '(none written)')}<br>"
+        f"<em>Success criterion</em>: {html.escape(ast_['criterion'] or '(none written)')}<br>"
+        f"<em>Offered as its discharge</em>: "
+        f"{html.escape(', '.join(ast_['claims']) if ast_['claims'] else '(no claim was offered)')}"
+        + (f" &mdash; {html.escape((ast_['met'] or {}).get('how', ''))}" if ast_["met"] else "")
+        + "<br><span class='ts'>"
+        + html.escape(ast_["why"]) + "</span></div>",
+    ]
+    parts += [
         "<div class='kpis'>",
         f"<div><span>verified</span><b>{len(v)}</b></div>",
         f"<div><span>refuted</span><b>{len(f)}</b></div>",
@@ -238,6 +261,7 @@ def render_tex(run) -> pathlib.Path:
 
 def render_negative(run) -> pathlib.Path:
     crit = [c for c in run.claims() if c.get("kind") != "context"]
+    ast_ = run.anchor_state()
     L = [
         f"# Negative result report: {run.meta['question']}",
         "",
@@ -246,6 +270,17 @@ def render_negative(run) -> pathlib.Path:
         f"- phase transitions: {run.meta.get('phases_visited', 0)}",
         f"- iterations: {run.meta['iteration']}",
         f"- generated: {run.meta.get('finished')}",
+        "",
+        "## What this run was answering",
+        "",
+        f"- sharpened question: {ast_['sharpened'] or '(none written)'}",
+        f"- success criterion: {ast_['criterion'] or '(none written)'}",
+        f"- offered as its discharge: {', '.join(ast_['claims']) or '(no claim was offered)'}",
+        f"- anchor state: {ast_['why']}",
+        "",
+        "A negative result is only as useful as the question it refutes. The two lines",
+        "above are what the run committed to before it had any claim to defend, and what",
+        "it offers -- or fails to offer -- as the answer.",
         "",
         "## Paths ruled out",
         "",

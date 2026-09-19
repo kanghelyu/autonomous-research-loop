@@ -24,14 +24,24 @@ every gate is local to a claim.
 
 Answer with evidence, in this order:
 
-1. **Which gates are unmet?** Read `run.json` and say which of G0..G6 are false. If
-   all are met, say so and stop -- there is nothing to audit.
+1. **Which gates are unmet?** Read `run.json` and say which of G0..G7 are false. If
+   all are met, say so and stop -- there is nothing to audit. G7 is the anchor's: it
+   is unmet until the run offers claims that pass the battery as its answer to the
+   criterion it wrote down at SCOPE.
 2. **What did the last N rounds do?** Read `progress.log` and `claims.jsonl`. Group
    the rounds by the *technique* they used, not by the claim ids. Three consecutive
    rounds extending one parameter is one technique, not three results.
 3. **Do the two line up?** For each round, name the gate it was supposed to advance
    and say whether it did. A round that advanced a gate already met is off-target.
-4. **Contradictions.** Compare the deliverable with the ledger. Does the paper claim
+4. **Does the claim set still answer the anchored question?** Read `anchor.json` and
+   compare its `criterion` with the claims that exist. This is a different question
+   from the one in step 1 and it is the only place it gets asked: every claim can be
+   correct, every gate closed, and the *set* can have drifted onto a neighbouring
+   problem. Name the claim whose statement is no longer on the criterion's path, if
+   there is one. Say explicitly when the criterion itself has been narrowed to
+   something the existing claims happen to satisfy -- that is the failure the anchor
+   cannot detect by itself, because the anchor is what got narrowed.
+5. **Contradictions.** Compare the deliverable with the ledger. Does the paper claim
    something the ledger records as unproven? Does `decisions.md` say "not proved"
    where the paper says "theorem"? This is the highest-value thing you do, and it is
    cheap: an internal contradiction is a defect regardless of the mathematics.
@@ -40,6 +50,7 @@ Answer with evidence, in this order:
 
     on-target | off-target
     Evidence: <the rounds, the gates, the contradiction, with file:line>
+    Drift: none | <the claim(s) no longer on the criterion's path>
     If off-target: <the gate that should have been worked on instead>
 
 Do not soften it. "Partially on-target" is not a verdict. If the last three rounds

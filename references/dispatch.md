@@ -118,12 +118,33 @@ So the criteria are hashed:
 
 What is hashed is the **projection of each claim that says what is checked** — the
 columns, the closed form, the declared domain, the limits, the counterexample search,
-the Lean statement and its anchors — together with the engine modules that implement
-the criteria.
+the Lean statement and its anchors, **and the claim's own `statement` and `latex`** —
+together with the anchored criterion in `anchor.json` and the engine modules that
+implement the criteria.
+
+Two additions were made after the fact, each because the projection was answering a
+narrower question than it claimed to:
+
+- **`statement` and `latex`.** A criterion is two things at once, what is checked and
+  what it is claimed to establish. Freezing only the machine-checked fields left the
+  second half open: a `numeric` claim's prose could be reworded after the freeze
+  without moving a single hashed byte, so a check that established one thing could be
+  described as establishing another.
+- **The anchor.** The claim hashes stop a builder from relaxing what is checked. They
+  do nothing about the same move one level up — narrowing the run's own success
+  criterion — which had no guard at all, because the criterion was not an artifact
+  until v1.6.0. `ar dispatch --check` now reports
+  `the anchored criterion was rewritten after the freeze`, and because the anchor has
+  to be written before the first claim and the freeze comes after it, the ordering is
+  forced rather than merely recommended.
 
 What is *not* hashed is `claims.jsonl` as a file. The battery rewrites verdicts into
 it on every run, so hashing the file would fire on every legitimate run and be
-ignored within a day. Freeze the criteria, never the results.
+ignored within a day. Freeze the criteria, never the results. The anchor follows the
+same rule: `met` — the discharge, and the claim ids it cites — sits deliberately
+outside the frozen projection, because the discharge is a statement *about* the
+criterion and has to stay writable after the freeze. It is kept honest by the check
+instead: every cited claim must exist and must be `verified`.
 
 The freeze is now **mandatory**, not opt-in. `ar verify` refuses (exit 3) unless a
 freeze exists, because an unfrozen run has nothing anchoring its criteria and its

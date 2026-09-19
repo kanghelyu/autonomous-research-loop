@@ -1143,3 +1143,68 @@ ladder in `references/protocol.md`, which is what `SKILL.md` points a reader at.
 instruction, and they drift. When a delegate is handed a capability, the brief must
 name the capability and say when to spend it; a tool that is present but
 unmentioned is a tool the delegate will not use.
+
+## 47. Every guard was local to a claim, so nothing guarded the question
+
+**What happened.** `decide_terminal()` reached `SOLVED` on "no open claim, at least one
+verified, none failed, every gate closed". The run's own question appears nowhere in
+that condition -- it is stored, echoed into every delegation message and printed at the
+top of `NEXT_STEP.md`, and it is never compared with anything. Meanwhile the sharpened
+question and the operational success criterion produced at SCOPE existed only as prose
+in `decisions.md` and in a sub-agent's reply. So the engine could certify a set of
+claims and hand over a paper without ever asking whether that set answered the question
+it was created with, and the evidence needed to notice would not have been on disk.
+
+This is the one failure mode the existing guarantees cannot reach, because all of them
+are local to a claim: the criteria freeze stops a claim's criterion from moving, the
+battery stops a claim from passing unverified, the delegation gate stops a phase from
+closing silently. Every one of them is silent about the *set*.
+
+A second, narrower hole sat inside the first. `CRITERIA_FIELDS` -- the projection the
+freeze hashes -- held `kind, script, artifact, columns, params, sympy, limits,
+counterexample_search, lean`. Not `statement`, not `latex`. A criterion is two things
+at once, what is checked and what it is claimed to establish, and only the first was
+frozen: a numeric claim's prose could be reworded after the freeze without moving a
+single hashed byte.
+
+**False verdict it would have produced.** `SOLVED`, on a paper whose statements are
+each individually machine-checked and whose subject is adjacent to the question asked.
+It is indistinguishable from a correct run in every artifact the engine produced. The
+longer the run, the more likely it is: each round is locally on-target, and the drift
+is in the composition.
+
+**Fix.** `anchor.json`, written and checked by `scripts/arlib/anchor.py`:
+
+- `ar init` **copies** the question into it. Nothing downstream retypes it, and
+  `ar status` reports `the anchored question no longer matches run.json` if the two
+  diverge, instead of picking a winner.
+- `ar anchor --sharpened ... --criterion ...` writes the criterion, and is **refused
+  once a claim exists**. That refusal is the load-bearing part: a criterion written
+  after the claim set is a criterion fitted to what was proved, and it would happen
+  *before* the freeze, so nothing else could catch it.
+- `G0`, whose text already asserted that a criterion exists, now requires one. It had
+  been satisfiable by asserting the gate.
+- `criteria_hash` folds the anchor's stamp in, and `tamper_check` reports
+  `the anchored criterion was rewritten after the freeze`.
+- `G7` is derived from the file on every read of `unmet_gates()`; `ar gate --gate G7`
+  and `Run.set_gate("G7", ...)` both refuse. `SOLVED` requires it. A run whose claims
+  all pass but which never discharges the anchor ends `PARTIAL`, with the reason
+  naming the anchor.
+- `CRITERIA_FIELDS` gained `statement` and `latex`.
+- `NEXT_STEP.md` now opens with the sharpened question, the criterion, the discharge
+  and the unmet gates, so re-anchoring happens on every round rather than once at the
+  start -- the cheapest of these changes and plausibly the one that matters most over a
+  long run.
+
+**What it deliberately does not claim.** The engine checks that the cited claims passed
+the battery, that the criterion has not moved and that the question was not retyped. It
+cannot check that those claims *imply* the criterion; that is a judgement, not a check.
+So the criterion and the claims offered as its discharge are printed in every
+deliverable next to the result, and `arl-scope-keeper` is briefed to say when the
+criterion itself looks narrowed to fit the claims. Naming that limit is the point: a
+guard that overstates its reach is worse than no guard, because it is trusted.
+
+**Retro-compatibility.** `create()` sets `anchor_required`; a tree written before this
+release does not carry the key and is not held to G7. The curated `examples/` were
+therefore left untouched -- they are evidence from the engine that produced them, and
+rewriting them to satisfy a new check is the defect item 45 already records.

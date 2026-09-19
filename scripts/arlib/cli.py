@@ -10,6 +10,7 @@ import json
 import pathlib
 import sys
 
+from . import anchor as an
 from . import dispatch as dp
 from . import driver as drv
 from . import exec as ex
@@ -146,12 +147,46 @@ def cmd_gate(a) -> int:
     phase whose delegation was silently skipped -- the work done inline with no
     trace, and no gate the wiser. A dispatch entry of any result satisfies this;
     silence does not.
+
+    G0 carries a fourth prerequisite: a written anchor. G0's own text is "the
+    research question is precise and the success criterion is operational", which is
+    a claim about a written object -- and there was no written object, so the gate was
+    satisfied by asserting the gate. It now requires `anchor.json` to hold a
+    non-empty sharpened question and criterion.
+
+    G7 is derived from `anchor.json` and is refused here outright. Closing by hand
+    the one gate that ties the certified claims back to the question would put it on
+    the same footing as the gates it exists to audit.
     """
     run = _run(a.run)
+    if a.gate in st.DERIVED_GATES:
+        print(f"gate {a.gate} is derived from anchor.json and cannot be set by hand. "
+              "Record the discharge with `ar anchor --run <DIR> --met --claims C1[,C2] "
+              "--how \"...\"`; the engine re-reads it, and it is satisfied only when "
+              "every claim it cites passed the battery.", file=sys.stderr)
+        return 2
     if a.ok and not a.evidence:
         print("gate --ok true requires --evidence <file-or-claim-id that closes the gate>",
               file=sys.stderr)
         return 2
+    if a.ok and a.gate == "G0":
+        # G0 says "the research question is precise and the success criterion is
+        # operational". That is a claim about a written object, and until v1.6.0
+        # there was no written object: the criterion lived in the assumption ledger
+        # and a sub-agent's reply, so G0 was satisfied by asserting G0.
+        st_anchor = run.anchor_state()
+        if not st_anchor["filled"]:
+            print("gate G0 requires a written anchor: the sharpened question and the "
+                  "operational success criterion. Record them with `ar anchor --run "
+                  "<DIR> --sharpened \"...\" --criterion \"...\"`. G0 asserts that a "
+                  "criterion exists; it cannot be closed on the strength of one that "
+                  "was never written down.", file=sys.stderr)
+            return 2
+        if st_anchor["question_moved"]:
+            print("gate G0: the anchored question no longer matches run.json's "
+                  "question. The run is no longer answering the question it was "
+                  "created with.", file=sys.stderr)
+            return 2
     if a.ok:
         need = GATE_PHASE.get(a.gate)
         if need:
@@ -192,6 +227,52 @@ GATE_PHASE = {
     "G0": "SCOPE", "G1": "LITERATURE", "G2": "HYPOTHESIS", "G3": "EXECUTE",
     "G5": "REVIEW", "G6": "PAPER",
 }
+
+
+def cmd_anchor(a) -> int:
+    """Write, discharge or inspect the run's anchor to its own question.
+
+    Three modes, and the mode is inferred from the flags rather than named, because
+    a mistyped mode on this command is a mistyped answer about what the run was for:
+
+    * `--sharpened ... --criterion ...` fixes what the question was narrowed to and
+      what would count as answering it. Refused once a claim exists: a criterion
+      written after the claim set is a criterion fitted to what was proved.
+    * `--met --claims C1[,C2] --how "..."` records which claims carry the criterion.
+      This is a judgement, and it is written down so that it can be audited; the
+      engine checks the part that is checkable, namely that every cited claim exists
+      and passed the battery.
+    * neither flag prints the anchor and its state.
+    """
+    run = _run(a.run)
+    if getattr(a, "met", False):
+        try:
+            met = an.discharge(run, a.claims.split(",") if a.claims else [], a.how or "")
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        run.heartbeat("anchor.discharge", result="done", claims=len(met["claims"]))
+        print(json.dumps(met, indent=2, ensure_ascii=False))
+        print(f"\nanchor: {run.anchor_state()['why']}")
+        print(f"gates unmet: {run.unmet_gates() or 'none'}")
+        return 0
+
+    if a.sharpened or a.criterion:
+        try:
+            rec = an.write(run, a.sharpened or "", a.criterion or "")
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        run.heartbeat("anchor.write", result="done",
+                      sharpened_sha=an._sha16(rec["sharpened"]))
+        print(json.dumps(an.frozen_projection(rec), indent=2, ensure_ascii=False))
+        print(f"\nstamp: {rec['sha16']}  (this is what the criteria freeze hashes)")
+        return 0
+
+    cur = an.load(run)
+    print(json.dumps(cur, indent=2, ensure_ascii=False))
+    print(f"\nanchor: {run.anchor_state()['why']}")
+    return 0
 
 
 def cmd_lit(a) -> int:
@@ -400,6 +481,21 @@ def build() -> argparse.ArgumentParser:
     q.add_argument("--assumption", required=True)
     q.add_argument("--risk", required=True)
     q.set_defaults(fn=cmd_decision)
+
+    q = sub.add_parser("anchor",
+                       help="what the run was asked: sharpen it, discharge it, or read it")
+    q.add_argument("--run", required=True)
+    q.add_argument("--sharpened", default="",
+                   help="the precise restatement of the question (SCOPE; before any claim)")
+    q.add_argument("--criterion", default="",
+                   help="what must be exhibited for the run to claim success")
+    q.add_argument("--met", action="store_true",
+                   help="record which claims discharge the criterion (closes G7)")
+    q.add_argument("--claims", default="",
+                   help="comma-separated claim ids that carry the criterion, with --met")
+    q.add_argument("--how", default="",
+                   help="one sentence on how those claims discharge it, with --met")
+    q.set_defaults(fn=cmd_anchor)
 
     q = sub.add_parser("lit", help="record a literature pass (broad survey or targeted)")
     q.add_argument("--run", required=True)

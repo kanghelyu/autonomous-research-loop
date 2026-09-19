@@ -19,9 +19,11 @@ Checked:
      README states about it.
   7. `agents/*.md` is byte-identical to what `scripts/write_agents.py` generates
      -- the files are generated, so a hand-edit to one is drift, not an edit.
+  8. The documented gate list equals the implemented one, in both directions and
+     in order -- a gate missing from the list reads as a gate nobody has to close.
 
-Run it after touching the channel set, the CLI surface, the run layout, the
-vendored MathAtlas snapshot, or the sub-agent definitions:
+Run it after touching the channel set, the gate set, the CLI surface, the run
+layout, the vendored MathAtlas snapshot, or the sub-agent definitions:
 
     python scripts/check_docs.py            # exit 0 = consistent
 """
@@ -66,7 +68,7 @@ NUMBER_WORDS = {
     36: "thirty-six", 37: "thirty-seven", 38: "thirty-eight",
     39: "thirty-nine", 40: "forty", 41: "forty-one",
     42: "forty-two", 43: "forty-three", 44: "forty-four", 45: "forty-five",
-    46: "forty-six",
+    46: "forty-six", 47: "forty-seven",
 }
 
 problems: list[str] = []
@@ -290,6 +292,32 @@ def check_agents() -> None:
         problems.append(f"agents/ drifts from write_agents.py: {d}")
 
 
+def check_gates(text: str) -> None:
+    """The documented gate list must equal the implemented one, in both directions.
+
+    Same defect class as the channel count (item 44): a list of gates in prose,
+    about something the code owns, with nothing comparing the two. G7 was added in
+    v1.6.0 and is derived rather than stored, which makes it *more* important that a
+    reader can trust the documented set: a gate missing from the list reads as a gate
+    that does not have to be closed.
+    """
+    try:
+        import arlib.state as _st
+    except Exception as exc:  # pragma: no cover - import failure is the report
+        problems.append(f"could not import scripts/arlib/state.py: {exc}")
+        return
+    block = re.search(r"## Gates\s*\n+```\n(.*?)```", text, re.S)
+    if not block:
+        problems.append("no ```-fenced gate block under a '## Gates' heading")
+        return
+    documented = re.findall(r"^(G\d+)\s", block.group(1), re.M)
+    implemented = list(_st.GATES)
+    if documented != implemented:
+        problems.append(
+            f"the documented gate list {documented} differs from the implemented "
+            f"{implemented} (order and membership both count)")
+
+
 def main() -> int:
     text = docs_text()
     check_channels(text)
@@ -297,6 +325,7 @@ def main() -> int:
     check_layout(text)
     check_mathatlas(text)
     check_pitfalls(text)
+    check_gates(text)
     check_agents()
 
     if problems:
@@ -305,8 +334,8 @@ def main() -> int:
             print("  -", p)
         return 1
     n = len(implemented_channels())
-    print(f"OK -- {n} channels, all subcommands, the documented run layout and the "
-          f"MathAtlas bridge agree with the implementation")
+    print(f"OK -- {n} channels, {len(st.GATES)} gates, all subcommands, the documented "
+          f"run layout and the MathAtlas bridge agree with the implementation")
     return 0
 
 

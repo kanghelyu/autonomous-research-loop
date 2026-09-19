@@ -51,6 +51,12 @@ import pathlib
 #: record is a result, a comment, or a gap, and is allowed to change.
 CRITERIA_FIELDS = (
     "kind", "script", "artifact",
+    # `statement` and `latex` are here because a criterion is two things at once:
+    # what is checked, and what it is claimed to establish. Freezing only the
+    # machine-checked fields left the second half open -- a numeric claim's prose
+    # could be reworded after the freeze without moving a single hashed byte, so a
+    # check that established one thing could be described as establishing another.
+    "statement", "latex",
     "columns", "params", "sympy", "limits",
     "counterexample_search",
     "lean",
@@ -70,11 +76,17 @@ ROLES = {
         "purpose": "turn the user's question verbatim into a precise question with an "
                    "operational success criterion, and enumerate the failure modes that "
                    "would make a 'yes' meaningless",
-        "writes": ["decisions.md"],
-        "returns": "the sharpened question, the success criterion, and the assumptions "
-                   "taken instead of asking",
+        "writes": ["decisions.md", "anchor.json"],
+        "returns": "the sharpened question, the success criterion, the anchor stamp, and "
+                   "the assumptions taken instead of asking",
         "never": ["claims.jsonl", "artifacts/", "any verdict"],
         "max_turns": 20,
+        "note": "the criterion is not a paragraph in your reply, it is an artifact: write "
+                "it with `ar anchor --run <RUN> --sharpened \"...\" --criterion \"...\"`. "
+                "The run's verbatim question is already in that file -- do not retype it. "
+                "The write is REFUSED once a claim exists, so it must happen before the "
+                "claim set, or the criterion can be shaped to fit what was proved. G0 "
+                "cannot be closed without it.",
     },
     "arl-literature": {
         "phase": ("LITERATURE", "EXECUTE"),
@@ -161,29 +173,43 @@ ROLES = {
     "arl-scope-keeper": {
         "phase": "REVIEW",
         "count": 1,
-        "purpose": "ask one question about the round that just happened: does it "
-                   "advance the gate that is actually unmet, or is it polishing a "
-                   "side result?",
+        "purpose": "ask two questions about the round that just happened: does it "
+                   "advance the gate that is actually unmet, and does the claim set "
+                   "still answer the question the run anchored itself to?",
         "writes": ["review/", "decisions.md"],
-        "returns": "a verdict of on-target / off-target with the evidence, and the "
+        "returns": "a verdict of on-target / off-target with the evidence, a drift line "
+                   "naming any claim no longer on the criterion's path, and the "
                    "contradictions found between the deliverable and the ledger",
         "never": ["claims.jsonl", "any verdict on a claim"],
         "max_turns": 25,
         "note": "this role exists because the failure it detects is invisible from "
                 "inside the round: a run can pass every gate while working on the "
                 "wrong lemma. It is the cheapest role and the one that has caught "
-                "the most, and it must be dispatched with a fresh context",
+                "the most, and it must be dispatched with a fresh context. Read "
+                "`anchor.json` as well as `run.json`: the mechanism the rest of the "
+                "engine cannot provide is a reader who compares the claims against the "
+                "criterion, and say so explicitly when the criterion looks narrowed to "
+                "fit what the existing claims happen to show.",
     },
     "arl-writer": {
         "phase": "PAPER",
         "count": 1,
-        "purpose": "render the deliverable from the claim ledger, with the open "
-                   "problems and the assumption ledger as mandatory sections",
+        "purpose": "render the deliverable from the claim ledger, with the anchored "
+                   "criterion, the open problems and the assumption ledger as mandatory "
+                   "sections",
         "writes": ["paper/"],
-        "returns": "the deliverable paths and the terminal state they state",
+        "returns": "the deliverable paths, the terminal state they state, and the "
+                   "anchored criterion copied from anchor.json",
         "never": ["claims.jsonl", "state a result more strongly than its verdict",
-                  "omit the Lean coverage", "any verdict"],
+                  "omit the Lean coverage",
+                  "write the anchor discharge (that is the orchestrator's, not the "
+                  "renderer's)",
+                  "any verdict"],
         "max_turns": 40,
+        "note": "the deliverable must print the anchored criterion and the claims "
+                "offered as its discharge, verbatim from anchor.json. No mechanism can "
+                "check that those claims imply the criterion, so the only thing that "
+                "makes the step auditable is that the reader can see both side by side.",
     },
 }
 
@@ -410,7 +436,14 @@ def _criteria_projection(claim: dict) -> dict:
 
 
 def criteria_hash(run) -> dict:
-    """Hash the criteria, and only the criteria."""
+    """Hash the criteria, and only the criteria.
+
+    Includes the anchor's stamp. The claim criteria stop a builder from relaxing what
+    is checked; the anchor's stop the *question* from being relaxed, which is the
+    same move one level up and had no guard at all: a run could narrow, widen or
+    replace its success criterion after the fact and every claim hash would still
+    match.
+    """
     claims = {}
     try:
         for c in run.claims():
@@ -427,13 +460,21 @@ def criteria_hash(run) -> dict:
         p = base / name
         if p.is_file():
             engine[name] = hashlib.sha256(p.read_bytes()).hexdigest()
-    return {"claims": claims, "engine": engine}
+    anchor = None
+    ap = run.root / "anchor.json"
+    if ap.is_file():
+        try:
+            anchor = json.loads(ap.read_text(encoding="utf-8")).get("sha16")
+        except (OSError, ValueError):
+            anchor = None
+    return {"claims": claims, "engine": engine, "anchor": anchor}
 
 
 def freeze(run) -> dict:
     """Record the criteria. After this, a change to a criterion is a defect."""
     h = criteria_hash(run)
-    rec = {"ts": None, "claims": h["claims"], "engine": h["engine"]}
+    rec = {"ts": None, "claims": h["claims"], "engine": h["engine"],
+           "anchor": h["anchor"]}
     try:
         from .state import _now
         rec["ts"] = _now()
@@ -442,7 +483,8 @@ def freeze(run) -> dict:
     (run.root / "criteria.freeze.json").write_text(
         json.dumps(rec, indent=2, ensure_ascii=False), encoding="utf-8")
     run.heartbeat("dispatch.freeze", result="done",
-                  claims=len(h["claims"]), engine=len(h["engine"]))
+                  claims=len(h["claims"]), engine=len(h["engine"]),
+                  anchor=h["anchor"] or "-")
     return rec
 
 
@@ -473,19 +515,22 @@ def tamper_check(run) -> dict:
         if cid not in now["claims"]:
             removed.append(cid)
     eng = [k for k, v in now["engine"].items() if was.get("engine", {}).get(k) != v]
+    anchor_moved = was.get("anchor") != now.get("anchor")
 
-    ok = not (changed or added or removed or eng)
+    ok = not (changed or added or removed or eng or anchor_moved)
     why = ("criteria unchanged since the freeze" if ok else
            "criteria changed after the freeze: "
            + "; ".join(x for x in (
                f"modified {sorted(changed)}" if changed else "",
                f"added {sorted(added)}" if added else "",
                f"removed {sorted(removed)}" if removed else "",
+               ("the anchored criterion was rewritten after the freeze"
+                if anchor_moved else ""),
                f"engine modules changed {sorted(eng)}" if eng else "",
            ) if x))
     return {"frozen": True, "ok": ok, "reason": why,
             "changed": changed, "added": added, "removed": removed,
-            "engine_changed": eng}
+            "engine_changed": eng, "anchor_moved": anchor_moved}
 
 
 # --------------------------------------------------------------------- ledger

@@ -30,6 +30,7 @@ import pathlib
 import re
 import textwrap
 
+from . import anchor as an
 from . import exec as ex
 from . import lean as leanch
 from . import render as rd
@@ -188,6 +189,14 @@ def fixture_solved(run) -> dict:
         "Solved = every registered claim passes all channels and no gate is unmet. "
         "Anything less is reported as PARTIAL or EXHAUSTED rather than rounded up.",
         "A weaker success criterion would let a partially verified result be presented as final.")
+    an.write(
+        run,
+        "For all n >= 0, sum_k C(n,k)^2 = C(2n,n); established both by exact computation "
+        "and by a kernel-checked Lean 4 + Mathlib proof of the same statement.",
+        "Success = the identity C1 verified on the numeric and symbolic channels, the same "
+        "statement formalized as C3 with the Lean channels passing and the statement surviving "
+        "the anchors, weak-tactic probe and back-translation checks. A formalization of a "
+        "weaker statement, or a numeric table alone, does not meet it.")
     run.set_gate("G0", True)
     log.append("SCOPE: 2 decisions recorded, success criterion operationalized")
 
@@ -315,6 +324,16 @@ def fixture_solved(run) -> dict:
     run.set_gate("G6", True)
 
     run.mark_phase("PAPER", note="render the deliverable")
+    # The last thing the run does before writing its paper is say, in one sentence,
+    # which claims it is claiming answer the anchored criterion. Refused unless every
+    # cited claim is `verified`, so this cannot be used to round a partial result up.
+    an.discharge(
+        run, ["C1", "C3"],
+        "C1 is the identity itself, checked symbolically, recomputed row-wise and "
+        "falsified over n <= 200; C3 is the same statement in Lean 4 + Mathlib, whose "
+        "fidelity channels exclude the weakened formalization that the first round "
+        "produced. C2 is a companion identity and is not offered as meeting the criterion.")
+    log.append("PAPER: anchored criterion discharged by C1 (numeric/symbolic) and C3 (Lean)")
     return {"log": log, "claims": n, "render": ["html", "tex"]}
 
 
@@ -327,6 +346,13 @@ def fixture_exhausted(run) -> dict:
         "Report the refutation with the data that produced it and stop. Do not weaken the "
         "statement into something true and present that as the result.",
         "Weakening would manufacture a success that the mathematics does not support.")
+    an.write(
+        run,
+        "Does sum_k C(n,k)^2 = C(2n,n) + 1 hold for every n >= 0?",
+        "Success = the candidate conjecture verified on the numeric, symbolic and "
+        "recomputation channels for every n >= 0. A refutation is a complete answer too, "
+        "and is reported as the negative result it is; what is not an answer is a weakened "
+        "variant that happens to hold.")
     run.set_gate("G0", True)
     run.set_gate("G1", True)
 
@@ -383,6 +409,14 @@ def fixture_fabrication(run) -> dict:
     run.log_decision("Is a hand-typed table acceptable as evidence?",
                      "No. Output must be produced by executed code with recorded provenance.",
                      "Accepting typed-in tables is exactly the fabricated-data failure mode.")
+    an.write(
+        run,
+        "Does the declared closed form match computed values of sum_k C(n,k)^2 for "
+        "n = 0..7?",
+        "Success = every row of the reported table is reproduced by executing the "
+        "declared script through the provenance layer, with the anti-fabrication channels "
+        "passing. A table that agrees with the closed form but was typed rather than "
+        "computed does not meet it.")
     run.set_gate("G0", True)
     run.set_gate("G1", True)
     run.set_gate("G2", True)
@@ -527,8 +561,12 @@ def deliverable_check(run, path: pathlib.Path, terminal: str | None) -> dict:
 
 # ------------------------------------------------------------- agent handshake
 PHASE_INSTRUCTION = {
-    "SCOPE": ("Restate the research question precisely, define the operational success criterion, "
-              "and record every ambiguity as a default assumption in the ledger. Do not ask."),
+    "SCOPE": ("Restate the research question precisely and define the operational success "
+              "criterion -- write both into `anchor.json` with `ar anchor --sharpened \"...\" "
+              "--criterion \"...\"`. It must happen now, before the first claim exists: a "
+              "criterion written after the claim set is a criterion fitted to what was "
+              "proved. G0 cannot be closed without it. Record every ambiguity as a default "
+              "assumption in the ledger. Do not ask."),
     "LITERATURE": ("Establish whether the result is already known and whether the run should be a "
                    "novelty attempt or a verification attempt. Record prior art as a finding, "
                    "not as a failure to hide."),
@@ -555,11 +593,31 @@ def agent_next(run) -> pathlib.Path:
     phase = run.meta["phase"]
     run.heartbeat("next", phase=phase, claims=len(run.claims()),
                   budget_left=json.dumps(run.budget_left()))
+    ast_ = run.anchor_state()
     lines = [
         f"# NEXT STEP -- phase {phase}",
         "",
         f"**Research question**: {run.meta['question']}",
         f"**Iteration**: {run.meta['iteration']}  **Budget left**: {run.budget_left()}",
+        "",
+        "## The criterion this run must discharge",
+        "",
+        "The question above is the one the run was created with, copied verbatim. What",
+        "it was narrowed to, and what counts as answering it, live in `anchor.json`:",
+        "",
+        f"- **Sharpened**: {ast_.get('sharpened') or '(not written yet -- `ar anchor --sharpened \"...\" --criterion \"...\"`)'}",
+        f"- **Criterion**: {ast_.get('criterion') or '(not written yet)'}",
+        f"- **Discharge**: {('claims ' + ', '.join(ast_['claims']) + ' -- ' + ast_['why']) if ast_['discharged'] else '(not recorded)'}",
+        "",
+        f"**Anchor state**: {ast_['why']}",
+        "",
+        "## Gates unmet",
+        "",
+        (", ".join(run.unmet_gates()) or "none -- the only thing that can still move the "
+         "terminal state is the claim statuses themselves"),
+        "",
+        "The gate list is why the next action is the next action. A round that closes a",
+        "gate already closed is off-target however good the work is.",
         "",
         "## Instruction",
         "",
@@ -570,7 +628,11 @@ def agent_next(run) -> pathlib.Path:
         "- Never ask the user anything. Record the assumption in the ledger and continue.",
         "- Never put a number in a claim that was not produced by an executed artifact.",
         "- Never leave `sorry` in a Lean file, and never weaken a statement to make it compile.",
-        "- Never edit a verification criterion to make a check pass.",
+        "- Never edit a verification criterion to make a check pass. The anchored criterion is "
+        "frozen with them: `ar dispatch --freeze` hashes `anchor.json`, so rewriting the "
+        "criterion after the freeze is a tamper, not a clarification.",
+        "- Never reword a claim's statement to fit what was checked; the statement is part of "
+        "the frozen criterion.",
         "- Never close a phase gate without a recorded literature pass for that phase "
         "(broad survey, or a targeted `ar lit --phase EXECUTE --claim <id>` pass for the core proof).",
         "- Never close a phase gate before recording the dispatch the plan asks for. Every role "
@@ -583,6 +645,9 @@ def agent_next(run) -> pathlib.Path:
         "## Available commands",
         "",
         "```",
+        "ar anchor   --run DIR                              # what this run was asked",
+        "ar anchor   --run DIR --sharpened \"...\" --criterion \"...\"   # SCOPE, before any claim",
+        "ar anchor   --run DIR --met --claims C1,C3 --how \"...\"      # close G7",
         "ar exec     --run DIR --script F --artifact ID     # run + record provenance",
         "ar add-claim --run DIR --json FILE                 # register a claim",
         "ar roundtrip --run DIR --claim ID --informal TEXT --verdict match|mismatch",

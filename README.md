@@ -129,7 +129,7 @@ Mathlib checkout under `~/WorkBuddy AI/*/lean/mathlib4`, `~/mathlib4`,
 
 ### 6. What the agent should do next
 
-Read `SKILL.md`. It is the operating contract: the four hard guarantees, the
+Read `SKILL.md`. It is the operating contract: the five hard guarantees, the
 phase list, the hard rules, and the ten-channel verification battery. The
 non-negotiable rule is that the loop must never ask the user a question during a
 run — ambiguities are recorded in `decisions.md` with a default assumption and
@@ -145,6 +145,9 @@ AR=./scripts/ar
 $AR init --run ./runs/myquestion \
   --question "Verify and formalize: sum_{k=0}^{n} C(n,k)^2 = C(2n,n)"
 
+$AR anchor --run ./runs/myquestion --sharpened "the identity holds for every n >= 0" \
+           --criterion "C1 verified on the numeric and symbolic channels, and C1's \
+statement formalized in Lean with the fidelity channels passing"
 $AR next     --run ./runs/myquestion   # instruction for the current phase
 $AR dispatch --run ./runs/myquestion   # the sub-agent plan for this phase
 $AR add-claim --run ./runs/myquestion --json workstreams/C1.json   # register a claim
@@ -152,8 +155,15 @@ $AR dispatch --run ./runs/myquestion --freeze   # hash the criteria, once
 $AR verify   --run ./runs/myquestion   # run the ten-channel battery
 $AR gate     --run ./runs/myquestion --gate G2 --ok true \
              --evidence workstreams/C1.json
+$AR anchor   --run ./runs/myquestion --met --claims C1 --how "C1 is the identity, \
+checked symbolically and recomputed row-wise"        # offer the answer; closes G7
 $AR render   --run ./runs/myquestion   # write the deliverable
 ```
+
+`ar anchor --sharpened ... --criterion ...` goes **before the first claim**, and is
+refused afterwards: a criterion written after the claim set is a criterion fitted to
+what was proved. `G0` will not close without it, and `SOLVED` is unreachable until
+`ar anchor --met` names claims that all passed the battery.
 
 `ar gate --ok true` does not close on evidence alone: it also requires the phase's
 recorded literature pass (`ar lit`) and an `ar dispatch --record` entry for every
@@ -223,8 +233,8 @@ None of them is "asked the user".
 
 | State | Condition | Deliverable |
 |---|---|---|
-| `SOLVED` | every claim verified, no gate unmet | `paper/paper.html`, `paper/paper.tex` |
-| `PARTIAL` | some verified, some refuted or open | paper with an explicit open-problem section |
+| `SOLVED` | every claim verified, no gate unmet **including G7** (the anchored criterion is discharged by claims that passed the battery) | `paper/paper.html`, `paper/paper.tex` |
+| `PARTIAL` | some verified, some refuted or open — **or** every claim verified and the anchored criterion was never discharged | paper with an explicit open-problem section |
 | `EXHAUSTED` | budget spent, or every candidate refuted | `paper/negative_result.md` |
 
 ## Examples
@@ -305,6 +315,8 @@ reported as refuted.
 ```
 <run>/
   run.json                    phase, iteration, budgets, gates, terminal state
+  anchor.json                 what the run was asked: the verbatim question, the
+                              sharpened question, the criterion, the discharge
   progress.log                heartbeat, one flushed JSON line per step, with timings
   decisions.md                assumption ledger, append-only
   claims.jsonl                claims with per-channel verdicts
@@ -319,6 +331,39 @@ reported as refuted.
   paper/                      deliverable
   NEXT_STEP.md                instruction for the current phase
 ```
+
+## Anchoring the run to its question
+
+The drift this guards against is not a defect in any claim. Every round can be
+correct, every channel can pass, and the *set* of claims can still have become a
+neighbouring problem. No other guard in the engine can see that, because every other
+guard is local to a claim: the freeze stops a claim's criterion from moving, the
+battery stops a claim from passing unverified, and neither asks whether the claims
+answer what was asked. `decide_terminal` used to report `SOLVED` on "no open claim,
+some verified, no failed, every gate closed" — a condition the question does not
+appear in.
+
+`anchor.json` is the fix, and it is one file with three roles:
+
+| Piece | When | What it stops |
+|---|---|---|
+| The verbatim question, **copied** from `run.json` by `ar init` | at init | a retyped question, which is a paraphrase, which is the drift itself |
+| The sharpened question and the operational criterion, written by `ar anchor --sharpened ... --criterion ...` | in SCOPE, **refused once a claim exists** | a criterion fitted to what was already proved — the one criterion-edit the freeze cannot catch, because it happens before the freeze |
+| The discharge, `ar anchor --met --claims C1,C3 --how "..."` | at PAPER | "we proved things" silently becoming "we answered the question" |
+
+`ar dispatch --freeze` hashes the criterion together with the claim criteria, so
+narrowing it after the freeze is reported as a tamper rather than a clarification.
+Gate `G7` is derived from the file on every read and `ar gate --gate G7` is refused:
+the gate that ties the certified claims back to the question must not be closable by
+the run it audits. `SOLVED` is unreachable while `G7` is unmet, and a run whose claims
+all pass but which never discharges the anchor ends `PARTIAL` and says why.
+
+**What it cannot do.** It checks that the cited claims passed the battery, that the
+criterion has not moved, and that the question was not retyped. It cannot check that
+those claims *imply* the criterion — that is a judgement. So the criterion and the
+claims offered as its discharge are printed in every deliverable, next to the result,
+and `arl-scope-keeper` is dispatched against the same file during `REVIEW` with the
+instruction to say when the criterion itself looks narrowed to fit the claims.
 
 ## The statement-fidelity loop
 
@@ -399,6 +444,15 @@ claim nothing could check stays `open`.
 - Never write the deliverable before the run's outcome is fixed. A report that
   states its own terminal state as `None` is a defect in the artifact, not a
   formatting nit; `ar render` fails if it detects one.
+- Never retype the research question, and never write the criterion after the first
+  claim. `anchor.json` holds the verbatim copy, `ar anchor` will not overwrite it, and
+  the criterion write is refused once a claim exists — a criterion written after the
+  claim set is a criterion fitted to what was proved.
+- Never close `G7` by hand and never let a discharge cite a claim that did not pass
+  the battery. `ar gate --gate G7` refuses (exit 2); the gate is derived from
+  `anchor.json` and satisfied only by `ar anchor --met` over verified claims.
+- Never let the writer discharge the anchor. The agent that renders the result must
+  not also certify that it answers the question.
 
 ## Keeping the docs honest
 
@@ -406,12 +460,13 @@ claim nothing could check stays `open`.
 ./scripts/check_docs.py
 ```
 
-Asserts that the channel set, the CLI surface, the documented run layout, the
-vendored MathAtlas manifest and the generated `agents/*.md` all agree with the
-implementation, in both directions: an implemented channel that is undocumented fails
-the check just as an undocumented one does, a stated channel count that disagrees with
-`verify.py` fails too, and a hand-edit to a generated agent file fails here instead of
-surviving until the next regeneration silently reverts it.
+Asserts that the channel set, the gate list, the CLI surface, the documented run
+layout, the vendored MathAtlas manifest and the generated `agents/*.md` all agree with
+the implementation, in both directions: an implemented channel that is undocumented
+fails the check just as an undocumented one does, a stated channel count that disagrees
+with `verify.py` fails too, a gate missing from `references/protocol.md`'s list fails
+because the list is compared with `state.GATES`, and a hand-edit to a generated agent
+file fails here instead of surviving until the next regeneration silently reverts it.
 
 It was validated by injecting six inconsistencies and confirming each is caught:
 a stale channel name, a removed subcommand, a hyphenated channel count, a
@@ -431,7 +486,7 @@ because it is trusted.
 - `agents/` — eight role definitions as markdown plus YAML frontmatter, generated by
   `scripts/write_agents.py` (edit the generator, not the files; `--check` fails on
   drift).
-- `references/pitfalls.md` — forty-six defects found while building this, each
+- `references/pitfalls.md` — forty-seven defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing

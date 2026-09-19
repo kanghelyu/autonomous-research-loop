@@ -43,7 +43,14 @@ GATES = {
           "plus at least one independent mathematical channel",
     "G5": "adversarial review ran a counterexample search and listed surviving gaps",
     "G6": "deliverable written, including open problems, assumption ledger and failure archive",
+    "G7": "the anchored success criterion is discharged by claims that passed the battery",
 }
+
+#: G7 is derived, never set by hand: it is `anchor.state()`. Letting an agent close
+#: it with `ar gate --gate G7 --ok true` would put the one check that ties the
+#: verdict back to the question on the same footing as the checks it is meant to
+#: audit. `cli.cmd_gate` refuses it for that reason.
+DERIVED_GATES = ("G7",)
 
 
 def _now() -> str:
@@ -95,8 +102,18 @@ class Run:
             "gate_evidence": {},
             "blocked_reentries": [],
             "stalled_rounds": 0,
+            # Set by `create`, read by `anchor.state`. A tree written before the
+            # anchor guard existed carries no such key and is therefore not held to
+            # it -- the same precedent as the criteria freeze, so that adding a
+            # guard never retroactively changes the verdict of an existing run.
+            "anchor_required": True,
         }
         run._save()
+        # After `_save`, so the copy is taken from the persisted question rather
+        # than from the argument: `anchor.json` must record what the run was
+        # actually created with, not what this function was handed.
+        from . import anchor as _anchor
+        _anchor.seed(run)
         (run.root / "decisions.md").write_text(
             "# Assumption ledger\n\n"
             "Every point where the loop would otherwise have asked the user is recorded here as a\n"
@@ -139,6 +156,13 @@ class Run:
 
     # ------------------------------------------------------------------- gates
     def set_gate(self, gate: str, ok: bool, note: str = "", evidence: str | None = None):
+        if gate in DERIVED_GATES:
+            raise ValueError(
+                f"{gate} is derived from anchor.json and cannot be set by hand: "
+                "record the discharge with `ar anchor --met --claims ... --how ...` "
+                "and let the engine re-read it. A gate whose value is a judgement "
+                "about the run's own relevance must not be closable by the part of "
+                "the run it audits.")
         self.meta["gates"][gate] = bool(ok)
         if ok:
             self.meta.setdefault("gate_evidence", {})[gate] = evidence or ""
@@ -147,7 +171,26 @@ class Run:
         self._save()
 
     def unmet_gates(self):
-        return [g for g, ok in self.meta["gates"].items() if not ok]
+        """Gates that are not closed. G7 is computed, not read.
+
+        Every other gate is a flag the orchestrator sets with cited evidence, which
+        is the right shape for a judgement about work that was done. G7 is different
+        in kind: it asserts that the certified claims still answer the question the
+        run was created with, and an assertion of that form is worth exactly as much
+        as the check behind it. So the flag in `run.json` is ignored and the value is
+        recomputed from `anchor.json` on every read.
+        """
+        gates = dict(self.meta["gates"])
+        from . import anchor as _anchor
+        st = _anchor.state(self)
+        for g in DERIVED_GATES:
+            if g in gates:
+                gates[g] = st["ok"] if st["required"] else True
+        return [g for g, ok in gates.items() if not ok]
+
+    def anchor_state(self) -> dict:
+        from . import anchor as _anchor
+        return _anchor.state(self)
 
     # ---------------------------------------------------------------- ledger
     def log_decision(self, question: str, assumption: str, risk: str, phase: str | None = None):
@@ -347,6 +390,20 @@ class Run:
             return None
         if verified and not failed and not self.unmet_gates():
             return "SOLVED", f"{len(verified)} assertion(s) passed every verification channel"
+        if verified and not failed:
+            # Everything the battery can check has passed, and the only thing
+            # standing between this run and SOLVED is the link back to the question.
+            # That is a terminal condition worth naming rather than a reason to keep
+            # looping: burning the budget to report EXHAUSTED would be less
+            # informative than saying plainly what is missing. It is also not an
+            # early degradation -- the claims are not being written down as weaker
+            # than they are; the run is refusing to claim it answered a question it
+            # never connected its claims to.
+            st = self.anchor_state()
+            if set(self.unmet_gates()) <= {"G7"}:
+                return "PARTIAL", (
+                    f"{len(verified)} assertion(s) passed every verification channel, but "
+                    f"the anchored success criterion was not discharged: {st['why']}")
         if verified and failed:
             return "PARTIAL", f"{len(verified)} passed, {len(failed)} refuted by counterexample"
         if failed and not verified:
@@ -366,6 +423,7 @@ class Run:
             f"terminal      : {m['terminal'] or '-'} {m['terminal_reason'] or ''}",
             f"budget left   : {self.budget_left()}",
             f"gates unmet   : {self.unmet_gates() or 'none'}",
+            f"anchor        : {self.anchor_state()['why']}",
             f"claims        : {by or 'none'}",
             f"failures      : {len(self.failures())}",
             f"decisions     : {self.decisions_count()}",

@@ -30,6 +30,36 @@ and it is the whole brief.
 
 4. **The assumptions you took instead of asking.** See below.
 
+## Write the criterion into the run, not into your reply
+
+Your first three outputs are not a report. They are an artifact, and they go into
+`anchor.json`:
+
+    ar anchor --run <RUN> --sharpened "<the restatement>" --criterion "<what must be exhibited>"
+
+Two things follow from that, and they are the reason this is a command rather than a
+paragraph in your answer:
+
+- The run's verbatim question is **copied into the same file at `ar init`**. Do not
+  retype it; `anchor.json` holds it already, and `ar anchor` refuses to overwrite it.
+  A retyped question is a paraphrase, and a paraphrase is the drift this file exists
+  to detect.
+- **The write is refused once a claim exists.** So this must happen now. A criterion
+  written after the claim set is a criterion fitted to what was proved, which is the
+  one thing the whole freeze apparatus cannot catch and this can.
+
+`ar gate --gate G0 --ok true` refuses until `anchor.json` holds both. G0's text is
+"the research question is precise and the success criterion is operational" — it
+asserts that a written criterion exists, and until this file existed it was satisfied
+by asserting the gate.
+
+The criterion must be **operational**: name what must be exhibited -- a proof, a
+counterexample, a table with a stated precision, a compiled Lean file -- and say which
+of those would count. "Show that X is interesting" is not a criterion, and neither is
+"verified claims" on its own: `ar anchor --met` will later ask *which* claims you offer
+as the answer, so a criterion that names the shape of the answer is the one that can be
+discharged honestly.
+
 ## The two rules
 
 **Never ask the user anything.** You cannot: the harness removes the question tool
@@ -52,10 +82,14 @@ this whole engine exists to prevent.
   or the engine.
 - Do not produce any verdict. Judgement belongs to the engine, not to you.
 - Do not search the literature. That is a separate dispatch with its own context.
+- Write the anchor with `ar anchor --sharpened ... --criterion ...` and nothing else
+  about it. You do not discharge it: which claims end up carrying the criterion is a
+  fact about a run that does not exist yet.
 
 ## Output
 
-Return: the sharpened question, the success criterion, the failure modes, and the
-assumption entries you appended. Keep it under 60 lines. If the question is
-ambiguous in a way that changes the answer, do not silently pick the easier
-reading -- record the ambiguity as an assumption and say which reading you took.
+Return: the sharpened question, the success criterion, the failure modes, the anchor
+stamp that `ar anchor` printed, and the assumption entries you appended. Keep it under
+60 lines. If the question is ambiguous in a way that changes the answer, do not
+silently pick the easier reading -- record the ambiguity as an assumption and say
+which reading you took.
