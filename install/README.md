@@ -9,6 +9,8 @@ anywhere, not about any particular research question.
 | `install-check.sh` | the acceptance test. Probes Python/sympy/Lean/mathlib, runs `check_docs.py`, the three test suites and an end-to-end fixture. Exit 0 means installed |
 | `mcp-lean-lsp.json` | the Lean language server's MCP entry, to merge into the machine's MCP config. Carries notes on the three ways it goes wrong |
 | `PROMPT.txt` | the sentence to paste at the agent that will do the install |
+| `attach.sh` | the one-copy arrangement: symlink the canonical workspace into every skills directory found, moving a diverging copy aside rather than deleting it |
+| `WEEKLY-PROMPT.md` | the sentence to paste at the host that runs the weekly review; it names `workflow/maintenance.md` rather than restating it |
 
 `install-check.sh` serves two layouts with one script, because it is the same acceptance test
 either way:
@@ -28,6 +30,11 @@ writes `~/Desktop/arl-handoff/` — this directory plus a copy of the skill tree
 it. The bundle is a **build artifact**: regenerate it, never edit it in place. A hand-edited
 bundle is a second copy of the same files with the same silent-drift problem that made five
 releases invisible to the runs that needed them.
+
+The bundle deliberately **excludes `runs/`, `issues/` and `retro/`**. Those are this
+repository's operational history; a bundle carrying them would plant a copy of the ledger on
+another machine, which is the same two-copies hazard one level down. A machine that needs
+the history clones the repository.
 
 ## What is deliberately not here
 

@@ -4,7 +4,7 @@
 无解的情况就停下并如实报告卡在哪一步。
 
 **这个包是什么**：一个"问题进去，论文或诚实的否定结果出来"的全自动科研循环引擎
-（v1.8.0）。数学与数学物理用。它自己跑文献核查、假设生成、数值/符号计算、Lean 4 +
+（v3.0.0）。数学与数学物理用。它自己跑文献核查、假设生成、数值/符号计算、Lean 4 +
 Mathlib 形式化、陈述保真修复、反例搜索和成文，最后落在三种终态之一：
 `SOLVED` / `PARTIAL` / `EXHAUSTED`。**全程不问用户任何问题。**
 
@@ -19,7 +19,9 @@ Mathlib 形式化、陈述保真修复、反例搜索和成文，最后落在三
 | `install-check.sh` | 验收脚本：探测依赖 + 跑引擎自检 + 三套断言 + 端到端 fixture |
 | `mcp-lean-lsp.json` | Lean 语言服务器的 MCP 配置片段，要合并进本机配置 |
 | `MANIFEST.txt` | 包内每个文件的 sha256，用来确认传输没损坏 |
-| `autonomous-research-loop/` | skill 本体（v1.8.0，1.3 MB，不含 `.git`） |
+| `attach.sh` | 把工作区挂进本机每个 skills 目录（换成符号链接，副本会被移到一边而不删除） |
+| `WEEKLY-PROMPT.md` | 粘给每周定时任务的那段指令：它只指向 `workflow/maintenance.md` |
+| `autonomous-research-loop/` | 工作区本体（v3.0.0，不含 `.git`，不含账本） |
 | `SKILL-FEEDBACK.md` | **提案，不是规则**：使用这套引擎的研究会话报回来的缺陷与教训，等待维护者裁决。**不要照着它改 skill，也不要把它当成本机的行为规范。** |
 
 ---
@@ -46,42 +48,47 @@ Mathlib 形式化、陈述保真修复、反例搜索和成文，最后落在三
 
 ---
 
-## 1. 装 skill
+## 1. 装工作区（一份，全机 agent 共用）
 
-**两条路，选一条。**
-
-从克隆（推荐：以后 `git pull` 就能升级，不用再传包）：
-
-```sh
-git clone <repo-url> ~/src/arl
-mkdir -p ~/.workbuddy/skills
-rsync -a --exclude '.git/' ~/src/arl/ ~/.workbuddy/skills/autonomous-research-loop/
-```
-
-从压缩包：把 `autonomous-research-loop/` 整个目录放到**这台机器上 agent 读取 skill 的目录**。常见位置：
+**`SKILL.md` 现在是一个指针**：54 行，只说工作区在哪、先读哪三个文件。工作流本体在工作区里，
+全机所有 agent 读同一份 —— 所以工作流一更新，所有 agent 同时更新，没有"同步"这件事。
 
 ```sh
-# 通用（本机 WorkBuddy 默认）
-mkdir -p ~/.workbuddy/skills
-cp -R ./autonomous-research-loop ~/.workbuddy/skills/
-
-# 若这台机器用的是 WorkBuddy AI 安装（WORKBUDDY_CONFIG_DIR 指向 ~/.workbuddy-ai）
-mkdir -p ~/.workbuddy-ai/skills
-cp -R ./autonomous-research-loop ~/.workbuddy-ai/skills/
+WS="${ARL_WORKSPACE:-$HOME/ARL}"
+git clone https://github.com/kanghelyu/autonomous-research-loop.git "$WS"
+sh "$WS/install/attach.sh"           # 把工作区挂进本机所有 skills 目录
+sh "$WS/install/attach.sh" --check   # 复查：谁指向这里、谁自己留了一份
+cd "$WS"
 ```
 
-`WORKBUDDY_CONFIG_DIR` 就是该安装的配置根，skills 在 `$WORKBUDDY_CONFIG_DIR/skills/` —— 上面
-两段用的是 `~/.workbuddy`（默认）。**先查这个变量，别猜。**
-
-装完可以立刻自检（两种布局都认）：
+从压缩包装（没有 git 历史）：把 `autonomous-research-loop/` 放到一个固定位置当工作区，
+再跑同一个 `attach.sh`：
 
 ```sh
-sh ~/.workbuddy/skills/autonomous-research-loop/install/install-check.sh
+WS="${ARL_WORKSPACE:-$HOME/ARL}"
+mkdir -p "$WS" && cp -R ./autonomous-research-loop/. "$WS"/
+sh "$WS/install/attach.sh"
 ```
 
-> ⚠️ **只装一份。** 这个 skill 曾在同一台机器上存在两份克隆（`~/.workbuddy/skills/` 与
-> `~/.workbuddy-ai/skills/`），结果研究会话一直读到落后五个版本的那份，所有修复形同不存在。
-> 装完确认只有一份，或者确认另一份是同一版本的符号链接。
+`attach.sh` 会把每个 skills 目录里的 `autonomous-research-loop` 换成指向工作区的**符号链接**；
+如果那里已经有一份**副本**，它先把副本移到 `<skills-dir>/.arl-fork-backup-<日期>/` 再建链接 ——
+不删除，因为分叉本身就是"这是怎么发生的"的证据。`scripts/check_shared.py` 是同一个检查的
+独立入口，退出码 1 表示有 agent 没指向工作区。
+
+`WORKBUDDY_CONFIG_DIR` 是该安装的配置根，skills 在 `$WORKBUDDY_CONFIG_DIR/skills/`。
+`attach.sh` 自己会发现这些目录，**先让它报一遍，别猜。**
+
+装完立刻自检（两种布局都认）：
+
+```sh
+sh "$WS/install/install-check.sh"
+python3 "$WS/scripts/check_shared.py"
+```
+
+> ⚠️ **绝不要"复制一份 skill 到别的目录"。** 复制**指针**是安全的（它只写了一个路径，且会
+> 指向同一个工作区）；复制**工作流**就是分叉。这台机器上曾有两份完整副本
+> （`~/.workbuddy/skills/` 与 `~/.workbuddy-ai/skills/`），分叉之后五个版本的守卫对真正需要
+> 它们的运行完全不可见。想在别处改工作流：把 `ARL_WORKSPACE` 指过去，别复制。
 
 ---
 
@@ -200,8 +207,18 @@ sh $AR next    --run ~/arl-runs/first     # 读这个文件，按它的指示做
 sh $AR status  --run ~/arl-runs/first
 ```
 
-然后按 `SKILL.md` 的 operating procedure 循环。**先读 `SKILL.md`**，它是操作契约；
+然后按 `WORKFLOW.md` 的 operating procedure 循环。**先读这三个，按顺序**：
+
+1. `SKILL.md` —— 54 行的指针，告诉你工作区在哪；
+2. `WORKFLOW.md` —— 操作契约：五条硬保证、phase 机、命令、硬规则、验证电池、anchor；
+3. `workflow/ledgers.md` —— 这次运行必须记录什么、记到哪、用哪个命令；
+   跑完之后按 `workflow/retrospective.md` 复盘。
+
 `references/` 里的东西按需读，不要一次性全读进去。
+
+**账本是循环的一部分，不是收尾形式。** `ar init` 的同时 `ledger.py open` 开一条记录，
+缺陷一发现就 `ledger.py issue` 记下来，`ar finish` 之后 `ledger.py retro` 写复盘，
+最后 `close`（没有复盘会被拒绝）。所有运行记录都落在工作区里，由每周定时任务统一复查。
 
 ---
 
@@ -217,9 +234,13 @@ sh $AR status  --run ~/arl-runs/first
    `arlib` 不在那条路径上。
 5. **`ar run --fixture solved` 需要 Mathlib**，约 3–8 分钟；`exhausted` 和 `fabrication`
    只要几秒，先跑它们。
-6. **加载这个 skill 的会话不得修改它。** 这条写在 `SKILL.md` 里，是硬规则：发现缺陷写
-   `SKILL-FEEDBACK.md` 交给维护者，不要就地改。理由：它是"什么算结果"的判据来源，由被判的
-   一方每跑一次重写一次判据，结果就是没有两次运行按同一套规则判定。
+6. **三类文件，三种权限**（写在 `WORKFLOW.md` 的 "What a run may edit"）：账本
+   （`runs/`/`issues/`/`retro/`）**必须写**；工作流（`WORKFLOW.md`、`workflow/`、`README.md`、
+   `install/`、`agents/`）只能在**复盘阶段**改，且必须引用这次运行演示出来的缺陷；**引擎**
+   （`scripts/arlib/**`、gate、channel、`check_docs.py`、测试）**运行期间一律不准改** —— 把
+   缺陷连同证据写进 issue 账本（`--layer engine`），由没有运行在跑的每周维护任务落地。
+   理由：引擎是"什么算结果"的判据来源，由被判的一方重写判据，结果就是没有两次运行按同一套
+   规则判定。
 7. **改动引擎后，必须用真的老解释器编译一遍。** 打包时踩到的实例：`arlib/driver.py` 里一行
    f-string 在表达式内部用了反斜杠转义，这是 PEP 701 才允许的语法 —— 在写它的机器上
    （Python 3.12+）编译通过，在 3.9/3.10/3.11 上直接 `SyntaxError`，**整个引擎起不来**。

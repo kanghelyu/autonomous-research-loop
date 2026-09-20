@@ -125,6 +125,23 @@ else
     if [ $RC -eq 0 ]; then ok "$OUT"; else bad "check_docs.py exit $RC"; printf '%s\n' "$OUT" | sed 's/^/           /'; fi
 fi
 
+head_ "The ledger and the one-copy arrangement"
+if [ -z "$PY" ]; then
+    bad "skipped: no interpreter"
+else
+    OUT="$(cd "$SKILL" && "$PY" scripts/ledger.py check 2>&1)"
+    RC=$?
+    if [ $RC -eq 0 ]; then ok "ledger: $OUT"; else bad "ledger.py check exit $RC"; printf '%s\n' "$OUT" | sed 's/^/           /'; fi
+    OUT="$(cd "$SKILL" && "$PY" scripts/check_shared.py 2>&1)"
+    RC=$?
+    if [ $RC -eq 0 ]; then ok "$(printf '%s\n' "$OUT" | tail -1)"
+    else
+        bad "an agent's skills directory does not point at the canonical workspace"
+        printf '%s\n' "$OUT" | sed 's/^/           /'
+        printf '           remedy: sh %s/install/attach.sh\n' "$SKILL"
+    fi
+fi
+
 head_ "Refusal-path test suites"
 for t in test_anchor test_delegation_gate test_gate_guards; do
     [ -f "$SKILL/scripts/tests/$t.py" ] || { bad "$t.py is missing from the package"; continue; }

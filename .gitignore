@@ -5,9 +5,26 @@ __pycache__/
 .venv/
 venv/
 
-# The engine writes runs wherever you point --run; keep them out of the tree
-# unless you deliberately check one in as evidence (see examples/).
-/runs/
+# The run LEDGER lives in the tree, and must: runs/<run-id>/{RECORD,ISSUES,OUTPUTS}.md,
+# runs/registry.jsonl, issues/registry.jsonl and retro/ are how the workflow improves,
+# and a run that leaves no record has taught it nothing. The engine's own run *artifacts*
+# are the heavy part and stay wherever `ar init --run DIR` points -- typically a session
+# directory outside this tree. `ledger.py check` fails if a record is missing, so the
+# exemption below cannot quietly become "no run has ever been recorded".
+/runs/*/artifacts/
+/runs/*/lean/
+/runs/*/roundtrip/
+/runs/*/paper/
+
+# Machine-specific values. Everything shipped is written in terms of $HOME,
+# $ARL_WORKSPACE and the environment variables the engine reads; a path that is true only
+# on one machine belongs here instead -- `check_docs.py` fails the build on a hardcoded
+# home directory. Written by install/attach.sh.
+/LOCAL.md
+
+# install/attach.sh moves a diverging copy of the skill aside rather than deleting it,
+# so the divergence can be read. Never committed.
+.arl-fork-backup-*/
 
 # LaTeX build products from the .tex deliverable. The `!progress.log` negation is
 # needed because `*.log` would otherwise also hide the run's heartbeat, which is a

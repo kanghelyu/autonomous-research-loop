@@ -151,7 +151,7 @@ rc, out = sh("anchor", "--run", str(RUN), "--met", "--claims", "C1", "--how",
              "C1 is the identity, checked on the numeric and symbolic channels")
 check("verified-only discharge accepted", rc == 0, out.strip())
 st = json.loads(subprocess.run(
-    ["/Users/andylyu/.workbuddy/binaries/python/versions/3.13.12/bin/python3", "-c",
+    [sys.executable, "-c",
      "import sys,json;sys.path.insert(0,'%s/scripts');from arlib import state;"
      "print(json.dumps(state.Run('%s').anchor_state()))" % (SKILL, RUN)],
     capture_output=True, text=True).stdout)
@@ -190,7 +190,7 @@ for g in ("G0", "G1", "G2", "G3", "G4", "G5", "G6"):
     meta["gates"][g] = True
 (RUN / "run.json").write_text(json.dumps(meta, indent=2))
 probe = subprocess.run(
-    ["/Users/andylyu/.workbuddy/binaries/python/versions/3.13.12/bin/python3", "-c",
+    [sys.executable, "-c",
      "import sys,json;sys.path.insert(0,'%s/scripts');from arlib import state;"
      "r=state.Run('%s');print(json.dumps({'term':r.decide_terminal()}))" % (SKILL, RUN)],
     capture_output=True, text=True)
@@ -202,7 +202,7 @@ a2 = json.loads((RUN / "anchor.json").read_text())
 a2["met"] = None
 (RUN / "anchor.json").write_text(json.dumps(a2, indent=2))
 probe = subprocess.run(
-    ["/Users/andylyu/.workbuddy/binaries/python/versions/3.13.12/bin/python3", "-c",
+    [sys.executable, "-c",
      "import sys,json;sys.path.insert(0,'%s/scripts');from arlib import state;"
      "r=state.Run('%s');print(json.dumps({'term':r.decide_terminal()}))" % (SKILL, RUN)],
     capture_output=True, text=True)
@@ -234,7 +234,7 @@ def _mk(tag, criterion_scope, claim_scope, status="verified"):
 
 
 def _state(root):
-    out = _sp.run(["/Users/andylyu/.workbuddy/binaries/python/versions/3.13.12/bin/python3",
+    out = _sp.run([sys.executable,
                    "-c", "import sys,json;sys.path.insert(0,%r);from arlib import state;"
                          "print(json.dumps(state.Run(%r).anchor_state()))"
                          % (str(SKILL / "scripts"), str(root))],
@@ -305,7 +305,7 @@ del m["gates"]["G7"]
 (legacy / "run.json").write_text(json.dumps(m, indent=2))
 (legacy / "anchor.json").unlink()
 probe = subprocess.run(
-    ["/Users/andylyu/.workbuddy/binaries/python/versions/3.13.12/bin/python3", "-c",
+    [sys.executable, "-c",
      "import sys,json;sys.path.insert(0,'%s/scripts');from arlib import state;"
      "r=state.Run('%s');print(json.dumps({'g':r.unmet_gates(),'a':r.anchor_state()}))"
      % (SKILL, legacy)], capture_output=True, text=True)

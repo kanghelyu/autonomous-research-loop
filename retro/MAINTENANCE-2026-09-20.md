@@ -1,0 +1,112 @@
+# Maintenance note: 2026-09-20
+
+The first note in this directory, and the one that landed v3.0.0. It follows
+`workflow/templates/MAINTENANCE.md`, because a format invented for the first note is a format
+no later note can be compared with.
+
+- starting HEAD: the last v2.1.0 tree (no working clone existed with history; the workspace was created by cloning `main`)
+- tree at start: clean
+- runs in flight: none
+- mode: **full** -- no run was in flight, so landing was permitted
+
+## Health check
+
+| check | result |
+|---|---|
+| `ledger.py check` | OK -- 0 runs, 0 open |
+| `check_shared.py` | OK after `attach.sh`; two forks were found and replaced before it (see below) |
+| `check_docs.py` | OK -- 11 channels, 8 gates, all subcommands, the layout, the MathAtlas bridge, the pointer, the ledger contract; budgets 54/130 and 720/820 |
+| `write_agents.py --check` | OK -- 8 agent definitions match the generator |
+| test suites (3) | `test_anchor` all pass, `test_delegation_gate` all pass, `test_gate_guards` all pass |
+| fixtures (`exhausted`, `fabrication`) | not re-run this note: the change touches neither the battery, the gates, the terminal logic nor the anchor |
+| fixture `solved` | not run: the Lean path, the gates, the terminal logic and the anchor are untouched, which is the condition the contract sets |
+
+## What was landed, and why
+
+The change is architectural, not behavioural: the engine's verdicts are identical and no test
+was changed to make anything pass. What changed is where the workflow lives and what a run is
+required to leave behind.
+
+| file | what changed | false verdict the old behaviour produced |
+|---|---|---|
+| `SKILL.md` | 629 lines of contract became a 54-line pointer to the workspace | — (the pointer is the change; its failure mode is covered by `check_pointers`) |
+| `WORKFLOW.md` | new: the contract, moved out of `SKILL.md` and extended with the three obligations | the skill existed as a full copy per agent, so "the workflow was updated" was a claim about one copy |
+| `workflow/workspace.md` | new: the one-copy architecture, `attach.sh`, fork detection | a copy per agent is a fork per agent, and nothing said so |
+| `workflow/ledgers.md` | new: the mandatory record | a run that reached SOLVED and left no record taught the workflow nothing, and nothing noticed |
+| `workflow/retrospective.md` | new: the post-run procedure and the layer boundary | "the workflow improved" had no mechanism, and the one that existed (editing the skill mid-run) is the conflict pitfall 51 records |
+| `workflow/maintenance.md` | new: the weekly contract | a week of issues stayed a week of issues |
+| `workflow/templates/` | new: RECORD, ISSUES, OUTPUTS, RETRO, MAINTENANCE | — |
+| `scripts/ledger.py` | new: the ledger tool; `close` refuses without a retrospective | a ledger requirement nothing enforces is a preference |
+| `scripts/check_shared.py` | new: the fork check | pitfall 51's divergence, one generation later |
+| `scripts/check_docs.py` | the pointer, the ledger, portability; the run-layout block is located by its marker; two size budgets instead of one | a checker that passed while checking nothing (twice -- see below) |
+| `scripts/tests/test_anchor.py` | five hardcoded interpreter paths became `sys.executable` | "the anchor suite passes" was true on one machine, about the guard that decides whether a run answered its question |
+| `.gitignore` | the ledger is tracked; run artifacts, `LOCAL.md` and fork backups are not | `/runs/` would have made the ledger uncommittable, and the ledger is the point |
+| `README.md`, `RELEASING.md`, `install/` | the one-copy install, the ledger in the quick start, the portability rule, the weekly prompt | a documented command spelled with a real absolute path reads as verified and works on exactly one machine |
+| `references/pitfalls.md` | defects 56 and 57; the spelled-out count in `README.md` followed | a defect log that grows while the count the docs state does not is pitfall 44 again |
+
+## The two forks, and what they were
+
+`check_shared.py` found the skill present as a full copy in both `~/.workbuddy/skills/` and
+`~/.workbuddy-ai/skills/` -- the arrangement pitfall 51 describes, still in place. Both copies
+were byte-identical to the last release when this note was written, which is precisely why the
+check exists: they were identical *then*. `attach.sh` moved both aside to
+`.arl-fork-backup-<date>/` inside their skills directories (nothing was deleted) and replaced
+them with symlinks to the canonical workspace.
+
+## New guard demonstration
+
+Eleven faults were injected one at a time, each confirmed refused, and the tree confirmed
+restored after each -- `python3 /tmp/injections.py`, which asserts the restore byte-for-byte:
+
+| injected | refused |
+|---|---|
+| the pointer aimed at a workspace that does not exist | `SKILL.md points at .../ARL-nope, which does not exist` |
+| a relative path the pointer names that does not exist | `SKILL.md names workflow/ledger.md, which does not exist` |
+| a ledger template renamed without the tool following | `scripts/ledger.py uses template RETRO.md, which is missing` |
+| a home directory hardcoded into a document | `docs hardcode a home directory /Users/someone/` |
+| a home directory hardcoded into a script | `scripts/ledger.py hardcodes a home directory` |
+| the pointer grown past its budget | `SKILL.md is 135 lines, over the 130-line budget` |
+| the run-layout block deleted from `WORKFLOW.md` | `WORKFLOW.md documents no run directory` |
+| a promise about a run file `init` does not create | `docs promise ghost_artifact.jsonl ...` |
+| a run closed with no retrospective | `REFUSED: ... has no retrospective` |
+| a row hand-written into the generated index | `runs/README.md is stale` |
+| a second copy of the workflow in a skills directory | `fork ...: a second copy of the workflow lives here` |
+
+**Two of the eleven were found by the injection and not before it**, which is the reason the
+contract requires a demonstration rather than a test that passes:
+
+- the pointer-path check was anchored at the backtick, so every path written as `$WS/...`
+  matched nothing. The check passed while checking nothing, in the release whose whole point
+  was that an indirection must resolve.
+- the run-layout check accepted a `<run>/` block in *any* document, so deleting it from the
+  contract left the check green on the strength of a copy in `README.md`.
+
+Both are fixed, and both are recorded as pitfalls 56 and 57.
+
+## Rejected, and why
+
+- **Letting a run amend the engine in its own retrospective.** The argument for it is real: the
+  run has the context, and the retrospective happens after the terminal state is fixed. Rejected
+  because one run's evidence is a thin basis for changing a verification criterion, and because
+  the engine is the instrument -- the same conflict as *the adversary is never the builder*.
+  Engine findings go to the ledger with `--layer engine` and are landed here, in a session with
+  no run in flight.
+- **Committing the engine run directories into `runs/`.** The ledger needs the record, not the
+  artifacts: Lean sources and artifact tables make the repository heavy and the diff unreadable,
+  and the paths plus hashes in `OUTPUTS.md` are what make a record auditable.
+- **Making `SKILL.md` a symlink to `WORKFLOW.md`.** A pointer that is *read* can say what to read
+  next; a symlink silently makes the loaded surface 720 lines again, which is the budget the
+  split exists to respect.
+
+## Deferred
+
+| issue | why | what would unblock it |
+|---|---|---|
+| the `solved` fixture was not re-run | the change touches no verdict path, which is the stated condition for skipping it | any change to the Lean path, the gates, the terminal logic or the anchor |
+| `install/install-check.sh` was syntax-checked, not executed end to end | it is the acceptance test for a *bundle* layout on another machine; running it here would test the clone layout it already covers | the next bundle, or a fresh machine |
+
+## Published
+
+- commit: `main` after v3.0.0
+- version: 3.0.0
+- verified: local == GitHub by blob sha for the changed files

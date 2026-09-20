@@ -36,8 +36,11 @@ If it cannot be demonstrated, it is a proposal, not a release: write it to the p
 
 ## 3. Run the whole gate
 
-    python3 scripts/check_docs.py          # channels, gates, CLI surface, layout, budget, agents
+    python3 scripts/check_docs.py          # channels, gates, CLI, layout, budgets, agents,
+                                           # the pointer, the ledger contract, portability
     python3 scripts/write_agents.py --check
+    python3 scripts/ledger.py check         # the ledger is complete and its index is current
+    python3 scripts/check_shared.py         # every agent points at this one workspace
     python3 scripts/tests/test_anchor.py
     python3 scripts/tests/test_delegation_gate.py
     python3 scripts/tests/test_gate_guards.py
@@ -60,11 +63,20 @@ was, how it was measured, what the fix is, and what was verified. Write it to a 
 it with `git commit -F`, because a backtick inside a double-quoted `-m` argument is silently
 command-substituted and the sentence loses a word.
 
-## 5. Push, then bring every copy to the same commit
+## 5. Push, then re-point every agent at the pushed commit
 
-There are several copies of this skill on one machine, and they drift silently. After pushing:
+There used to be several full copies of this skill on one machine, and they drifted
+silently. v3.0.0 removed the copies: the workflow is one directory (`$ARL_WORKSPACE`), and
+each agent's skills directory holds a symlink to it. So the step is no longer "bring every
+copy to the same commit" but "check that there is only one copy":
 
-    git -C <each clone> fetch origin && git -C <each clone> reset --hard origin/main
+    git push origin main
+    sh install/attach.sh --check        # exits 1 if any agent has forked
+
+`check_shared.py` classifies every entry it finds -- a symlink to the canonical workspace,
+a copy of the pointer, a stale pointer, or a fork -- and `attach.sh` replaces a fork with a
+symlink, moving the diverging copy aside rather than deleting it, so the divergence can be
+read before it is discarded.
 
 Verify by **blob sha**, not by reading a rendered page:
 
@@ -94,8 +106,21 @@ the same drift problem.
   prerequisite.
 - The fixture `solved` needs the Lean toolchain and a built Mathlib; it takes minutes. Run it in
   the background and keep working.
-- `SKILL.md` has a line budget in `check_docs.py`. When it is exceeded, move rationale into
-  `references/` — and if the budget starts causing surgery rather than discipline, raise it
-  deliberately and record why in the check itself.
+- `SKILL.md` has a line budget in `check_docs.py` and so does `WORKFLOW.md`. When one is
+  exceeded, move rationale into `references/` or `workflow/` — and if a budget starts causing
+  surgery rather than discipline, raise it deliberately and record why in the check itself.
+- **The docs must stay portable.** `check_docs.py` fails on a hardcoded home directory, in a
+  document or in a script. Machine-specific values go to the gitignored `LOCAL.md`. This is
+  not a style rule: the anchor suite ran one machine's interpreter path five times, so on any
+  other checkout it errored out instead of testing the guard it exists for.
+- **Do not move a run's record into the tree.** `runs/` holds the ledger — `RECORD.md`,
+  `ISSUES.md`, `OUTPUTS.md`, the registries — and the heavy engine artifacts (Lean sources,
+  `artifacts/`, `paper/`) stay where `--run` pointed. `.gitignore` exempts the ledger for
+  exactly that reason, and `ledger.py check` fails if a record is missing, so the exemption
+  cannot quietly become "no run has ever been recorded".
+- **A batch of edits to one file can lose the earlier ones.** Two edits applied to the same
+  file in the same step have clobbered each other here: the second was written against the
+  pre-edit text and reverted the first, and both reported success. Re-read the file after a
+  batch, or apply them one at a time.
 - Do not let two background jobs write the same output file: they truncate and then interleave
   at independent offsets, and the result reads as a truncated run rather than a corrupted one.

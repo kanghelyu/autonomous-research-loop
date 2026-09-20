@@ -21,9 +21,20 @@ Checked:
      -- the files are generated, so a hand-edit to one is drift, not an edit.
   8. The documented gate list equals the implemented one, in both directions and
      in order -- a gate missing from the list reads as a gate nobody has to close.
+  9. The pointer resolves: `SKILL.md` names a workspace, that workspace holds the
+     workflow, and every relative path the pointer and the workflow name exists. The
+     thin-skill architecture traded a big loaded document for an indirection, and an
+     indirection that dangles fails silently -- the agent is told to read a path and has
+     nothing. This is the check for that failure mode.
+ 10. The ledger contract exists: the three ledger directories, the templates
+     `scripts/ledger.py` fills in, and the document that specifies them agree.
+ 11. No document hardcodes one machine's home directory. The repository is mirrored to
+     other machines; a path naming one user is wrong everywhere else, and it is how a
+     documented instruction becomes a plausible-looking lie.
 
 Run it after touching the channel set, the gate set, the CLI surface, the run
-layout, the vendored MathAtlas snapshot, or the sub-agent definitions:
+layout, the vendored MathAtlas snapshot, the sub-agent definitions, or anything the
+pointer resolves to:
 
     python scripts/check_docs.py            # exit 0 = consistent
 """
@@ -49,7 +60,13 @@ from arlib import verify as vf           # noqa: E402
 #: recording the exact strings that failed -- which is the most valuable part of
 #: the log. The exclusion is stated here so it is a decision rather than an
 #: accident.
-DOCS = [ROOT / "SKILL.md", ROOT / "README.md", ROOT / "references" / "protocol.md"]
+#:
+#: The split between `SKILL.md` and the workflow documents is deliberate: the pointer is
+#: scanned so that a dangling one fails, and the workflow is scanned because it is now
+#: what the other checks were written against.
+DOCS = [ROOT / "SKILL.md", ROOT / "WORKFLOW.md",
+        *sorted((ROOT / "workflow").glob("*.md")),
+        ROOT / "README.md", ROOT / "references" / "protocol.md"]
 
 WORDS = {3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight",
          9: "nine", 10: "ten", 11: "eleven", 12: "twelve"}
@@ -70,7 +87,8 @@ NUMBER_WORDS = {
     42: "forty-two", 43: "forty-three", 44: "forty-four", 45: "forty-five",
     46: "forty-six", 47: "forty-seven", 48: "forty-eight",
     49: "forty-nine", 50: "fifty", 51: "fifty-one", 52: "fifty-two", 53: "fifty-three",
-    54: "fifty-four", 55: "fifty-five",
+    54: "fifty-four", 55: "fifty-five", 56: "fifty-six", 57: "fifty-seven",
+    58: "fifty-eight", 59: "fifty-nine", 60: "sixty",
 }
 
 problems: list[str] = []
@@ -162,7 +180,48 @@ def check_cli(text: str) -> None:
 
 
 def check_layout(text: str) -> None:
-    """Paths the docs promise inside a run directory must be created by init."""
+    """Paths the docs promise inside a run directory must be created by init.
+
+    Only fenced blocks that are *labelled* as a run layout are scanned -- those containing
+    a line that is exactly `<run>/`. The previous version scanned every 2-space-indented
+    filename in every document, which was wrong in both directions:
+
+    * too wide -- a filename indented two spaces anywhere in the docs was read as a
+      promise about a run directory. The workspace-ledger trees in `workflow/ledgers.md`
+      are the first real example, and the tempting "fix" would have been to indent them
+      four spaces to hide them from the checker, which is the checker dictating the
+      document;
+    * too narrow -- it never verified that the run-layout block was there at all, so
+      deleting the block left the check green on the strength of the hardcoded fallback
+      set below.
+
+    The marker is the contract now: no block, no check, and the absence is itself a
+    failure.
+    """
+    # Fences may carry an info string (```sh), so the opener is matched as
+    # ```[^\n]*\n. Matching only a bare ``` opener mispaired every tagged block with
+    # the fence after it, and the mispairing hid the run-layout block entirely -- the
+    # check reported "no fenced block documents a run directory" while three documents
+    # contained one. A checker that looks for a marker has to read fences the way
+    # markdown does.
+    layouts = [b for b in re.findall(r"```[^\n]*\n(.*?)```", text, re.S)
+               if re.search(r"^\s*<run>/\s*$", b, re.M)]
+    if not layouts:
+        problems.append("no fenced block documents a run directory (no line reading "
+                        "`<run>/`), so the documented run layout cannot be checked")
+        return
+
+    # The union of the blocks is not enough: `WORKFLOW.md` is the document a run follows,
+    # so the layout has to be in *it*. Requiring only that some document carries the block
+    # meant the block could be deleted from the contract while a copy in `README.md` kept
+    # the check green -- injecting exactly that is how this assertion was found.
+    wf = ROOT / "WORKFLOW.md"
+    if wf.is_file() and not [b for b in re.findall(r"```[^\n]*\n(.*?)```",
+                                                   wf.read_text(encoding="utf-8"), re.S)
+                             if re.search(r"^\s*<run>/\s*$", b, re.M)]:
+        problems.append("WORKFLOW.md documents no run directory: the file a run follows is "
+                        "where the layout has to be stated")
+
     with tempfile.TemporaryDirectory(prefix="ar-checkdocs-") as tmp:
         run = st.Run.create(tmp, "layout check")
         made = {str(p.relative_to(run.root)) for p in run.root.rglob("*")}
@@ -171,9 +230,11 @@ def check_layout(text: str) -> None:
     # NOTE: `.jsonl` must precede `.json` in the alternation. Python's regex
     # alternation is first-match, so the other order silently truncates
     # `claims.jsonl` to `claims.json` and reports a file that was never meant.
-    promised = set(re.findall(
-        r"^\s{2}([A-Za-z][\w./*<>-]*\.(?:jsonl|json|md|html|tex|py|lean|log))",
-        text, re.M))
+    promised = set()
+    for block in layouts:
+        promised |= set(re.findall(
+            r"^\s{2}([A-Za-z][\w./*<>-]*\.(?:jsonl|json|md|html|tex|py|lean|log))",
+            block, re.M))
     promised |= {"run.json", "decisions.md", "claims.jsonl", "progress.log",
                  "archive/failures.jsonl", "artifacts/provenance.jsonl"}
     for p in sorted(promised):
@@ -333,7 +394,15 @@ def check_gates(text: str) -> None:
 #: point of the budget is to catch *drift*, not to ration a decision the maintainer has
 #: already made. If it starts causing surgery again, move rationale out instead of
 #: raising it again.
-SKILL_MD_MAX_LINES = 720
+#:
+#: v3.0.0 split that surface in two. `SKILL.md` is a pointer now -- sixty-odd lines that
+#: name the workspace and say what to read -- so its budget is tight, because anything
+#: that grows there is either a second copy of the workflow or a rule that a run must
+#: obey before it has read the contract. `WORKFLOW.md` inherits the 720-line surface the
+#: pointer shed, and gets the same treatment: move rationale into `references/` or
+#: `workflow/` rather than extending it.
+SKILL_MD_MAX_LINES = 130
+WORKFLOW_MD_MAX_LINES = 820
 DESCRIPTION_MAX_CHARS = 1700
 
 
@@ -353,18 +422,151 @@ def check_skill_size() -> None:
     n = len(text.splitlines())
     if n > SKILL_MD_MAX_LINES:
         problems.append(
-            f"SKILL.md is {n} lines, over the {SKILL_MD_MAX_LINES}-line budget: move "
-            f"rationale into references/ rather than extending the loaded surface, or "
-            f"raise the budget in check_docs.py deliberately")
+            f"SKILL.md is {n} lines, over the {SKILL_MD_MAX_LINES}-line budget. It is the "
+            f"pointer: content that grows there is a second copy of the workflow, or a "
+            f"rule a run must obey before it has read the contract. Put it in "
+            f"WORKFLOW.md or workflow/, or raise the budget in check_docs.py deliberately")
     m = re.search(r"^description: (.*)$", text, re.M)
     if not m:
         problems.append("SKILL.md has no description")
-        return
-    if len(m.group(1)) > DESCRIPTION_MAX_CHARS:
+    elif len(m.group(1)) > DESCRIPTION_MAX_CHARS:
         problems.append(
             f"the description is {len(m.group(1))} chars, over the "
             f"{DESCRIPTION_MAX_CHARS}-char budget: it is the selection surface, not a "
             f"second SKILL.md")
+
+    w = ROOT / "WORKFLOW.md"
+    if not w.is_file():
+        problems.append("WORKFLOW.md is missing -- the pointer has nothing to point at")
+        return
+    wn = len(w.read_text(encoding="utf-8").splitlines())
+    if wn > WORKFLOW_MD_MAX_LINES:
+        problems.append(
+            f"WORKFLOW.md is {wn} lines, over its {WORKFLOW_MD_MAX_LINES}-line budget: "
+            f"move rationale into references/ or workflow/ rather than extending the "
+            f"contract")
+
+
+#: A home directory that names one machine's user. `/Users/YOU/...` is not one: an
+#: obvious placeholder is how the install docs write a path the reader must fill in, and
+#: flagging it would make the check fire on its own documentation.
+HOME_PATH_RE = re.compile(r"/(?:Users|home)/(?!YOU\b|USER\b|<)[A-Za-z0-9._-]+/")
+
+#: Where the pointer is allowed to name a relative path. The optional prefix is what makes
+#: this check real: the pointer writes its paths as `$WS/workflow/ledgers.md`, so a pattern
+#: anchored at the backtick matched none of them -- the check passed while checking nothing,
+#: which is the failure mode it exists to catch, one level up. Anything with a `<`, `*` or a
+#: `$` inside the path itself is a shape rather than a path, and is skipped.
+POINTER_PATH_RE = re.compile(
+    r"`(?:\$WS/|\$ARL_WORKSPACE/|\$\{ARL_WORKSPACE\}/|\./)?"
+    r"(WORKFLOW\.md|(?:workflow|references|scripts|agents|install|examples|mathatlas)/[\w./-]+)`")
+
+
+def check_pointers() -> None:
+    """The pointer must resolve, and the paths it names must exist.
+
+    This architecture traded a 720-line loaded document for an indirection, and an
+    indirection introduces a failure mode the old shape did not have: **a pointer that
+    dangles**. The agent's whole contract becomes "read this file", and if the file is not
+    there it has nothing -- not a stale copy, not a partial contract, nothing, and no
+    error. So the workspace named in `SKILL.md` is checked for existence, and every
+    relative path named by the pointer and by the workflow is checked against the tree.
+
+    The check cannot verify a path on another machine, which is the honest limitation:
+    it verifies that the pointer and the tree agree *here*, and `install/attach.sh`
+    verifies the rest on the machine that matters.
+    """
+    skill_p = ROOT / "SKILL.md"
+    if not skill_p.is_file():
+        return
+    skill = skill_p.read_text(encoding="utf-8")
+    m = re.search(r'WS="\$\{(ARL_WORKSPACE):-\$HOME/([^}"]+)\}"', skill)
+    if not m:
+        problems.append('SKILL.md carries no `WS="${ARL_WORKSPACE:-$HOME/<dir>}"` pointer, '
+                        'so there is nothing for the agent to resolve')
+    else:
+        ws = pathlib.Path.home() / m.group(2)
+        if not ws.is_dir():
+            problems.append(f"SKILL.md points at {ws}, which does not exist")
+        elif not (ws / "WORKFLOW.md").is_file():
+            problems.append(f"SKILL.md points at {ws}, which holds no WORKFLOW.md")
+
+    for path, name in ((skill_p, "SKILL.md"), (ROOT / "WORKFLOW.md", "WORKFLOW.md")):
+        if not path.is_file():
+            continue
+        for rel in sorted(set(POINTER_PATH_RE.findall(path.read_text(encoding="utf-8")))):
+            if not (ROOT / rel).exists():
+                problems.append(f"{name} names `{rel}`, which does not exist")
+
+
+def check_ledgers() -> None:
+    """The ledger contract must exist, and the tool must agree with its own templates.
+
+    `workflow/ledgers.md` says every run writes three files into `runs/<run-id>/` and that
+    `scripts/ledger.py` writes them from `workflow/templates/`. Three things can break
+    that silently: a ledger directory disappears, a template is renamed without the tool
+    following, or the tool names a template that was never added. The template list is
+    imported from the tool rather than copied here -- a copy of a list is a list that
+    drifts, which is the defect this whole file exists to catch.
+    """
+    for d in ("runs", "issues", "retro"):
+        if not (ROOT / d).is_dir():
+            problems.append(f"the ledger directory `{d}/` is missing")
+    for f in ("runs/README.md", "issues/README.md", "retro/README.md",
+              "retro/CHANGELOG.md"):
+        if not (ROOT / f).is_file():
+            problems.append(f"`{f}` is missing")
+    doc = ROOT / "workflow" / "ledgers.md"
+    if not doc.is_file():
+        problems.append("workflow/ledgers.md is missing -- the ledger contract has no home")
+        return
+    text = doc.read_text(encoding="utf-8")
+    for token in ("scripts/ledger.py", "runs/", "issues/", "retro/"):
+        if token not in text:
+            problems.append(f"workflow/ledgers.md never names `{token}`")
+
+    try:
+        import ledger  # on sys.path via the ROOT/scripts insert above
+    except Exception as exc:  # pragma: no cover - import failure is the report
+        problems.append(f"could not import scripts/ledger.py: {exc}")
+        return
+    for name in getattr(ledger, "TEMPLATES", ()):
+        p = ROOT / "workflow" / "templates" / name
+        if not p.is_file() or not p.read_text(encoding="utf-8").strip():
+            problems.append(f"scripts/ledger.py uses template `{name}`, which is missing "
+                            f"or empty")
+
+
+def check_portability(text: str) -> None:
+    """No document or script may hardcode one machine's home directory.
+
+    The repository is mirrored to other machines and follows the user's agents around; a
+    path that names one user is wrong everywhere else. It is also how a documented
+    instruction turns into a plausible-looking lie: the command is spelled with a real
+    absolute path, so it reads as verified, and it works on exactly one machine. This is
+    not hypothetical -- the anchor suite ran an inline snippet through one machine's
+    interpreter, five times, and on any other checkout the suite errored out instead of
+    testing the guard it exists for.
+
+    Machine-specific values belong in `LOCAL.md`, which is gitignored, and the shipped
+    documents are written in terms of `$HOME`, `$ARL_WORKSPACE` and the environment
+    variables the engine already reads.
+    """
+    for m in HOME_PATH_RE.finditer(text):
+        line = text[:m.start()].count("\n") + 1
+        problems.append(f"docs hardcode a home directory `{m.group(0)}` (line {line}): use "
+                        f"$HOME or $ARL_WORKSPACE, or move it to the gitignored LOCAL.md")
+    for p in sorted(ROOT.glob("scripts/**/*.py")) + sorted(ROOT.glob("install/*")):
+        if "__pycache__" in p.parts or not p.is_file():
+            continue
+        try:
+            body = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for m in HOME_PATH_RE.finditer(body):
+            line = body[:m.start()].count("\n") + 1
+            problems.append(f"{p.relative_to(ROOT)} hardcodes a home directory "
+                            f"`{m.group(0)}` (line {line})")
 
 
 def main() -> int:
@@ -377,6 +579,9 @@ def main() -> int:
     check_gates(text)
     check_skill_size()
     check_agents()
+    check_pointers()
+    check_ledgers()
+    check_portability(text)
 
     if problems:
         print(f"FAIL -- {len(problems)} inconsistency(ies):\n")
@@ -384,10 +589,12 @@ def main() -> int:
             print("  -", p)
         return 1
     n = len(implemented_channels())
+    skill_lines = len((ROOT / "SKILL.md").read_text(encoding="utf-8").splitlines())
+    flow_lines = len((ROOT / "WORKFLOW.md").read_text(encoding="utf-8").splitlines())
     print(f"OK -- {n} channels, {len(st.GATES)} gates, all subcommands, the documented "
-          f"run layout, the MathAtlas bridge and the SKILL.md budget "
-          f"({len((ROOT / 'SKILL.md').read_text(encoding='utf-8').splitlines())}"
-          f"/{SKILL_MD_MAX_LINES} lines) agree with the implementation")
+          f"run layout, the MathAtlas bridge, the pointer and the ledger contract agree "
+          f"with the implementation; budgets {skill_lines}/{SKILL_MD_MAX_LINES} (pointer) "
+          f"and {flow_lines}/{WORKFLOW_MD_MAX_LINES} (workflow)")
     return 0
 
 

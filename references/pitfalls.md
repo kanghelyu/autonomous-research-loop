@@ -1560,3 +1560,51 @@ per failed claim.
 `NEXT_STEP.md` carries the same thing where the work happens: every untriaged FAIL is listed
 with the four classes spelled out, so the classification is in front of the agent at the
 moment it is deciding what to do next rather than in a document it read once.
+
+## 56. The anchor suite ran the maintainer's interpreter, so it tested the anchor nowhere else
+
+**What happened.** `scripts/tests/test_anchor.py` ran its inline `arlib` probes through a
+hardcoded absolute path to one machine's interpreter, five times. On the machine that wrote it
+the suite is green; on any other checkout the subprocess raises `FileNotFoundError`, and the
+README's install step 4 runs this suite as part of the acceptance test. It is the only coverage
+the repository has of the anchor, of `G7`, and of the discharge.
+
+**False verdict it would have produced.** "the anchor suite passes" -- a claim that was true on
+exactly one machine, about the guard that decides whether a run answered the question it was
+given. The failure mode is the worse half: a suite that dies on a missing interpreter path reads
+as an environment problem, not as the defect it is, so the response is to skip the suite.
+
+**Fix.** `sys.executable`, which is by definition the interpreter the user chose to run the
+suite with. Plus a check, because the same mistake is one `grep` away from being invisible
+again: `check_docs.py` now fails on a home directory hardcoded in any document or script, with
+the obvious placeholders (`/Users/YOU/...`, which the install docs use for a path the reader
+fills in) exempted. Machine-specific values have a home -- `LOCAL.md`, gitignored -- so the
+shipped documents stay true on the next machine.
+
+## 57. The run-layout check scanned every indented filename in every document
+
+**What happened.** `check_layout` read the docs for a line beginning with two spaces and a
+filename, and asserted that `Run.create` produces it. That went wrong in both directions at
+once.
+
+*Too wide.* The workspace ledger added in v3.0.0 documents its own directory tree as an
+indented list -- `runs/<run-id>/RECORD.md`, `issues/registry.jsonl` -- and every one of those
+names was read as a promise about a *run* directory. The check failed on a document that was
+telling the truth about a different directory, and the tempting fix was to indent that tree four
+spaces instead: the checker dictating how an unrelated document is written.
+
+*Too narrow.* The check never verified that the run-layout block was present at all. Deleting it
+left the check green, because the paths it guards were also supplied by a hardcoded fallback set
+inside the checker. The one document the check is about could be removed without a failure.
+
+**False verdict it would have produced.** "the documented run layout is the implemented one" --
+asserted by a check that would still have asserted it with the layout documentation deleted, and
+only after an unrelated document had been reformatted to keep it quiet.
+
+**Fix.** The block is located by its marker: a fenced block whose first line is `<run>/`. No
+marker, no check, and the absence is itself a finding. Finding the marker then needed a second
+fix, which is the part worth remembering: fences were matched as a bare opener only, so any
+block tagged with a language threw the pairing off by one and the layout block was never
+examined at all -- the check reported "no fenced block documents a run directory" while three
+documents contained one. The opener is matched with its optional info string. A checker that
+looks for a marker has to read the format the way the format is written.

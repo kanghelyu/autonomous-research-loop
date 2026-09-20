@@ -8,27 +8,57 @@ Lean 4 + Mathlib, checks that the formal statement was not silently weakened
 relative to the original, searches for counterexamples, and renders a
 deliverable. It never asks you anything, and it never hangs silently.
 
+Two things about the shape of this repository matter before anything else:
+
+- **`SKILL.md` is a pointer, not the contract.** The workflow lives in one shared
+  workspace (`$ARL_WORKSPACE`, default `$HOME/ARL`) and every agent on the machine reads
+  that one copy, so a workflow update reaches all of them at once -- instead of reaching
+  whichever copy one agent happened to load. That is not hypothetical: this skill used to
+  exist as a full copy in two skills directories, the copies diverged, and five releases
+  of a guard were invisible to the runs that needed it. `scripts/check_shared.py` reports
+  a fork; `install/attach.sh` replaces one with a symlink.
+- **Every run records itself, and every run retrospects itself.** The run ledger, the
+  issue ledger and the retrospective live in the workspace (`runs/`, `issues/`, `retro/`),
+  and a scheduled weekly job reads a week of them, clusters what the runs independently
+  found, and lands the changes -- including engine changes, which no run in flight is
+  allowed to make. Workflow-doc changes the run itself demonstrated are landed by the run,
+  in its retrospective.
+
+So the loop is: a question in, a verified deliverable out, a record and a retrospective
+left behind, and the workflow measurably better the week after.
+
 ---
 
 ## Install (for an agent)
 
-Written to be executed, not read. `$SKILLS` is the skills directory of your host
-(`~/.workbuddy-ai/skills` for WorkBuddy AI). If you are an agent installing this
-on a user's behalf, run these steps in order and stop at the first failure.
+Written to be executed, not read. If you are an agent installing this on a user's
+behalf, run these steps in order and stop at the first failure.
 
-### 1. Place the skill
+### 1. Place the workspace, and attach every agent to it
 
 ```sh
-SKILLS="${SKILLS:-$HOME/.workbuddy-ai/skills}"
-mkdir -p "$SKILLS"
-git clone https://github.com/kanghelyu/autonomous-research-loop.git "$SKILLS/autonomous-research-loop"
-cd "$SKILLS/autonomous-research-loop"
+WS="${ARL_WORKSPACE:-$HOME/ARL}"
+git clone https://github.com/kanghelyu/autonomous-research-loop.git "$WS"
+sh "$WS/install/attach.sh"        # symlink it into every skills dir found on the machine
+cd "$WS"
 ```
+
+`attach.sh` is what makes the one-copy arrangement hold. It finds the skills directories
+on the machine, replaces any *copy* of this skill with a symlink to the workspace, and
+moves a diverging copy aside (never deleting it) so the divergence can be read. Re-run it
+whenever a new agent is installed:
+
+```sh
+sh install/attach.sh --check      # report only: who points here, who has forked
+```
+
+An agent whose skills loader cannot follow a symlink gets a copy of the 54-line pointer
+instead -- safe, because a pointer names the workspace and carries no workflow of its own.
 
 ### 2. Make the entry points executable
 
 ```sh
-chmod +x scripts/ar scripts/check_docs.py
+chmod +x scripts/ar scripts/check_docs.py scripts/ledger.py scripts/check_shared.py
 ```
 
 ### 3. Resolve a Python interpreter
@@ -71,8 +101,9 @@ Three checks, in increasing cost. All three must pass.
 ```sh
 # 4a. docs and implementation agree (seconds)
 ./scripts/check_docs.py
-# expected: OK -- 10 channels, all subcommands, the documented run layout and
-#           the MathAtlas bridge agree with the implementation
+# expected: OK -- 11 channels, 8 gates, all subcommands, the documented run layout,
+#           the MathAtlas bridge, the pointer and the ledger contract agree with the
+#           implementation; budgets 54/130 (pointer) and 720/820 (workflow)
 
 # 4b. the CLI is wired up (seconds)
 ./scripts/ar --help
@@ -129,11 +160,16 @@ Mathlib checkout under `~/WorkBuddy AI/*/lean/mathlib4`, `~/mathlib4`,
 
 ### 6. What the agent should do next
 
-Read `SKILL.md`. It is the operating contract: the five hard guarantees, the
-phase list, the hard rules, and the eleven-channel verification battery. The
-non-negotiable rule is that the loop must never ask the user a question during a
-run — ambiguities are recorded in `decisions.md` with a default assumption and
-its risk, and the run continues.
+Read `SKILL.md`, which is 54 lines of pointer, and then `WORKFLOW.md`, which is the
+operating contract: the five hard guarantees, the phase list, the hard rules, and the
+eleven-channel verification battery. `SKILL.md` also names the two files that are now
+part of the loop rather than optional extras: `workflow/ledgers.md` (what to record for
+this run, and with which command) and `workflow/retrospective.md` (what to do once
+`ar finish` has fixed the terminal state).
+
+The non-negotiable rule is unchanged: the loop must never ask the user a question during
+a run — ambiguities are recorded in `decisions.md` with a default assumption and its
+risk, and the run continues.
 
 ---
 
@@ -141,23 +177,24 @@ its risk, and the run continues.
 
 ```sh
 AR=./scripts/ar
+RUNS="${ARL_RUNS:-$HOME/arl-runs}"       # NOT ./runs -- that is the ledger
 
-$AR init --run ./runs/myquestion \
+$AR init --run "$RUNS/myquestion" \
   --question "Verify and formalize: sum_{k=0}^{n} C(n,k)^2 = C(2n,n)"
 
-$AR anchor --run ./runs/myquestion --sharpened "the identity holds for every n >= 0" \
+$AR anchor --run "$RUNS/myquestion" --sharpened "the identity holds for every n >= 0" \
            --criterion "C1 verified on the numeric and symbolic channels, and C1's \
 statement formalized in Lean with the fidelity channels passing"
-$AR next     --run ./runs/myquestion   # instruction for the current phase
-$AR dispatch --run ./runs/myquestion   # the sub-agent plan for this phase
-$AR add-claim --run ./runs/myquestion --json workstreams/C1.json   # register a claim
-$AR dispatch --run ./runs/myquestion --freeze   # hash the criteria, once
-$AR verify   --run ./runs/myquestion   # run the eleven-channel battery
-$AR gate     --run ./runs/myquestion --gate G2 --ok true \
+$AR next     --run "$RUNS/myquestion"   # instruction for the current phase
+$AR dispatch --run "$RUNS/myquestion"   # the sub-agent plan for this phase
+$AR add-claim --run "$RUNS/myquestion" --json workstreams/C1.json   # register a claim
+$AR dispatch --run "$RUNS/myquestion" --freeze   # hash the criteria, once
+$AR verify   --run "$RUNS/myquestion"   # run the eleven-channel battery
+$AR gate     --run "$RUNS/myquestion" --gate G2 --ok true \
              --evidence workstreams/C1.json
-$AR anchor   --run ./runs/myquestion --met --claims C1 --how "C1 is the identity, \
+$AR anchor   --run "$RUNS/myquestion" --met --claims C1 --how "C1 is the identity, \
 checked symbolically and recomputed row-wise"        # offer the answer; closes G7
-$AR render   --run ./runs/myquestion   # write the deliverable
+$AR render   --run "$RUNS/myquestion"   # write the deliverable
 ```
 
 `ar anchor --sharpened ... --criterion ...` goes **before the first claim**, and is
@@ -168,8 +205,34 @@ what was proved. `G0` will not close without it, and `SOLVED` is unreachable unt
 `ar gate --ok true` does not close on evidence alone: it also requires the phase's
 recorded literature pass (`ar lit`) and an `ar dispatch --record` entry for every
 role the plan asks for in that phase. A phase whose survey was never recorded, or
-whose delegation was silently skipped, cannot be closed. `SKILL.md`'s operating
+whose delegation was silently skipped, cannot be closed. `WORKFLOW.md`'s operating
 procedure is the authoritative loop; the sequence above is its shape.
+
+### The ledger, around the same run
+
+The run's record is not optional and it is written with a tool, so that the per-run
+markdown, the append-only registries and the index cannot disagree:
+
+```sh
+AL="$WS/scripts/ledger.py"                      # $WS = $ARL_WORKSPACE, default $HOME/ARL
+export ARL_AGENT=<who you are>                  # or pass --agent per command
+
+$AL open    --id 2026-09-20-catalan-identity --question "<the question, verbatim>" \
+            --run-dir "$RUNS/myquestion"        # before the run, so the id exists
+$AL issue   --id <run-id> --title "..." --severity high --layer engine \
+            --evidence "progress.log:41" --false-verdict "..."   # as soon as it is seen
+$AL outputs --id <run-id> --path paper/paper.pdf --note "SOLVED"
+$AL record  --id <run-id> --terminal SOLVED --summary "..."
+$AL retro   --id <run-id>                       # after ar finish; then write it
+$AL close   --id <run-id>                       # refuses without a retrospective
+$AL index --write                               # refresh runs/README.md, issues/README.md
+$AL check                                       # exit 1 on any hole in the ledger
+```
+
+`open` before `ar init`, `close` after `ar render`. `$AL check` is what makes the
+requirement a mechanism: it fails on a run directory missing `RECORD.md`, `ISSUES.md` or
+`OUTPUTS.md`, on a closed run with no retrospective, on an output with no hash, and on an
+index that has drifted from the registry.
 
 ## Delegating to sub-agents
 
@@ -263,7 +326,7 @@ evidence of a hang, and not evidence of progress either. Every long-running step
 brackets itself with a start and a finish beat:
 
 ```sh
-$AR progress --run ./runs/myquestion --tail 5
+$AR progress --run "$RUNS/myquestion" --tail 5
 2026-09-18T11:50:14   0.07m  VERIFY  lean.compile  file=C3.weak.lean result=start timeout_s=300
 2026-09-18T11:54:31   4.35m  VERIFY  lean.compile  file=C3.weak.lean result=done seconds=256.9 errors=0
 ```
@@ -463,12 +526,30 @@ same table drift and the copy that drifts is the one being read.
 ```
 
 Asserts that the channel set, the gate list, the CLI surface, the documented run
-layout, the vendored MathAtlas manifest, the generated `agents/*.md` and the **SKILL.md
-budget** all agree with the implementation, in both directions: an implemented channel that is undocumented
-fails the check just as an undocumented one does, a stated channel count that disagrees
-with `verify.py` fails too, a gate missing from `references/protocol.md`'s list fails
-because the list is compared with `state.GATES`, and a hand-edit to a generated agent
-file fails here instead of surviving until the next regeneration silently reverts it.
+layout, the vendored MathAtlas manifest, the generated `agents/*.md`, the **pointer**, the
+**ledger contract** and the **two size budgets** all agree with the implementation, in both
+directions: an implemented channel that is undocumented fails the check just as an
+undocumented one does, a stated channel count that disagrees with `verify.py` fails too, a
+gate missing from `references/protocol.md`'s list fails because the list is compared with
+`state.GATES`, and a hand-edit to a generated agent file fails here instead of surviving
+until the next regeneration silently reverts it.
+
+Three of those checks exist only because of v3.0.0's shape, and each one is a failure mode
+the pointer introduced:
+
+- **The pointer must resolve.** `SKILL.md` names a workspace; that workspace must exist and
+  must hold `WORKFLOW.md`, and every relative path the pointer and the workflow name must be
+  in the tree. An indirection that dangles fails silently -- the agent is told to read a path
+  and has nothing: not a stale copy, not a partial contract, nothing, and no error.
+- **The ledger contract must exist.** The three ledger directories, the four index files and
+  every template `scripts/ledger.py` fills in. The template list is *imported from the tool*
+  rather than copied here, because a copy of a list is a list that drifts.
+- **No document may hardcode a home directory.** The repository is mirrored to other
+  machines and follows the user's agents around; `/Users/<someone>/` is wrong everywhere
+  else. That is not hypothetical: the anchor suite ran an inline snippet through one
+  machine's interpreter, five times, so on any other checkout the suite errored out instead
+  of testing the guard it exists for. `LOCAL.md` (gitignored) is where machine-specific
+  values go.
 
 Two suites cover the guards that a doc check cannot, because they are about exit codes
 and refusal paths rather than about whether a sentence matches the code:
@@ -485,11 +566,16 @@ a claim exists, that rewriting the criterion after the freeze is reported as a t
 that a discharge citing an unverified claim leaves `G7` unmet, that `SOLVED` requires
 the discharge and that a legacy tree is not held to any of it.
 
-`check_docs.py` also enforces a budget on the loaded surface: `SKILL.md` at most **720
-lines** and its description at most **1700 characters**. Both were once much larger -- the
-description had grown into a second copy of the contract, and the file went from ~200 lines to
-669 in a single day of releases. The budget makes "the skill got too big" a failing test rather
-than an observation made a week later.
+`check_docs.py` also enforces three budgets: `SKILL.md` (the pointer) at most **130
+lines**, `WORKFLOW.md` at most **820**, and the description at most **1700 characters**.
+The pointer's budget is tight on purpose: anything that grows there is either a second copy
+of the workflow or a rule a run must obey before it has read the contract. `WORKFLOW.md`
+inherits the 720-line surface the pointer shed, and gets the same treatment -- move
+rationale into `references/` or `workflow/` rather than extending it.
+
+Why a budget at all: the description had grown into a second copy of the contract, and the
+file went from ~200 lines to 669 in a single day of releases. The budget makes "the skill
+got too big" a failing test rather than an observation made a week later.
 
 The line budget was 620 and was raised to 720 on 2026-09-19. The reason is worth recording
 because it is the failure mode of the check itself: at 620 it had started driving
@@ -509,23 +595,85 @@ past and is recorded, and that a proof-asserting `numeric` claim is refused at b
 `add-claim` and `verify` while a teeth-test sentence ("proves nothing about the
 complement") is not flagged.
 
-It was validated by injecting six inconsistencies and confirming each is caught:
-a stale channel name, a removed subcommand, a hyphenated channel count, a
-trailing channel count, an undocumented new channel, and a promised file that
-`init` does not create. The first version of the count check missed two of those,
-which is the point: a checker that always passes is worse than no checker,
-because it is trusted.
+It has been validated by injecting inconsistencies and confirming each one is caught: a
+stale channel name, a removed subcommand, a hyphenated channel count, a trailing channel
+count, an undocumented new channel, and a promised file that `init` does not create. The
+first version of the count check missed two of those, which is the point: a checker that
+always passes is worse than no checker, because it is trusted.
+
+The v3.0.0 checks were validated the same way, and they had to be, because each one guards
+a failure mode that is silent by construction. Eleven faults were injected one at a time, each
+was confirmed refused, and the tree was confirmed restored after each; the transcript is in
+`retro/MAINTENANCE-2026-09-20.md`:
+
+| injected | refused because |
+|---|---|
+| the pointer aimed at a workspace that does not exist | it is the only thing the agent has to go on |
+| a relative path the pointer names that does not exist | a dangling indirection has no partial contract |
+| a ledger template renamed without the tool following | the list is imported from the tool, not copied |
+| a home directory hardcoded into a document | the repository is mirrored to other machines |
+| a home directory hardcoded into a script | same, and this is the one that actually happened |
+| the pointer grown past its line budget | the loaded surface is a cost every run pays |
+| the run-layout block deleted from `WORKFLOW.md` | the contract is where the layout has to be stated |
+| a promise about a run file `init` does not create | the block's promises are still checked |
+| a run directory with no `OUTPUTS.md` | `ledger.py check` |
+| a run closed with no retrospective | `ledger.py close` refuses, `--force --reason` is the hatch |
+| a row hand-written into the generated index | the block is compared exactly, not by containment |
+| a second copy of the workflow planted in a skills directory | that is a fork, and it is how five releases went missing |
+
+Two of those eleven were found *by the injection and not before it*: the pointer-path check
+was anchored at the backtick, so every `$WS/...` path matched nothing and the check passed
+while checking nothing; and the run-layout check accepted a block in *any* document, so
+deleting it from the contract left the check green on the strength of a copy in `README.md`.
+A demonstration that only confirms what you expected is a demonstration of the expectation.
+
+The run-layout check also gained a *narrowing*: it now scans only the fenced blocks that are
+labelled as a run layout, because the workspace-ledger trees in `workflow/` were indented
+filenames the old whole-document scan read as promises about a run directory — and the tempting
+fix would have been to indent them four spaces to hide them from the checker, which is the
+checker dictating the document.
+
+## The workspace: one copy, every agent
+
+The workflow is one directory, and every agent on a machine reads that same directory.
+`SKILL.md` is the pointer that names it; `WORKFLOW.md` is the workflow; `runs/`, `issues/`
+and `retro/` are what the runs leave behind.
+
+| path | what it is |
+|---|---|
+| `SKILL.md` | the 54-line pointer: the workspace, and the three files to read in order |
+| `WORKFLOW.md` | the workflow: guarantees, phases, commands, hard rules, the battery, the anchor |
+| `workflow/workspace.md` | how the one-copy arrangement works, and how to attach a new agent |
+| `workflow/ledgers.md` | what every run records, where, and with which command |
+| `workflow/retrospective.md` | the post-run retrospective, and which layers a run may amend |
+| `workflow/maintenance.md` | the weekly review contract |
+| `workflow/templates/` | the templates the ledger tool fills in |
+| `runs/`, `issues/`, `retro/` | the ledger: one record per run, the issue registry, the retrospectives |
+| `LOCAL.md` | gitignored: this machine's values, so the shipped docs stay portable |
+
+Three layers, and a run's rights are different in each: the **ledger** a run writes and
+must; the **workflow** a run may amend, in its retrospective, citing the defect it
+demonstrated; the **engine** (`scripts/arlib/**`, the gates, the channels, `check_docs.py`,
+the tests) a run may only report on. The engine is the instrument that decides what counts
+as a verified result, so the party being judged does not rewrite the criteria -- and the
+weekly job, a session with no run in flight, is who lands those.
+
+The whole arrangement is one indirection bought for three things: a fork per agent is
+impossible, a workflow update reaches every agent at once, and a week of runs is readable
+in one place.
 
 ## Installing on another machine
 
 `install/` holds everything generic about getting this engine running somewhere else: the
-runbook (`START-HERE.md`), the acceptance test (`install-check.sh`), the Lean language server's
-MCP entry, and the sentence to paste at the agent doing the install. The release bundle is a
-**build artifact**:
+runbook (`START-HERE.md`), the acceptance test (`install-check.sh`), `attach.sh` (the
+one-copy arrangement), `WEEKLY-PROMPT.md` (what to paste at the scheduled host), the Lean
+language server's MCP entry, and the sentence to paste at the agent doing the install. The
+release bundle is a **build artifact**:
 
 ```sh
 sh scripts/make-bundle.sh --zip     # writes ~/Desktop/arl-handoff/ and its zip
 sh install/install-check.sh         # exit 0 means this machine is good to go
+sh install/attach.sh --check        # every agent points at this one workspace
 ```
 
 Maintainers: `RELEASING.md` is the release procedure, including the step that decides whether a
@@ -534,7 +682,16 @@ change belongs in this repository at all (generic) or in the project that produc
 
 ## Documentation
 
-- `SKILL.md` — the operating contract for the agent.
+- `SKILL.md` — the pointer. It names the workspace and the three files a run reads first;
+  it deliberately carries no workflow of its own.
+- `WORKFLOW.md` — the workflow the pointer points at: the five hard guarantees, the phase
+  machine, the commands, the hard rules, the battery, the anchor, the fidelity loop.
+- `workflow/ledgers.md` — the mandatory record: the three ledgers, `scripts/ledger.py`, and
+  what `$AL check` refuses.
+- `workflow/retrospective.md` — the post-run retrospective and the layer boundary.
+- `workflow/maintenance.md` — the weekly review contract, and the bar for each kind of
+  change.
+- `workflow/workspace.md` — the one-copy architecture, attaching an agent, detecting a fork.
 - `references/protocol.md` — phases, gates, claim schema, strategy ladder, and
   the mapping from the PRBench failure taxonomy to individual channels.
 - `references/dispatch.md` — the orchestrator/sub-agent specification: dispatch
@@ -545,7 +702,7 @@ change belongs in this repository at all (generic) or in the project that produc
   drift).
 - `scripts/tests/` — the anchor, gate-prerequisite and gate-guard suites. They assert
   refusal paths and exit codes, which is the part no document can be checked against.
-- `references/pitfalls.md` — fifty-five defects found while building this, each
+- `references/pitfalls.md` — fifty-seven defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing
@@ -564,7 +721,7 @@ AR=./scripts/ar
 $AR mathatlas profile                    # validate the institution profiles
 $AR mathatlas retrieve --corpus docs.jsonl --query "modular inclusion"
 $AR mathatlas boundary                   # the snapshot against its own manifest
-$AR mathatlas boundary --scope run --run ./runs/q1
+$AR mathatlas boundary --scope run --run "$HOME/arl-runs/q1"
 $AR mathatlas selftest                   # the snapshot's own synthetic suite
 ```
 

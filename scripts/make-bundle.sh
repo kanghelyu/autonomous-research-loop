@@ -22,21 +22,27 @@ ZIP=no
 
 mkdir -p "$OUT/autonomous-research-loop"
 
-# The skill, minus everything that is machine state or disposable.
+# The skill, minus everything that is machine state or disposable. The ledger is excluded
+# on purpose: runs/, issues/ and retro/ are this repository's operational history, and a
+# bundle that carried them would plant a second copy of the ledger on another machine --
+# the same "two copies drift silently" failure as a copied skill tree, one level down.
 rsync -a --delete \
       --exclude '.git/' --exclude '__pycache__/' --exclude '*.pyc' --exclude '.DS_Store' \
+      --exclude 'LOCAL.md' --exclude '.arl-fork-backup-*/' \
+      --exclude 'runs/' --exclude 'issues/' --exclude 'retro/' \
       "$REPO/" "$OUT/autonomous-research-loop/"
 
 # The installer, flat beside the skill tree so the bundle looks like what START-HERE describes.
 mkdir -p "$OUT"
-for f in START-HERE.md install-check.sh mcp-lean-lsp.json PROMPT.txt; do
+for f in START-HERE.md install-check.sh mcp-lean-lsp.json PROMPT.txt attach.sh \
+         WEEKLY-PROMPT.md; do
     cp "$REPO/install/$f" "$OUT/$f"
 done
-chmod +x "$OUT/install-check.sh"
+chmod +x "$OUT/install-check.sh" "$OUT/attach.sh"
 
 # The proposals file is a property of the project that produced it, not of the engine, so it is
 # not copied from the repository. Carry it by hand from the project workspace if a machine needs
-# to see what is pending; see SKILL.md "Do not edit this skill from inside a run".
+# to see what is pending; see WORKFLOW.md "What a run may edit, and what is frozen".
 
 if [ "$ZIP" = "yes" ]; then
     python3 - "$OUT" <<'PY'
