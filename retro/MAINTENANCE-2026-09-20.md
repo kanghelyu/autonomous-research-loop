@@ -15,6 +15,8 @@ no later note can be compared with.
 |---|---|
 | `ledger.py check` | OK -- 0 runs, 0 open |
 | `check_shared.py` | OK after `attach.sh`; two forks were found and replaced before it (see below) |
+| `check_guards.py` (15 guards fired, tree restored after each) | OK |
+| `check_guards.py` (15 guards fired, tree restored after each) | OK |
 | `check_docs.py` | OK -- 11 channels, 8 gates, all subcommands, the layout, the MathAtlas bridge, the pointer, the ledger contract; budgets 54/130 and 720/820 |
 | `write_agents.py --check` | OK -- 8 agent definitions match the generator |
 | test suites (3) | `test_anchor` all pass, `test_delegation_gate` all pass, `test_gate_guards` all pass |
@@ -55,8 +57,10 @@ them with symlinks to the canonical workspace.
 
 ## New guard demonstration
 
-Eleven faults were injected one at a time, each confirmed refused, and the tree confirmed
-restored after each -- `python3 /tmp/injections.py`, which asserts the restore byte-for-byte:
+Fifteen faults are injected one at a time by `scripts/check_guards.py`, each confirmed
+refused, and the whole tree confirmed restored after each -- the harness rolls the tree back from
+a snapshot and asserts the rollback, because a fault that renames or deletes a file leaves a trace
+that restoring one file's content does not remove:
 
 | injected | refused |
 |---|---|
@@ -72,8 +76,8 @@ restored after each -- `python3 /tmp/injections.py`, which asserts the restore b
 | a row hand-written into the generated index | `runs/README.md is stale` |
 | a second copy of the workflow in a skills directory | `fork ...: a second copy of the workflow lives here` |
 
-**Two of the eleven were found by the injection and not before it**, which is the reason the
-contract requires a demonstration rather than a test that passes:
+**Three of the fifteen were found by the injection and not before it**, which is the reason
+the contract requires a demonstration rather than a test that passes:
 
 - the pointer-path check was anchored at the backtick, so every path written as `$WS/...`
   matched nothing. The check passed while checking nothing, in the release whose whole point
@@ -81,7 +85,14 @@ contract requires a demonstration rather than a test that passes:
 - the run-layout check accepted a `<run>/` block in *any* document, so deleting it from the
   contract left the check green on the strength of a copy in `README.md`.
 
-Both are fixed, and both are recorded as pitfalls 56 and 57.
+- the index regenerator *appended* a second generated table when the markers were damaged
+  instead of repairing the file, and the checker read the first table -- so it validated a stale
+  block while the live one sat below it, and reported "the index is current" about the wrong
+  table. Found because a case **did not fire**, which is the loudest kind of demonstration there
+  is. `splice` now rebuilds the file down to one block, `check` reports a second block, and a
+  table row on either side of the block is a failure.
+
+All four are fixed, and they are recorded as pitfalls 56, 57, 58 and 59.
 
 ## Rejected, and why
 
@@ -105,8 +116,27 @@ Both are fixed, and both are recorded as pitfalls 56 and 57.
 | the `solved` fixture was not re-run | the change touches no verdict path, which is the stated condition for skipping it | any change to the Lean path, the gates, the terminal logic or the anchor |
 | `install/install-check.sh` was syntax-checked, not executed end to end | it is the acceptance test for a *bundle* layout on another machine; running it here would test the clone layout it already covers | the next bundle, or a fresh machine |
 
+## Correction, before the release was a day old
+
+The v3.0.0 commit contained one file it should not have: `workflow/templates/RETRO.md.hidden`, left behind by the injection harness.
+The harness renamed the template to demonstrate the renamed-template guard and restored it by writing the original bytes back -- which recreated `RETRO.md` and left the renamed copy in place. The guard fired correctly; the *harness* was the defect, and `git add -A` staged the leftover.
+
+It was caught by listing the workspace tree, not by the checks: every check was green, and the file list had been read through `head -30` while the stray was line 31.
+
+**Then the harness made the same mistake twice more.** Its first version restored a renamed
+file's *content* and left the new name behind (`RETRO.md.gone`, then `MAINTENANCE.md.gone`). And
+the run after that had the leftover *inside its baseline*, so its "the tree was restored"
+assertion passed while the file sat in the tree for the rest of the session -- an assertion that
+had absorbed the very junk it was meant to detect. Three fixes: the rollback sweeps the names the
+faults create, the harness **refuses to start** if one is already present, and the final assertion
+compares `git status --porcelain` before and after instead of hashing only the files it knows
+about. The strengthened harness then failed on its first run, on `MAINTENANCE.md.gone` -- which is
+the only recommendation a guard needs.
+
+**The general rule.** An injected fault that *renames* or *deletes* something leaves a trace that restoring the content does not remove. A demonstration has to assert the tree, not just the file it touched -- and a release has to read the whole staged list, because every check can be green over a tree carrying rubbish.
+
 ## Published
 
-- commit: `main` after v3.0.0
-- version: 3.0.0
+- commit: `main` after v3.0.1
+- version: 3.0.1
 - verified: local == GitHub by blob sha for the changed files

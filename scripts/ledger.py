@@ -292,9 +292,13 @@ def generated_block(path):
     """The text between the BEGIN/END markers, or None if the file has no block.
 
     `check` compares this *exactly* with what it would generate. An earlier version asked
-    whether the generated text was a substring of the file, which passed while a stale
-    block sat between the markers and a hand-written line sat after them -- the check
-    confirmed that the right text existed somewhere, not that the table was the table.
+    whether the generated text was a substring of the file, which passed while a stale block
+    sat between the markers and a hand-written line sat after them -- the check confirmed that
+    the right text existed somewhere, not that the table was the table.
+
+    Only the first block is returned; `block_count` is what reports the case that produced this
+    function's second version -- a file carrying two generated blocks, of which the checker read
+    the older one.
     """
     if not path.is_file():
         return None
@@ -304,17 +308,57 @@ def generated_block(path):
     return text.split(BEGIN, 1)[1].split(END, 1)[0].strip("\n")
 
 
+def block_count(path):
+    if not path.is_file():
+        return 0
+    text = path.read_text(encoding="utf-8")
+    return min(text.count(BEGIN), text.count(END))
+
+
+def stray_rows(path):
+    """Table rows *outside* the generated block, on either side: rows nothing regenerates.
+
+    Both sides, because the file is machine-generated from a prose header: there is no
+    legitimate hand-written table in it. A row above the block is how a damaged file looks after
+    a repair that keyed on `BEGIN` -- the orphaned table counts as prose, the checker reads the
+    block below it, and the two disagree without anyone noticing.
+    """
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8")
+    if BEGIN not in text or END not in text:
+        return [l for l in text.splitlines() if l.strip().startswith("|")]
+    head, rest = text.split(BEGIN, 1)
+    body, tail = rest.split(END, 1)
+    out = [l for l in head.splitlines() if l.strip().startswith("|")]
+    out += [l for l in tail.splitlines() if l.strip().startswith("|")]
+    return out
+
+
 def splice(path, header, generated):
-    """Replace the generated block, preserving any hand-written prose around it."""
+    """Rewrite the file as: prose, then exactly one generated block, at the end.
+
+    Everything from the first marker of *either* kind onwards is replaced, which makes the
+    operation *repairing* rather than appending. Two versions were needed to learn this:
+
+    1. Appending a fresh block when the markers were missing or damaged left a file with two
+       tables, and since the checker read the first, it then validated the stale one while the
+       live one sat below. Nothing reported it; a demonstration case did, by *not* firing.
+    2. Cutting at `BEGIN` alone does not repair that file, because the damage *is* a missing
+       BEGIN: the orphaned table counts as prose. Cutting at whichever marker comes first does,
+       since an orphaned `END` is never prose.
+
+    Consequence worth knowing: prose written *below* the block is dropped, because the block is
+    the tail of the file. Put prose above it, where the header is.
+    """
     block = "%s\n%s\n%s" % (BEGIN, generated, END)
     if path.is_file():
         text = path.read_text(encoding="utf-8")
-        if BEGIN in text and END in text:
-            pre = text.split(BEGIN)[0].rstrip("\n")
-            post = text.split(END, 1)[1].strip("\n")
-            return (pre + "\n\n" + block + ("\n\n" + post + "\n" if post else "\n"))
-        return text.rstrip("\n") + "\n\n" + block + "\n"
-    return header + block + "\n"
+        cut = min([text.index(m) for m in (BEGIN, END) if m in text] or [len(text)])
+        pre = (text[:cut] if cut < len(text) else text).rstrip("\n")
+    else:
+        pre = header.rstrip("\n")
+    return pre + "\n\n" + block + "\n"
 
 
 # --------------------------------------------------------------------------- commands
@@ -547,6 +591,15 @@ def cmd_check(ws, args):
                             % what)
         elif on_disk != fresh.strip("\n"):
             problems.append("%s is stale: run `index --write`" % what)
+        n_blocks = block_count(path)
+        if n_blocks != 1:
+            problems.append("%s carries %d generated blocks; there must be exactly one, and "
+                            "`index --write` rebuilds the file to one"
+                            % (what, n_blocks))
+        stray = stray_rows(path)
+        if stray:
+            problems.append("%s has %d table row(s) outside the generated block, which nothing "
+                            "regenerates: %r" % (what, len(stray), stray[0][:60]))
 
     if problems:
         print("FAIL -- %d ledger problem(s):\n" % len(problems))

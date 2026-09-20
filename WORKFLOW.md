@@ -718,3 +718,5 @@ is a valid outcome, and is recorded in the same place as any other week.
   `close`, `index`, `check`.
 - `scripts/check_shared.py` -- does every agent's skills directory still point at this
   one workspace, or has a copy forked?
+- `scripts/check_guards.py` -- injects each fault the checks are supposed to catch, asserts the
+  refusal, and rolls the tree back; the demonstration a new guard needs before it is landed.

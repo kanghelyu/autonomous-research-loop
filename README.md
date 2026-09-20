@@ -555,6 +555,7 @@ Two suites cover the guards that a doc check cannot, because they are about exit
 and refusal paths rather than about whether a sentence matches the code:
 
 ```sh
+python3 scripts/check_guards.py                 # every guard still refuses what it should
 python3 scripts/tests/test_anchor.py            # the question anchor, G7, the discharge
 python3 scripts/tests/test_delegation_gate.py   # the gate prerequisites
 python3 scripts/tests/test_gate_guards.py       # the library-level refusal, claim kind vs text
@@ -602,9 +603,9 @@ first version of the count check missed two of those, which is the point: a chec
 always passes is worse than no checker, because it is trusted.
 
 The v3.0.0 checks were validated the same way, and they had to be, because each one guards
-a failure mode that is silent by construction. Eleven faults were injected one at a time, each
-was confirmed refused, and the tree was confirmed restored after each; the transcript is in
-`retro/MAINTENANCE-2026-09-20.md`:
+a failure mode that is silent by construction. Fifteen faults are injected one at a time by
+`scripts/check_guards.py` -- which rolls the whole tree back from a snapshot and asserts the
+rollback -- and the transcript is in `retro/MAINTENANCE-2026-09-20.md`:
 
 | injected | refused because |
 |---|---|
@@ -621,10 +622,12 @@ was confirmed refused, and the tree was confirmed restored after each; the trans
 | a row hand-written into the generated index | the block is compared exactly, not by containment |
 | a second copy of the workflow planted in a skills directory | that is a fork, and it is how five releases went missing |
 
-Two of those eleven were found *by the injection and not before it*: the pointer-path check
+Three of those fifteen were found *by the injection and not before it*: the pointer-path check
 was anchored at the backtick, so every `$WS/...` path matched nothing and the check passed
-while checking nothing; and the run-layout check accepted a block in *any* document, so
-deleting it from the contract left the check green on the strength of a copy in `README.md`.
+while checking nothing; the run-layout check accepted a block in *any* document, so deleting it
+from the contract left the check green on the strength of a copy in `README.md`; and the index
+regenerator appended a second table to a damaged file instead of repairing it, after which the
+checker validated the stale table. The third was found because a case **did not** fire.
 A demonstration that only confirms what you expected is a demonstration of the expectation.
 
 The run-layout check also gained a *narrowing*: it now scans only the fenced blocks that are
@@ -702,7 +705,7 @@ change belongs in this repository at all (generic) or in the project that produc
   drift).
 - `scripts/tests/` — the anchor, gate-prerequisite and gate-guard suites. They assert
   refusal paths and exit codes, which is the part no document can be checked against.
-- `references/pitfalls.md` — fifty-seven defects found while building this, each
+- `references/pitfalls.md` — fifty-nine defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing

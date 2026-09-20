@@ -12,6 +12,7 @@
 | `ledger.py check` | |
 | `check_shared.py` | |
 | `check_docs.py` | |
+| `check_guards.py` (every guard fired, tree restored) | |
 | `write_agents.py --check` | |
 | test suites (3) | |
 | fixtures (`exhausted`, `fabrication`) | |

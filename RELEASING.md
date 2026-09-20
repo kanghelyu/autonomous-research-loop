@@ -34,6 +34,14 @@ recorded demonstration:
 If it cannot be demonstrated, it is a proposal, not a release: write it to the project's
 `SKILL-FEEDBACK.md` and leave the engine at the old version.
 
+The demonstration is a program -- `scripts/check_guards.py` injects each fault, asserts the
+refusal and rolls the whole tree back from a snapshot. Adding a guard means adding a case, and a
+case that does **not** fire is a finding rather than a failure of the case: that is how two
+v3.0.0 checks were found to pass while checking nothing, and how a third defect was found in the
+index regenerator itself. It rolls the tree back rather than restoring the file it touched,
+because a fault that renames or deletes something leaves a trace that restoring content does not
+remove -- v3.0.0 shipped one such leftover.
+
 ## 3. Run the whole gate
 
     python3 scripts/check_docs.py          # channels, gates, CLI, layout, budgets, agents,
@@ -41,6 +49,7 @@ If it cannot be demonstrated, it is a proposal, not a release: write it to the p
     python3 scripts/write_agents.py --check
     python3 scripts/ledger.py check         # the ledger is complete and its index is current
     python3 scripts/check_shared.py         # every agent points at this one workspace
+    python3 scripts/check_guards.py         # every guard still refuses what it was written to
     python3 scripts/tests/test_anchor.py
     python3 scripts/tests/test_delegation_gate.py
     python3 scripts/tests/test_gate_guards.py
@@ -118,6 +127,7 @@ the same drift problem.
   `artifacts/`, `paper/`) stay where `--run` pointed. `.gitignore` exempts the ledger for
   exactly that reason, and `ledger.py check` fails if a record is missing, so the exemption
   cannot quietly become "no run has ever been recorded".
+- **Read the whole staged list, not the first screen of it.** v3.0.0 shipped with one stray file (`workflow/templates/RETRO.md.hidden`) that the injection harness had left behind: it renamed a template to demonstrate a guard and restored the content without removing the new name. Every check was green, and `git status` was read through `head`.
 - **A batch of edits to one file can lose the earlier ones.** Two edits applied to the same
   file in the same step have clobbered each other here: the second was written against the
   pre-edit text and reverted the first, and both reported success. Re-read the file after a

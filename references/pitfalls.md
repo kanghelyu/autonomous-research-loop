@@ -1608,3 +1608,62 @@ block tagged with a language threw the pairing off by one and the layout block w
 examined at all -- the check reported "no fenced block documents a run directory" while three
 documents contained one. The opener is matched with its optional info string. A checker that
 looks for a marker has to read the format the way the format is written.
+
+## 58. The index regenerator appended a second table, and the checker read the older one
+
+**What happened.** `splice()` rewrote the generated ledger index by replacing the region between
+the BEGIN/END markers -- and when those markers were missing or damaged it appended a fresh block
+instead. A damaged `runs/README.md` therefore ended up carrying two tables. `generated_block()`
+read from the first BEGIN marker, so `check` validated the *older* block and reported "the ledger
+index is current" while the live table sat below it, unread, and a third table sat above it.
+
+**How it was found.** Not by a check. The guard-demonstration harness injected a hand-written row
+into the generated table by replacing its first separator line, and the case did **not** fire:
+the mutation had landed in the orphaned table, which `check` was right to ignore. A case that
+fails to fire is the loudest demonstration there is -- it says the checker and the tree disagree
+about *which* thing they are talking about.
+
+**False verdict it would have produced.** "the ledger index matches the registry", asserted about
+a table nothing regenerates, in a file whose live table was stale. Every other check was green,
+and the file *looked* right: the top of it was a well-formed table with rows in it.
+
+**Fix.** `splice()` rebuilds the file down to one block, cutting at the first marker *of either
+kind*. Keying on `BEGIN` alone does not repair this file, because the damage **is** a missing
+BEGIN:
+the orphaned table counts as prose and survives. An orphaned `END` is never prose, so the cut is
+wherever a marker first appears. `check` now reports a file carrying more than one block, and
+reports a table row on *either* side of the block, because the file is generated from a prose
+header and has no legitimate hand-written table anywhere. The harness case that exposed it is now
+a case that fires.
+
+## 59. The demonstration asserted the tree was restored, and had absorbed the junk into its own baseline
+
+**What happened.** The harness that injects a fault, asserts the refusal and rolls the tree back
+had two leaks, both of the kind it exists to catch.
+
+1. It restored a *renamed* file by writing the original bytes back, which recreates the original
+   and leaves the new name in the tree. Two leftovers were produced this way
+   (`workflow/templates/RETRO.md.gone`, then `.../MAINTENANCE.md.gone`), and one of them was
+   committed and pushed in v3.0.0.
+2. Its "the tree was restored" assertion compared the tree against a baseline taken at the start
+   of *its own* run. In the run after a leak, the leftover was inside that baseline, so every
+   later assertion called it restored. The check could not fail on junk it had created itself.
+
+**False verdict it would have produced.** "the demonstration left the repository exactly as it found
+it" -- from an assertion that had absorbed the leftovers into the thing it compares against, in a
+harness that printed "15 guards fired, and the tree was restored after each". A verification whose
+baseline is taken after the damage is a verification of the damage.
+
+**Fix.** Three, and all three were needed:
+
+* the rollback sweeps the names the faults create, not just the content they change;
+* the harness **refuses to start** when one of those names is already present, so a contaminated
+  baseline is a loud stop rather than a quiet one;
+* the final assertion compares `git status --porcelain` before and after, which covers a file the
+  faults created and the rollback missed. Hashing the files the harness knows about cannot see a
+  file nobody expected.
+
+The strengthened harness failed on its first run -- on the second leftover. A guard that catches
+something the first time it is turned on is the cheapest kind of confirmation there is, and the
+general form of this defect is worth keeping: **an invariant is only as good as the state it is
+measured against, and a baseline taken after the fault is not a baseline.**

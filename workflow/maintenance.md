@@ -30,6 +30,7 @@ $AL check                     # ledgers complete?  exit 1 = the week's data has 
 $AL index --write             # regenerate the human tables from the registry
 python3 scripts/check_shared.py   # does every agent still point at this workspace?
 python3 scripts/check_docs.py     # do the docs still agree with the engine?
+python3 scripts/check_guards.py   # does every guard still refuse what it was written to?
 python3 scripts/write_agents.py --check
 python3 scripts/tests/test_anchor.py
 python3 scripts/tests/test_delegation_gate.py
@@ -62,9 +63,11 @@ three vocabularies is one finding with three pieces of evidence.
 | a change to what counts as a verified result (a channel, a gate, the anchor, the battery) | the user decides. Present it; do not land it |
 
 A guard that has never been seen to fire is not a guard. Before landing a new one,
-**demonstrate it**: inject the fault it is meant to catch, show the refusal, restore the
-tree, and record the transcript in the maintenance note. A guard that cannot be
-demonstrated this way is not ready to land.
+**demonstrate it**: add a case to `scripts/check_guards.py`, which injects the fault, asserts
+the refusal and rolls the whole tree back -- then paste the run into the maintenance note. A
+guard that cannot be demonstrated this way is not ready to land, and a case that does not fire
+is itself a finding: two of the v3.0.0 checks passed while checking nothing, and only the
+harness said so.
 
 ## Step 4 -- land it, in the layer it belongs to
 
