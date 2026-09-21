@@ -33,7 +33,11 @@ FORBIDDEN = {
     "sorryAx": re.compile(r"sorryAx"),
 }
 AXIOM_DECL = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)?axiom\s+([A-Za-z_][A-Za-z0-9_'.]*)", re.M)
-DIAG = re.compile(r"^(?P<file>[^:\n]+):(?P<line>\d+):(?P<col>\d+):\s*(?P<kind>error|warning):\s*(?P<msg>.*)$", re.M)
+#: Windows absolute paths carry a drive-letter colon ("E:\\.."), which the old
+#: `[^:\n]+` file part could not contain -- so on Windows hosts no diagnostic
+#: line parsed and the lean channels read an empty error list (ISSUE-1 / F9 / F15).
+#: An optional drive letter keeps both Windows and POSIX paths matching.
+DIAG = re.compile(r"^(?P<file>(?:[A-Za-z]:)?[^:\n]+):(?P<line>\d+):(?P<col>\d+):\s*(?P<kind>error|warning):\s*(?P<msg>.*)$", re.M)
 SORRY_WARN = re.compile(r"declaration uses [`'\"]sorry[`'\"]")
 
 #: `set_option maxHeartbeats 0` removes the only bound that makes an elaboration stop, and it is
