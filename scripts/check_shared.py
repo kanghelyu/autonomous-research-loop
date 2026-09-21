@@ -46,9 +46,15 @@ def resolve_workspace(arg=None):
 def skills_dirs():
     """Every directory that could hold an agent's skills, in a stable order.
 
-    Deliberately a discovery rather than a list of product names: a machine that has run
-    more than one generation of an agent tool has more than one of these, and the next
-    tool adds another. A directory that does not exist is not reported.
+    Discovered by **shape**, not by product name: any hidden directory that has a `skills/`
+    subdirectory. The first version enumerated `.workbuddy*`, `.claude*`, `.codex*` and missed
+    the agent that actually mattered -- a Windows machine's `.trae-cn/skills` -- which is the
+    whole failure this file exists to prevent, committed by the file itself: a list of names
+    someone has to remember to extend.
+
+    `~/.config/*/skills` stays a glob of its own because it is two levels down, and a visible
+    `~/skills` is included because a machine that uses one is not wrong. A directory that does
+    not exist is not reported.
     """
     home = pathlib.Path.home()
     out = []
@@ -56,11 +62,9 @@ def skills_dirs():
                  os.environ.get("ARL_EXTRA_SKILLS_DIR")):
         if cand:
             out.append(pathlib.Path(cand).expanduser() / "skills")
-    out.append(home / ".agents" / "skills")
-    out.extend(sorted(home.glob(".workbuddy*/skills")))
-    out.extend(sorted(home.glob(".claude*/skills")))
-    out.extend(sorted(home.glob(".codex*/skills")))
+    out.extend(sorted(home.glob(".*/skills")))
     out.extend(sorted(home.glob(".config/*/skills")))
+    out.append(home / "skills")
     seen, uniq = set(), []
     for d in out:
         try:

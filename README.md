@@ -603,7 +603,7 @@ first version of the count check missed two of those, which is the point: a chec
 always passes is worse than no checker, because it is trusted.
 
 The v3.0.0 checks were validated the same way, and they had to be, because each one guards
-a failure mode that is silent by construction. Fifteen faults are injected one at a time by
+a failure mode that is silent by construction. Sixteen faults are injected one at a time by
 `scripts/check_guards.py` -- which rolls the whole tree back from a snapshot and asserts the
 rollback -- and the transcript is in `retro/MAINTENANCE-2026-09-20.md`:
 

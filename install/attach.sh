@@ -10,6 +10,16 @@
 #   sh install/attach.sh --dry-run    # say what would change
 #   sh install/attach.sh              # do it
 #
+# The skills directories are **discovered by shape** -- any hidden directory with a `skills/`
+# subdirectory -- rather than from a list of product names, because the list is what missed an
+# agent the first time (`.trae-cn/skills` on a Windows machine). `scripts/check_shared.py
+# --list-dirs` prints the set it found, and a directory that holds no other skill is noted.
+#
+# Windows: run it from Git Bash (it is POSIX `sh`) and read `workflow/workspace.md`'s "Two
+# machines" section first. Creating a symlink there needs Developer Mode or
+# `MSYS=winsymlinks:nativestrict`; without it the sanctioned fallback is a **copy of the
+# pointer**, which is safe because a pointer carries no workflow.
+#
 # Environment: ARL_WORKSPACE (default $HOME/ARL), ARL_PYTHON (default python3 on PATH).
 
 set -eu
@@ -102,6 +112,12 @@ DATE="$(date +%Y%m%d)"
 "$PY" "$WS/scripts/check_shared.py" --workspace "$WS" --list-dirs | while read -r dir; do
   [ -n "$dir" ] || continue
   entry="$dir/$NAME"
+  # A skills directory that holds nothing else is worth saying out loud: the discovery is by
+  # shape (`<hidden dir>/skills`) rather than by a list of product names, so a directory
+  # planted by something unrelated would otherwise be attached to in silence.
+  if [ ! -e "$entry" ] && ! ls "$dir"/*/SKILL.md >/dev/null 2>&1; then
+    echo "note     $dir holds no other skill; attaching here anyway (use --check to see the set)"
+  fi
   if [ -L "$entry" ]; then
     if [ "$(cd "$entry" && pwd -P)" = "$WS" ]; then
       echo "ok       $entry (symlink)"

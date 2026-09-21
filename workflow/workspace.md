@@ -22,6 +22,13 @@ of how much they cost when ignored:
 
 The pointer costs one indirection and buys all three.
 
+The pointer also states the shape of what the engine verifies -- eleven channels, three of them
+Lean, and that an absent toolchain makes those three `SKIP` while `SKIP` is never a pass. That
+is not padding: a pointer that names a file is, to an agent that does not follow it, a skill with
+no capability list, and the capability list is what such an agent reports. "This machine has no
+Lean checking" is a fact about the machine; "this skill has no Lean checking" is a false claim
+about the engine, and the one line in the pointer is what keeps the two apart.
+
 ## The canonical path
 
 | what | where |
@@ -55,6 +62,16 @@ sh install/attach.sh --check        # report only: who points here, who has a fo
 sh install/attach.sh                # symlink the workspace into every skills dir found
 ```
 
+**The skills directories are discovered by shape, not by a list of product names**: any hidden
+directory in `$HOME` that has a `skills/` subdirectory, plus `~/.config/*/skills` and `~/skills`.
+That is not a stylistic preference. The first version enumerated `.workbuddy*`, `.claude*` and
+`.codex*`, and it was blind twice over -- it missed a Windows agent's `.trae-cn/skills`, and it
+missed five of the ten skills directories on the machine it was written on (`.agent-flow`,
+`.codebuddy`, `.hermes`, `.omni-flow`, `.zcode`). A list of names is a list somebody has to
+remember to extend, which is the same defect as a copy of a skill that somebody has to remember
+to update. `check_shared.py --list-dirs` prints the set it found; treat that, not any list in a
+document, as the answer to "which agents are covered".
+
 `attach.sh` never deletes. A diverging copy is moved aside to
 `<skills-dir>/.arl-fork-backup-<date>/` and the path is printed, so the divergence can
 be read before it is discarded -- a fork is evidence about how the drift happened.
@@ -65,7 +82,7 @@ be read before it is discarded -- a fork is evidence about how the drift happene
 python3 scripts/check_shared.py     # exit 1 if any agent entry points somewhere else
 ```
 
-The check resolves every `autonomous-research-loop` entry under the known skills
+The check resolves every `autonomous-research-loop` entry under the discovered skills
 directories and asks one question: **does it point at the canonical workspace?** A
 symlink is resolved; a directory is read for its pointer line. Anything that points
 elsewhere, or that holds no pointer at all, is reported as a fork with the remedy.
@@ -82,3 +99,37 @@ hashes the record names.
 
 Do not point `--run` at `$ARL_WORKSPACE/runs/`: that directory is the *index* of runs,
 not a place for one. Use `~/arl-runs/<slug>` or a session directory.
+
+## Two machines
+
+The unit of this design is **one machine, one workspace**. A second machine gets its *own*
+clone at its own canonical path -- it does not copy the first one's directory, and it must not:
+a copied workspace is a fork with a different hostname, and the two ledgers would then disagree
+about what happened without either being wrong.
+
+What is shared across machines is the **repository**. The workflow arrives by `git pull`; each
+machine's runs land in its own `runs/`, `issues/` and `retro/`, and are shared by being pushed.
+So a weekly review on either machine sees both machines' runs after a pull, which is the point of
+putting the ledger in the repository.
+
+| | macOS (this machine) | Windows |
+|---|---|---|
+| workspace | `$HOME/ARL` | `%USERPROFILE%\ARL` |
+| pointer's shell | POSIX `sh` | Git Bash; PowerShell spells home `$env:USERPROFILE` |
+| `attach.sh` | `sh`, symlinks | `sh` from Git Bash; a symlink needs Developer Mode or `MSYS=winsymlinks:nativestrict` |
+| if symlinks are unavailable | -- | copy the **pointer** into the skills directory; never the workflow. `check_shared.py` then reports `ok-pointer` instead of `ok-symlink` |
+| `ledger.py`, `check_shared.py`, `check_guards.py`, `check_docs.py` | portable Python 3, standard library only | same |
+| `LOCAL.md` | gitignored, per machine | gitignored, per machine -- `attach.sh` writes a starter |
+| Lean / Mathlib | `$ARL_LAKE`, `$ARL_MATHLIB`, auto-discovery | same variables; usually absent, so the Lean channels `SKIP` |
+
+Two operational rules that follow, and the second one is the one that bites:
+
+- **`LOCAL.md` is per machine and must stay that way.** It is where the interpreter path, the
+  toolchain and the skills directories of *this* box live. Editing the Mac's `LOCAL.md` to
+  describe the Windows box makes both wrong.
+- **Pull before opening a run, and keep both sides when the registries conflict.** The ledger
+  files are append-only JSON lines, so two machines appending to the same file can produce a
+  merge conflict at the end of the file. The correct resolution is the union of the lines, never
+  a choice between them: both machines' runs happened. A resolution that leaves conflict markers
+  behind fails `ledger.py check` as an unparseable line, which is how the mistake announces
+  itself instead of silently shortening the history.

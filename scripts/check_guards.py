@@ -181,16 +181,38 @@ def ledger_cases(base):
     return out
 
 
-def fork_case():
+def fork_cases():
+    """Two shapes of the same defect: a fork declared explicitly, and one found by scanning
+    a home directory. The second is new, and it is the one that caught the discovery gap."""
+    out = []
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="arl-guardcheck-"))
     try:
         fork = tmp / "skills" / "autonomous-research-loop"
         fork.mkdir(parents=True)
         (fork / "WORKFLOW.md").write_text("a second copy of the workflow\n", encoding="utf-8")
-        rc, out = run([PY, "scripts/check_shared.py"], env={"ARL_EXTRA_SKILLS_DIR": str(tmp)})
-        return out
+        out.append(("a second copy of the workflow, declared by ARL_EXTRA_SKILLS_DIR",
+                    run([PY, "scripts/check_shared.py"],
+                        env={"ARL_EXTRA_SKILLS_DIR": str(tmp)})[1]))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+    # The discovery is by *shape* (`<hidden dir>/skills`), not by a product name, and this case
+    # is why. The first version enumerated `.workbuddy*`, `.claude*` and `.codex*` and missed
+    # `.trae-cn/skills`, a Windows agent's directory -- a list of names somebody has to remember
+    # to extend, which is the defect this whole workspace arrangement exists to remove.
+    home = pathlib.Path(tempfile.mkdtemp(prefix="arl-fakehome-"))
+    empty = pathlib.Path(tempfile.mkdtemp(prefix="arl-emptycfg-"))
+    try:
+        fork = home / ".trae-cn" / "skills" / "autonomous-research-loop"
+        fork.mkdir(parents=True)
+        (fork / "WORKFLOW.md").write_text("a second copy of the workflow\n", encoding="utf-8")
+        out.append(("a second copy under a home directory nobody enumerated",
+                    run([PY, "scripts/check_shared.py", "--workspace", str(ROOT)],
+                        env={"HOME": str(home), "WORKBUDDY_CONFIG_DIR": str(empty)})[1]))
+    finally:
+        shutil.rmtree(home, ignore_errors=True)
+        shutil.rmtree(empty, ignore_errors=True)
+    return out
 
 
 def main(argv=None):
@@ -203,7 +225,8 @@ def main(argv=None):
             print(name)
         for name in ("a run closed with no retrospective", "a run that records no outputs",
                      "a row hand-written into the generated index",
-                     "a second copy of the workflow in a skills directory"):
+                     "a second copy of the workflow, declared by ARL_EXTRA_SKILLS_DIR",
+                     "a second copy under a home directory nobody enumerated"):
             print(name)
         return 0
 
@@ -239,12 +262,12 @@ def main(argv=None):
         if not caught:
             failures.append(name)
 
-    out = fork_case()
-    caught = "second copy of the workflow" in out
-    print("%-58s %s" % ("a second copy of the workflow in a skills directory",
-                        "REFUSED" if caught else "*** NOT CAUGHT ***"))
-    if not caught:
-        failures.append("fork detection")
+    forks = fork_cases()
+    for name, out in forks:
+        caught = "second copy of the workflow" in out
+        print("%-58s %s" % (name, "REFUSED" if caught else "*** NOT CAUGHT ***"))
+        if not caught:
+            failures.append(name)
 
     if tree(ROOT) != base:
         failures.append("the tree differs from the baseline after the last rollback")
@@ -261,7 +284,7 @@ def main(argv=None):
             print("  -", f)
         return 1
     print("\nOK -- %d guards fired, and the tree was restored after each"
-          % (len(CASES) + 4))
+          % (len(CASES) + 3 + len(forks)))
     return 0
 
 

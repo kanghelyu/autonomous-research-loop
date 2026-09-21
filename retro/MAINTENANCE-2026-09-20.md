@@ -15,7 +15,7 @@ no later note can be compared with.
 |---|---|
 | `ledger.py check` | OK -- 0 runs, 0 open |
 | `check_shared.py` | OK after `attach.sh`; two forks were found and replaced before it (see below) |
-| `check_guards.py` (15 guards fired, tree restored after each) | OK |
+| `check_guards.py` (16 guards fired, tree restored after each) | OK |
 | `check_guards.py` (15 guards fired, tree restored after each) | OK |
 | `check_docs.py` | OK -- 11 channels, 8 gates, all subcommands, the layout, the MathAtlas bridge, the pointer, the ledger contract; budgets 54/130 and 720/820 |
 | `write_agents.py --check` | OK -- 8 agent definitions match the generator |
@@ -57,7 +57,7 @@ them with symlinks to the canonical workspace.
 
 ## New guard demonstration
 
-Fifteen faults are injected one at a time by `scripts/check_guards.py`, each confirmed
+Sixteen faults are injected one at a time by `scripts/check_guards.py`, each confirmed
 refused, and the whole tree confirmed restored after each -- the harness rolls the tree back from
 a snapshot and asserts the rollback, because a fault that renames or deletes a file leaves a trace
 that restoring one file's content does not remove:
@@ -134,6 +134,40 @@ about. The strengthened harness then failed on its first run, on `MAINTENANCE.md
 the only recommendation a guard needs.
 
 **The general rule.** An injected fault that *renames* or *deletes* something leaves a trace that restoring the content does not remove. A demonstration has to assert the tree, not just the file it touched -- and a release has to read the whole staged list, because every check can be green over a tree carrying rubbish.
+
+## Addendum, 2026-09-21: the discovery was itself a list of names
+
+The question that produced this was "which workspace does the skill point to, and why does it
+behave differently on Windows?" -- and chasing the Windows half found a defect of exactly the
+kind the workspace arrangement exists to remove, in the code that arranges it.
+
+`check_shared.py` and `attach.sh` found the skills directories by **product name**:
+`.workbuddy*`, `.claude*`, `.codex*`, `.agents`, `.config/*`. That list was blind twice:
+
+- on a Windows machine it misses `.trae-cn/skills`, which is where that machine's agent keeps
+  its skills -- so the one machine whose arrangement most needed checking was the one it could
+  not see;
+- on this machine it misses five of ten: `.agent-flow`, `.codebuddy`, `.hermes`, `.omni-flow`
+  and `.zcode` all hold a `skills/` directory, and none of them was examined. The check said
+  "every entry points at the one workspace" while having looked at half of them.
+
+**False verdict it would have produced.** "every agent on this machine reads the same workflow",
+from a check that had enumerated the agents it knew about. It is the same defect as a copy of a
+skill that somebody has to remember to update, and it was in the tool written to detect exactly
+that.
+
+**Fix.** Discovery by shape: any hidden directory in `$HOME` with a `skills/` subdirectory, plus
+`~/.config/*/skills` and `~/skills`. `attach.sh` notes a discovered directory that holds no other
+skill, so an unexpected target is visible in the output rather than attached to in silence. All
+ten directories on this machine now hold a symlink to the workspace. A new demonstration case
+plants a fork under a *fake* `$HOME` at `.trae-cn/skills` and asserts that the check finds it,
+which is the only way to test a discovery rule that is supposed to work on a machine this one
+cannot see.
+
+`workflow/workspace.md` gained a **Two machines** section: the unit of the design is one machine
+and one workspace, what crosses machines is the repository (workflow in by `git pull`, runs out by
+push), `LOCAL.md` is per machine and must stay so, and a merge conflict in an append-only registry
+is resolved by the union of both sides -- never by choosing, because both machines' runs happened.
 
 ## Published
 
