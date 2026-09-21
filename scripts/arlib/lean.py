@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import glob
 import hashlib
+import json
 import os
 import pathlib
 import re
@@ -84,37 +85,154 @@ def scan_source(src: str) -> list[str]:
     return problems
 
 
-_COMPILE_CACHE: dict[tuple[str, str, str], dict] = {}
+#: A `lake env lean` invocation is dominated by loading Mathlib's oleans, not by elaborating the
+#: file. On a full `import Mathlib` that load is minutes; the file itself is milliseconds. So the
+#: unit to economise on is the *invocation*, and the two ways to economise are to not repeat one
+#: and to make the ones that remain cheaper (`references/protocol.md`, "Lean verification
+#: granularity").
+#:
+#: `_COMPILE_CACHE` is the in-process cache and has always been here: one verification pass asks
+#: for the same file from the kernel channel and the back-translation path, and both would pay the
+#: load. `_DISK_CACHE` is what was missing -- the in-process one dies when `ar verify` exits, so a
+#: repair round recompiles every file, including the ones nothing touched. Keyed on content, so a
+#: rewritten file is never served a stale verdict.
+_COMPILE_CACHE: dict[tuple, dict] = {}
+_DISK_CACHE: dict[str, dict] = {}
+CACHE_FILE = ".compile-cache.jsonl"
+
+
+def toolchain_id(lake: str, mathlib: str) -> str:
+    """The identity a compile result belongs to: toolchain file, olean tree, lake binary.
+
+    In the cache key because the same bytes compiled by another toolchain, or against another
+    Mathlib, are a different claim about the world -- and a cache that ignored this would serve a
+    verdict from a machine state that no longer exists.
+
+    Deliberately cheap: two small reads and a directory stat, never a subprocess, and deliberately
+    **not memoized**. Memoizing it was the first version, and it was a hole: a Mathlib rebuilt
+    while a run was in progress changes the olean tree's mtime, and a process holding the old id
+    would then serve verdicts from the tree that was just replaced. Re-reading costs microseconds
+    against a compile that costs minutes, which is the whole reason the id exists.
+    """
+    parts = [lake, mathlib]
+    try:
+        parts.append(pathlib.Path(mathlib, "lean-toolchain").read_text(
+            encoding="utf-8").strip())
+    except OSError:
+        parts.append("no-lean-toolchain-file")
+    build = pathlib.Path(mathlib, ".lake/build/lib/lean")
+    try:
+        parts.append("%d" % int(build.stat().st_mtime))
+    except OSError:
+        parts.append("no-olean-tree")
+    return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
+def _disk_cache_path(run):
+    if run is None:
+        return None
+    return pathlib.Path(run.root) / "lean" / CACHE_FILE
+
+
+def _disk_cache(run) -> dict:
+    """The run's persisted compile results, read once per process."""
+    p = _disk_cache_path(run)
+    if p is None:
+        return {}
+    k = str(p)
+    if k in _DISK_CACHE:
+        return _DISK_CACHE[k]
+    out: dict = {}
+    if p.is_file():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue          # a torn line is a lost cache entry, not a lost run
+            if rec.get("fp"):
+                out[rec["fp"]] = rec
+    _DISK_CACHE[k] = out
+    return out
+
+
+def _remember(run, fp: str, rec: dict) -> None:
+    p = _disk_cache_path(run)
+    if p is None:
+        return
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(dict(rec, fp=fp), ensure_ascii=False, sort_keys=True) + "\n")
+    _disk_cache(run)[fp] = dict(rec, fp=fp)
+
+
+def _from_cache(rec: dict) -> dict:
+    return {
+        "returncode": rec["returncode"],
+        "log": rec.get("log_tail", ""),
+        "errors": rec.get("errors", []),
+        "warnings": rec.get("warnings", []),
+        "sorry_lines": rec.get("sorry_lines", []),
+        "sorry_count": len(rec.get("sorry_lines", [])),
+        "ok": rec["returncode"] == 0 and not rec.get("errors"),
+        "cached": True,
+        "seconds": rec.get("seconds"),
+        "compiled_at": rec.get("at"),
+    }
 
 
 def compile_file(lake: str, mathlib: str, path, timeout: int = 600, run=None) -> dict:
     """Compile one .lean file inside the mathlib project; return diagnostics.
 
-    Results are cached on (path, content hash, lake). A single verification
-    pass asks for the same file from three different channels -- kernel,
-    statement fidelity and obligations -- and each compile costs a full Mathlib
-    import. The cache is keyed on content, so a rewritten file (for example a
-    regenerated probe) is never served a stale verdict.
+    Cached on the *inputs that determine the result*: the file's content hash, the lake binary,
+    the Mathlib path, the toolchain identity and the timeout. In process first, then in the run's
+    `lean/.compile-cache.jsonl` -- so a repair round that rewrote one claim recompiles one claim,
+    instead of re-loading Mathlib for every file the run contains. The timeout is in the key
+    because it is part of the command, and the cache is populated *after* a successful return, so
+    a killed compile is never remembered as a result.
 
-    When `run` is supplied, the call announces itself before and after via
-    `run.heartbeat`. This is the step that made a live run unobservable: a
-    Mathlib-importing compile writes nothing to disk for minutes, so without
-    these two lines a slow compile and a deadlock look identical from outside
-    the process. See references/pitfalls.md, item 12.
+    A cache hit is not a free pass: it returns exactly what the same bytes produced under the same
+    toolchain, and the caller is told it was a hit (`cached`, `seconds`, `compiled_at`) so the
+    evidence can say so. What it must never do is hide a file whose content moved -- the key is a
+    content hash, which is the point.
+
+    When `run` is supplied, the call announces itself before and after via `run.heartbeat`. This is
+    the step that made a live run unobservable: a Mathlib-importing compile writes nothing to disk
+    for minutes, so without these two lines a slow compile and a deadlock look identical from
+    outside the process. See references/pitfalls.md, item 12.
     """
     path = pathlib.Path(path)
     try:
-        key = (str(path), hashlib.sha256(path.read_bytes()).hexdigest(), lake)
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
     except OSError:
-        key = None
+        sha = None
+    tid = toolchain_id(lake, mathlib)
+    key = (str(path), sha, lake, mathlib, tid, timeout) if sha else None
     if key and key in _COMPILE_CACHE:
         if run:
-            run.heartbeat("lean.compile", file=path.name, result="cache-hit")
-        return _COMPILE_CACHE[key]
+            run.heartbeat("lean.compile", file=path.name, result="cache-hit",
+                          from_compile_at=_COMPILE_CACHE[key].get("compiled_at"),
+                          seconds=_COMPILE_CACHE[key].get("seconds"))
+        # A hit is a hit on either path. Returning the stored dict unchanged reported
+        # `cached: False` for a compile nobody performed -- the evidence said "the compiler ran"
+        # when the whole point of the line is to say whether it did. Found by the suite's own
+        # "the result says it was a hit" assertion.
+        return dict(_COMPILE_CACHE[key], cached=True)
+    if sha:
+        rec = _disk_cache(run).get("|".join(str(x) for x in key))
+        if rec is not None:
+            out = _from_cache(rec)
+            _COMPILE_CACHE[key] = out
+            if run:
+                run.heartbeat("lean.compile", file=path.name, result="cache-hit",
+                              from_compile_at=rec.get("at"), seconds=rec.get("seconds"))
+            return out
 
     if run:
         run.heartbeat("lean.compile", file=path.name, result="start",
-                      timeout_s=timeout, cwd=mathlib)
+                      timeout_s=timeout, cwd=mathlib, toolchain=tid)
     t0 = time.time()
     try:
         proc = subprocess.run(
@@ -135,6 +253,8 @@ def compile_file(lake: str, mathlib: str, path, timeout: int = 600, run=None) ->
         rec = {"line": int(m.group("line")), "col": int(m.group("col")), "msg": m.group("msg")}
         (errors if m.group("kind") == "error" else warnings).append(rec)
     sorry_lines = sorted({w["line"] for w in warnings if SORRY_WARN.search(w["msg"])})
+    seconds = round(time.time() - t0, 1)
+    at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     out = {
         "returncode": proc.returncode,
         "log": log,
@@ -143,13 +263,31 @@ def compile_file(lake: str, mathlib: str, path, timeout: int = 600, run=None) ->
         "sorry_lines": sorry_lines,
         "sorry_count": len(sorry_lines),
         "ok": proc.returncode == 0 and not errors,
+        "cached": False,
+        "seconds": seconds,
+        "compiled_at": at,
     }
     if run:
         run.heartbeat("lean.compile", file=path.name, result="done",
-                      seconds=round(time.time() - t0, 1), returncode=proc.returncode,
+                      seconds=seconds, returncode=proc.returncode,
                       errors=len(errors), sorry=len(sorry_lines))
     if key:
         _COMPILE_CACHE[key] = out
+        _remember(run, "|".join(str(x) for x in key), {
+            "file": path.name,
+            "content_sha": sha,
+            "lake": lake,
+            "mathlib": mathlib,
+            "toolchain": tid,
+            "timeout": timeout,
+            "returncode": proc.returncode,
+            "errors": errors,
+            "warnings": warnings,
+            "sorry_lines": sorry_lines,
+            "log_tail": log[-4000:],
+            "seconds": seconds,
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        })
     return out
 
 
@@ -159,7 +297,12 @@ def check(run, claim, timeout: int = 600) -> dict:
         return {"status": "SKIP", "why": "no lean channel declared"}
     lake, mathlib = find_lake(), find_mathlib()
     if not lake:
-        return {"status": "SKIP", "why": "lake not found; set AR_LAKE and retry"}
+        return {"status": "SKIP",
+                "why": "lake not found; set AR_LAKE and retry. This is a statement about "
+                       "availability, not about the claim: on a machine whose LOCAL.md records "
+                       "that no toolchain is installed *on purpose*, the SKIP is the expected "
+                       "result and installing 6-10 GB to clear it is not a task a run may take "
+                       "on itself"}
     if not mathlib:
         return {"status": "SKIP", "why": "mathlib4 not found; set AR_MATHLIB and retry"}
 
@@ -185,10 +328,17 @@ def check(run, claim, timeout: int = 600) -> dict:
     ev = {
         "lake": lake,
         "mathlib": mathlib,
+        "toolchain": toolchain_id(lake, mathlib),
         "returncode": diag["returncode"],
         "sorry_lines": diag["sorry_lines"],
         "errors": diag["errors"][:8],
         "log_tail": diag["log"][-2000:],
+        # Whether this verdict came from the compiler or from a compile of the same bytes under
+        # the same toolchain. A reader of the deliverable is entitled to know which, and the
+        # seconds of the compile it reuses are the honest number to print.
+        "compile_cache": "hit" if diag.get("cached") else "miss",
+        "compile_seconds": diag.get("seconds"),
+        "compile_at": diag.get("compiled_at"),
     }
     if diag["sorry_count"]:
         return {"status": "FAIL",

@@ -348,6 +348,58 @@ channel that catches each one:
 | unable to debug silent failure | `lean_obligations`, `counterexample_search` | every obligation is enumerated; silence is not an outcome |
 | environment constraint mismatch | `determinism` (timeout/exit recorded) | a script that cannot run is a recorded failure, not a pass |
 
+## Lean verification granularity and cost
+
+The question this section answers: the kernel check is slow, so how large should a unit of
+checking be? The answer follows from *where* the time goes, which is not where it looks.
+
+**Three sub-costs, and only one of them is the file.** A `lake env lean f.lean` invocation:
+
+| phase | typical cost | what changes it |
+|---|---|---|
+| **build** Mathlib (produce the oleans) | absent if they exist; hours if they do not | `.lake/build/` present and current for the pinned toolchain; `lake exe cache get` |
+| **load** Mathlib's oleans into the process | seconds to minutes, and it dominates | how much of the library the file's imports reach |
+| **elaborate** the file itself | milliseconds | the file |
+
+So "every compile rebuilds Mathlib" is two mistakes in one sentence: it is not a rebuild, it is a
+reload; and it is not per-compile by design, it is per-**process**. Lean's incremental machinery
+lives in a long-lived process (the language server); a one-shot `lean` invocation starts from the
+oleans every time, because an elaboration environment is not serializable across processes. That
+is a genuine design property, and it means the unit to economise on is the invocation.
+
+**Cheapest first, and each one is independent:**
+
+1. **Do not repeat an invocation whose inputs have not changed.** The engine caches compiles on
+   (content, toolchain identity, Mathlib path, lake binary, timeout) and persists them in the
+   run's `lean/.compile-cache.jsonl`, which is what makes a repair round cost what the round
+   changed rather than what the run contains. Measured on a stub compiler over three passes of
+   six files: 18 invocations without the persisted cache, 9 with it.
+2. **Load less per invocation.** A narrow import (`import Mathlib.Foo.Bar`) loads a fraction of
+   `import Mathlib`. This is free of semantic risk: an unreachable name is a loud compile error,
+   never a weaker theorem. It is an authoring decision, so it is in the formalizer's brief.
+3. **Do not pay for a question the language server can answer.** Drafting against the LSP costs
+   seconds per question; the same question asked through `lake env lean` costs a full load. The
+   battery is the *independent* instrument, not the drafting instrument.
+4. **Batch, and bisect on failure.** Where several claims' files share an import block, one
+   invocation can cover all of them -- but only if a failure can still be attributed to a claim.
+   The policy is therefore: compile coarse, and on failure split the batch in half and recurse,
+   which pays the coarse price when everything passes and the fine price only where the error is.
+   Bisection needs each claim's declarations to be self-contained and name-isolated (per-claim
+   namespaces), and the batch file then becomes a derived artifact that must be recorded like any
+   other, since the per-claim file is the unit of evidence. Not implemented: recorded as an engine
+   proposal in `issues/registry.jsonl` with the measurement above, for the weekly review to weigh.
+5. **Parallelism is bounded by memory, not by cores.** Each process holding Mathlib resident costs
+   gigabytes; four in parallel can exhaust a laptop before it exhausts its cores.
+
+**What is not a fix.** Deleting `.lake/build` to "clean" and rebuilding; running `lake build` before
+each verification pass; or reaching for a smaller toolchain. The first two make the build cost
+reappear, which is the expensive one.
+
+**A `SKIP` is about the machine.** With no toolchain the Lean channels report `SKIP` and the run
+degrades to `PARTIAL`. That is a fact about availability, not about the claim, and it is not
+something a run may repair by installing 6-10 GB: a toolchain is a user decision, and a machine
+whose `LOCAL.md` records that it is absent on purpose is expected to `SKIP`.
+
 ## Strategy ladder for unclosed Lean obligations
 
 Ordered by cost. "Not in Mathlib" is never a terminal answer; step 4 is to write

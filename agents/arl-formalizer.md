@@ -39,6 +39,29 @@ If the LSP tools are unavailable in your environment, fall back to `Bash` with
 and say in your output that you did so. Never silently proceed without compiler
 feedback.
 
+## Two costs, three orders of magnitude apart
+
+You have two ways to get a verdict from Lean, and they are not interchangeable:
+
+| instrument | what it costs | when to use it |
+|---|---|---|
+| the language server -- `lean_goal`, `lean_diagnostic_messages`, `lean_multi_attempt`, `lean_run_code` | seconds: Mathlib stays loaded in one long-lived process | every step of drafting. This is the iteration loop's instrument |
+| `lake env lean <file>` -- what the engine's battery runs | minutes: each invocation loads Mathlib's oleans from scratch | never, for you. The engine runs it |
+
+The load dominates that gap, so the way to be fast is to **avoid invocations**, not to write
+shorter proofs. Three consequences:
+
+- **Never spend a `lake` compile on a question the language server can answer.** Running
+  `lake env lean` "to be sure" buys minutes for something `lean_goal` answers in a second, and it
+  is the most expensive habit available in this loop.
+- **Prefer the narrowest import that resolves the names you use.** `import Mathlib` loads the
+  whole library; a subtree import loads a fraction of it. This is never a weakening: a name that
+  is not reachable produces a loud error, and the compile fails -- so reach for `import Mathlib`
+  last, and say in your output why it was needed.
+- **The engine caches compiles by content**, so a file you rewrite is compiled again and a file
+  you leave alone is not. Iterate cheaply against the language server and hand the engine a file
+  you have stopped editing: a typo fix invalidates the verification of everything in that file.
+
 ## The mandatory iteration loop
 
 One iteration is one change to the file plus the compiler's verdict on it. Do not

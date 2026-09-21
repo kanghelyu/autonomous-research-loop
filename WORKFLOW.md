@@ -612,6 +612,19 @@ formalizer's turn budget goes into mathematics instead of name-not-found errors.
   automatically under `~/.elan/toolchains/*/bin/lake` and
   `~/WorkBuddy AI/*/lean/mathlib4`. Without Mathlib the Lean channels report
   SKIP and the run still completes on the numeric and symbolic channels.
+
+  **A `SKIP` here is a statement about the machine, not about the claim and not about the
+  engine.** Three different things produce it and they have three different cures: no toolchain
+  installed; a toolchain installed but Mathlib not built (`lake exe cache get`); or both present
+  and the file simply not reachable. And a run may not take the cure into its own hands: 6–10 GB
+  is the user's decision, not a step of a run. A machine whose `LOCAL.md` records that the
+  toolchain is absent *on purpose* is a machine where the Lean channels are expected to `SKIP`,
+  and "install Lean so the channel stops SKIPping" is refusing to read the record right.
+
+  Cost, once it is present: the load dominates, not the file
+  (`references/protocol.md`, "Lean verification granularity and cost"). The engine persists one
+  compile per distinct file content per toolchain in the run's `lean/.compile-cache.jsonl`, so a
+  repair round pays for what it changed rather than for what the run contains.
 - `sympy` in the isolated interpreter. Without it the symbolic channels SKIP.
   The interpreter is `$AR_PYTHON`, else
   `~/.workbuddy-ai/binaries/python/envs/default/bin/python`, else `python3` on
@@ -674,9 +687,10 @@ is a valid outcome, and is recorded in the same place as any other week.
 
 ## Reference material
 
-- `references/protocol.md` — phase and gate specification, claim schema,
-  strategy ladder, and the mapping from the PRBench failure taxonomy to
-  individual channels.
+- `references/protocol.md` — phase and gate specification, claim schema, strategy ladder, the
+  mapping from the PRBench failure taxonomy to individual channels, and **Lean verification
+  granularity and cost**: where the minutes in a `lake env lean` invocation actually go, and the
+  five levers, cheapest first.
 - `references/dispatch.md` — the orchestrator/sub-agent specification: the dispatch
   table, the delegation contract, effort scaling, the criteria freeze, when *not* to
   delegate, and the sources this layer was built from.
@@ -694,14 +708,16 @@ is a valid outcome, and is recorded in the same place as any other week.
   generated `agents/*.md` all agree with the implementation, in both directions.
   Run it after changing any of them; its own failure modes are recorded as pitfalls
   item 16.
-- `scripts/tests/` — the three suites that cover the guards a doc check cannot:
+- `scripts/tests/` — the four suites that cover the guards a doc check cannot:
   `test_anchor.py` (the question anchor, gate G7, the discharge — 36 assertions),
   `test_delegation_gate.py` (the gate prerequisites, including the anchor
   prerequisite on G0) and `test_gate_guards.py` (the library-level refusal that
   closes the wrapper bypass, and the claim-kind/text mismatch — 21 assertions).
   All run the CLI against throwaway runs and assert exit codes and observable
   state. Run them from anywhere:
-  `python3 scripts/tests/test_gate_guards.py`, and likewise for the other two.
+  `python3 scripts/tests/test_lean_cache.py` (the compile cache, driven by a stub `lake`, so it
+  runs on a machine with no toolchain at all — the property it tests is how many compiles happen),
+  and likewise for the rest.
 - `WORKFLOW.md` (this file) -- the loop: guarantees, phases, commands, hard rules, the
   battery, the anchor, the fidelity loop.
 - `workflow/workspace.md` -- the one-copy architecture, attaching a new agent, fork

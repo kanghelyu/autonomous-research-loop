@@ -559,6 +559,7 @@ python3 scripts/check_guards.py                 # every guard still refuses what
 python3 scripts/tests/test_anchor.py            # the question anchor, G7, the discharge
 python3 scripts/tests/test_delegation_gate.py   # the gate prerequisites
 python3 scripts/tests/test_gate_guards.py       # the library-level refusal, claim kind vs text
+python3 scripts/tests/test_lean_cache.py        # the Lean compile cache, against a stub lake
 ```
 
 `test_anchor.py` is the one to run after touching anything about the anchor: it asserts

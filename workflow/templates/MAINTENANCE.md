@@ -14,7 +14,7 @@
 | `check_docs.py` | |
 | `check_guards.py` (every guard fired, tree restored) | |
 | `write_agents.py --check` | |
-| test suites (3) | |
+| test suites (4) | |
 | fixtures (`exhausted`, `fabrication`) | |
 | fixture `solved` (only if the Lean path, gates, terminal logic or anchor changed) | |
 

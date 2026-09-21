@@ -169,6 +169,69 @@ and one workspace, what crosses machines is the repository (workflow in by `git 
 push), `LOCAL.md` is per machine and must stay so, and a merge conflict in an append-only registry
 is resolved by the union of both sides -- never by choosing, because both machines' runs happened.
 
+## Addendum 2, 2026-09-21: what a Lean compile actually costs, and how many of them the engine paid
+
+The question was "does every compile rebuild Mathlib, can that be optimised, or is that Lean's
+design?". The premise is two mistakes in one sentence, and the corrections decide what to do:
+
+- **It is not a rebuild.** Mathlib is precompiled to oleans; `lake env lean f.lean` deserialises
+  them. A rebuild happens only when they are stale or absent: a changed toolchain, a deleted
+  `.lake/build`, edited Mathlib sources, or a fresh clone that never ran `lake exe cache get`.
+- **It is per process, and that is the design.** Lean's incremental machinery lives in a
+  long-lived process. A one-shot `lean` invocation starts from the oleans every time, because an
+  elaboration environment is not serialisable across processes. So the cost that dominates is the
+  **load**, and the unit to economise on is the **invocation**, not the file.
+
+Three sub-costs, with three different cures: build (hours, once, `lake exe cache get`) / load
+(seconds to minutes, per invocation, reduced by narrow imports) / elaborate (milliseconds, the
+file). The engine paid two invocations per claim per verification pass -- the claim's file and the
+generated weak-tactic probe -- and **a fresh process per pass**, so nothing was ever reused.
+
+| landed | what it changes |
+|---|---|
+| `arlib/lean.py`: the compile cache is persisted in the run's `lean/.compile-cache.jsonl` | a repair round pays for what it changed, not for what the run contains. Previously the cache was in-process and died when `ar verify` exited |
+| the cache key gained the **toolchain identity** (toolchain file, olean-tree mtime, lake path) | a result can no longer be served across a rebuilt Mathlib or a changed toolchain |
+| the channel evidence gained `compile_cache: hit|miss`, `compile_seconds`, `compile_at` | a reader of the deliverable can tell a compiler run from a reuse, and the reused compile's own duration is what gets printed |
+| `references/protocol.md`: **Lean verification granularity and cost** | the five levers, cheapest first, and the one that is not a fix (deleting `.olean`s to "clean") |
+| the formalizer's brief: **two costs, three orders of magnitude apart** | the language server is the drafting instrument at seconds per question; `lake env lean` is the battery's instrument at minutes per invocation, and a delegate that spends one on a question the LSP can answer has wasted the run's budget |
+| `scripts/tests/test_lean_cache.py` (new, 17 assertions + a scenario) | the cache and its invalidation rules, driven by a **stub `lake`** -- so it runs on a machine with no toolchain at all, which is this one |
+
+**Measured, in the unit that matters.** Three verification passes over six files (three claims ×
+claim file + probe), two files rewritten in pass 2 and one in pass 3, each pass a fresh process --
+the real shape of a repair loop:
+
+| | invocations |
+|---|---|
+| without the persisted cache | **18** |
+| with it | **9** |
+
+At minutes per invocation that is the difference between a repair round costing an hour and
+costing half of one, and it grows with the number of claims and the number of rounds.
+
+**Two defects found while building it, one by the suite and one by reading.** The suite's own
+"the result says it was a hit" assertion failed: an in-process hit returned the stored dict
+unchanged, so the evidence said `cached: False` for a compile nobody had performed -- the line
+existed to distinguish exactly that, and it was reporting the opposite. The second was a hole in
+the design rather than in the code: the toolchain id was memoised per process, so a Mathlib
+rebuilt *while a run was in progress* would have left the process serving verdicts against the
+tree that had just been replaced. It is now recomputed per call; microseconds against minutes.
+
+**Not landed, and why.** Batch several claims into one invocation and bisect on failure: the
+policy is in `references/protocol.md`, and it is the right answer to "too fine is slow, too coarse
+hides the error" -- but the batch file becomes a *derived artifact* standing between the per-claim
+file and the verdict, and the per-claim file is the unit of evidence. That deserves a real run
+demonstrating it rather than a maintenance release reasoning about it, so it is recorded here as
+the proposal it is, with its measurement: a batch of k claims turns k invocations into 1 plus the
+bisection walk, `2·log2(k)` on the failing path.
+
+**Machine state.** This machine has no Lean toolchain -- it was uninstalled on 2026-09-20 (the
+directory is in the Trash as `.elan-lean-uninstall-20260920`) and the user's instruction is not to
+install one here. So `solved`, the only end-to-end exercise of the Lean path, **was not run**: it
+cannot be. Every other check in the battery ran, and the changed code path is covered by the new
+suite, which was built to need no toolchain for exactly this reason. The Lean channels correctly
+report `SKIP` here, and `WORKFLOW.md`'s prerequisites now say that this is a statement about the
+machine, not about the claim, and not something a run may repair by installing 6-10 GB.
+
 ## Published
 
 - commit: `main` after v3.0.1

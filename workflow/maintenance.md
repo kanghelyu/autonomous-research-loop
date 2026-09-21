@@ -35,6 +35,7 @@ python3 scripts/write_agents.py --check
 python3 scripts/tests/test_anchor.py
 python3 scripts/tests/test_delegation_gate.py
 python3 scripts/tests/test_gate_guards.py
+python3 scripts/tests/test_lean_cache.py   # the compile cache, on a stub: needs no toolchain
 ```
 
 A failure here is the first finding of the week and is fixed before the review
