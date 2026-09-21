@@ -29,7 +29,7 @@ be demonstrated this way and were therefore unverifiable in practice; every guar
 recorded demonstration:
 
     python3 scripts/tests/test_gate_guards.py     # includes the real-ledger regressions
-    python3 scripts/tests/test_lean_cache.py      # the Lean compile cache, via a stub `lake`
+    python3 scripts/tests/test_lean_path.py      # the Lean compile cache, via a stub `lake`
     sh install/install-check.sh                   # the acceptance test, both layouts
 
 If it cannot be demonstrated, it is a proposal, not a release: write it to the project's
@@ -54,7 +54,7 @@ remove -- v3.0.0 shipped one such leftover.
     python3 scripts/tests/test_anchor.py
     python3 scripts/tests/test_delegation_gate.py
     python3 scripts/tests/test_gate_guards.py
-    python3 scripts/tests/test_lean_cache.py   # needs no toolchain: the stub records invocations
+    python3 scripts/tests/test_lean_path.py   # needs no toolchain: the stub records invocations
     sh scripts/ar run --run /tmp/x --fixture exhausted      # seconds
     sh scripts/ar run --run /tmp/x --fixture fabrication    # seconds
     sh scripts/ar run --run /tmp/x --fixture solved         # needs Mathlib, ~3-8 minutes, run it in the background

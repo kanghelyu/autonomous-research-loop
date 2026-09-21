@@ -143,7 +143,7 @@ else
 fi
 
 head_ "Refusal-path test suites"
-for t in test_anchor test_delegation_gate test_gate_guards test_lean_cache; do
+for t in test_anchor test_delegation_gate test_gate_guards test_lean_path; do
     [ -f "$SKILL/scripts/tests/$t.py" ] || { bad "$t.py is missing from the package"; continue; }
     if [ -z "$PY" ]; then bad "skipped: no interpreter"; continue; fi
     OUT="$("$PY" "$SKILL/scripts/tests/$t.py" 2>&1)"

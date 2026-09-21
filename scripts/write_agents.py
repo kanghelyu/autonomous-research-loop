@@ -458,7 +458,7 @@ You have two ways to get a verdict from Lean, and they are not interchangeable:
 | `lake env lean <file>` -- what the engine's battery runs | minutes: each invocation loads Mathlib's oleans from scratch | never, for you. The engine runs it |
 
 The load dominates that gap, so the way to be fast is to **avoid invocations**, not to write
-shorter proofs. Three consequences:
+shorter proofs. Five consequences:
 
 - **Never spend a `lake` compile on a question the language server can answer.** Running
   `lake env lean` "to be sure" buys minutes for something `lean_goal` answers in a second, and it
@@ -470,6 +470,14 @@ shorter proofs. Three consequences:
 - **The engine caches compiles by content**, so a file you rewrite is compiled again and a file
   you leave alone is not. Iterate cheaply against the language server and hand the engine a file
   you have stopped editing: a typo fix invalidates the verification of everything in that file.
+- **Look up a lemma name in the sources before asking the elaborator.** A partial name you can
+  almost spell is a `ripgrep` over the local Mathlib tree -- milliseconds, and exact: the
+  declaration is either in the file you found or it is not. Reach for the LSP search tools for what
+  grep cannot do: a statement you know by shape or by meaning but not by name. Retrieval by trial
+  costs a load each, and a load is minutes.
+- **Never run `lake build` to check your work.** It recompiles everything downstream of your edit,
+  which is the most expensive way available to learn nothing about whether the theorem holds. The
+  engine checks one file with `lake env lean`; you check one file with the language server.
 
 ## The mandatory iteration loop
 

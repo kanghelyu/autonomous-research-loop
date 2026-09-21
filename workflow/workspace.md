@@ -1,7 +1,50 @@
 # The shared workspace
 
 One workflow, one copy, every agent on the machine. This file is the contract for
-*where* the workflow lives and *why* it is not copied per agent.
+*where* the workflow lives, *what belongs in it*, and why it is not copied per agent.
+
+## What the workspace is for: knowledge, not environment
+
+The workspace exists so that **different agents running the same plugin share one body of
+knowledge in real time**. Concretely, an agent that installs this skill gets a 76-line pointer and
+then reads the same tree every other agent reads, which gives it four things with no synchronisation
+step anywhere:
+
+1. **The current workflow.** Not a copy from whenever that agent was installed -- the live text.
+2. **Every other agent's history.** `runs/` holds what each run asked, what it established and where
+   its artifacts are; `issues/` holds what went wrong; `retro/` holds what was concluded. An agent
+   starting today reads yesterday's dead ends instead of re-entering them.
+3. **A place for its own record.** Its run's entry, issue list and retrospective land where the
+   others are read, so the knowledge accumulates in one tree rather than in one agent's context.
+4. **Live improvement.** A workflow amendment landed by any agent's retrospective, or by the weekly
+   review, is in force for every agent the moment it is written -- there is no version to sync and no
+   agent silently running an older contract (`scripts/check_shared.py` reports one that is).
+
+So the workspace holds **documents and history**: the workflow, the reference material, the run
+ledger, the issue ledger, the retrospectives, the changelog, the templates.
+
+## What is *not* in the workspace, and why
+
+**The environment.** No Lean toolchain, no Mathlib checkout, no Python interpreter, no `sympy`, no
+model weights. Those are **machine state, not knowledge**: they are gigabytes, they differ per
+machine, they are already reachable through environment variables, and putting them in a shared tree
+would make the tree impossible to clone, diff or review -- which is the only reason it can be shared
+at all. The same goes for the engine's heavy run artifacts (Lean sources, artifact tables, `lake`
+build products): the run directory stays wherever `ar init --run DIR` pointed, and the workspace
+keeps its **record** -- the question, the terminal state, the deliverables' paths and hashes.
+
+| | where it lives | how another agent learns it |
+|---|---|---|
+| the workflow, the ledger, the retrospectives | **the workspace** (committed) | it reads the same tree |
+| the interpreter, Lean, Mathlib, model weights | the machine, per machine | `LOCAL.md` (gitignored) says where, and records the *fact* of what is missing |
+| a run's Lean sources, tables, paper | the run directory | the workspace's `OUTPUTS.md` names the path and the hash |
+| one machine's absolute paths and quirks | `LOCAL.md`, gitignored | never -- they are not portable, and a shared file that carries them is wrong everywhere else |
+
+That last row is the one that keeps the division honest: an environment fact that costs time to
+rediscover -- "the Lean channels `SKIP` here because there is no toolchain, or because a sandbox
+cannot see it" -- is written into `LOCAL.md` as a *fact*, so the next agent on that machine starts
+from the conclusion instead of the diagnosis. The toolchain itself is never copied into the tree to
+make that fact go away.
 
 ## Why the workflow is a pointer
 
@@ -88,17 +131,9 @@ symlink is resolved; a directory is read for its pointer line. Anything that poi
 elsewhere, or that holds no pointer at all, is reported as a fork with the remedy.
 The weekly maintenance job runs this; a run does not need to.
 
-## What is *not* in the workspace
-
-Heavy run artifacts. Lean sources, artifact tables and `lake` build products stay
-wherever `ar init --run DIR` was pointed -- typically a session directory outside this
-tree. The workspace holds the run's **record**: the question, the terminal state, the
-deliverables with their hashes, the issues, and the retrospective. That is what makes
-the ledger reviewable in a git diff; the artifacts are reached through the paths and
-hashes the record names.
-
-Do not point `--run` at `$ARL_WORKSPACE/runs/`: that directory is the *index* of runs,
-not a place for one. Use `~/arl-runs/<slug>` or a session directory.
+Do not point `--run` at `$ARL_WORKSPACE/runs/`: that directory is the *index* of runs, not a place
+for one. Use `~/arl-runs/<slug>` or a session directory -- the table above is the reason, not a
+style preference about directories.
 
 ## Two machines
 

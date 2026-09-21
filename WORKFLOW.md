@@ -354,6 +354,13 @@ delegate are in the same file.
 - Never put a number in a claim that was not produced by an executed artifact.
 - Never leave `sorry` in a Lean file. A file with `sorry` compiles with exit
   code 0 in Lean 4.35, so the exit code alone proves nothing.
+- Never remove the heartbeat bound. `set_option maxHeartbeats 0` is refused by the engine's source
+  scan, because it is the one setting that makes elaboration unable to stop; raise it to a finite
+  number instead. The budget the compile ran under is part of the evidence, and an exhausted budget
+  is a `threshold` failure (`ar triage --cause threshold`), not a false statement and not a re-run.
+- Never treat a wall-clock timeout as a verdict. It is a `SKIP` -- the bound belongs to the machine
+  -- and it is recorded with the measurement so that a slow machine cannot be mistaken for a
+  refutation, or for a pass.
 - Never weaken a formal statement so that it compiles. Write the missing definition or
   lemma instead. The order to try is the strategy ladder in `references/protocol.md` and
   the tooling is the Lean language server, which the formalizer's brief specifies in
@@ -715,7 +722,7 @@ is a valid outcome, and is recorded in the same place as any other week.
   closes the wrapper bypass, and the claim-kind/text mismatch — 21 assertions).
   All run the CLI against throwaway runs and assert exit codes and observable
   state. Run them from anywhere:
-  `python3 scripts/tests/test_lean_cache.py` (the compile cache, driven by a stub `lake`, so it
+  `python3 scripts/tests/test_lean_path.py` (the compile cache, driven by a stub `lake`, so it
   runs on a machine with no toolchain at all — the property it tests is how many compiles happen),
   and likewise for the rest.
 - `WORKFLOW.md` (this file) -- the loop: guarantees, phases, commands, hard rules, the

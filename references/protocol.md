@@ -398,7 +398,61 @@ reappear, which is the expensive one.
 **A `SKIP` is about the machine.** With no toolchain the Lean channels report `SKIP` and the run
 degrades to `PARTIAL`. That is a fact about availability, not about the claim, and it is not
 something a run may repair by installing 6-10 GB: a toolchain is a user decision, and a machine
-whose `LOCAL.md` records that it is absent on purpose is expected to `SKIP`.
+whose `LOCAL.md` records that it is absent on purpose is expected to `SKIP`. Four different causes
+produce it, with four different cures, and the SKIP text names all four because they have been
+confused for each other in practice: nothing installed; installed but Mathlib not built
+(`lake exe cache get`); installed and built but `AR_LAKE`/`AR_MATHLIB` unset and outside the
+auto-search globs; or all of it present **and invisible to the process** -- a sandbox that does not
+mount the home directory, or a different `HOME`. The last one is worth checking with `ls` from the
+same process, because a toolchain that exists and cannot be seen looks exactly like a toolchain
+that is not there.
+
+**Outcome classes, and why they are not the same failure.** Every kernel verdict carries
+`evidence.outcome`, because five different things can happen to a formal claim and they have five
+different repairs:
+
+| `outcome` | what it means | the repair | the verdict |
+|---|---|---|---|
+| `ok` | compiled, no `sorry`, no user axiom, statement pinned | -- | `PASS` |
+| `sorry` | the proof is not closed | close the goal | `FAIL` |
+| `errors` | the file does not compile | the mathematics, or the names | `FAIL` |
+| `heartbeats` | elaboration was cut off at the budget | `ar triage --cause threshold`: smaller `simp` set, a `have`, fewer hypotheses | `FAIL` |
+| `recursion` | the recursion bound was reached | the same, or a definition that unfolds too far | `FAIL` |
+| `timeout` | the compile did not finish in wall-clock seconds | nothing yet: the bound is the machine's | **`SKIP`** |
+
+The last row is the one that used to be missing: a compile that never finished raised out of the
+channel, out of the battery and out of the CLI, so the most expensive case -- a proof that does not
+finish -- was the one case that killed the run and recorded nothing. It is now a `SKIP` with the
+measurement, exactly as an unfinished symbolic decision is, and for the same reason: an unfinished
+computation is evidence of nothing.
+
+**Two bounds, and they are not interchangeable.** `maxHeartbeats` measures *work*, so it is
+machine-independent: passing 200000 heartbeats here and failing there is not possible, which is what
+keeps a verification log reproducible. Wall-clock is the opposite -- the same file passes on a fast
+machine and fails on a slow one -- so it is used only as a backstop for the case heartbeats cannot
+catch. That case is real and it is worth naming: elaboration is semi-decidable (higher-order
+unification over metavariables, Miller), so heartbeats do bound it; the kernel's definitional
+equality is decidable (strong normalisation), so a *kernel* reduction cannot loop -- but its cost
+can be non-elementary, and it spends no heartbeats while it runs. A term too large for the kernel is
+therefore the one thing that reaches the wall-clock timeout, and it is why `maxHeartbeats 0` is
+refused outright by `scan_source`: removing the bound does not widen a legitimate proof, it removes
+the only thing that makes elaboration stop.
+
+**Measure the tax, do not guess it.** `AR_LEAN_BASELINE=1` makes the engine compile a file
+containing exactly the target's import lines and record the seconds as
+`evidence.import_baseline_s`, next to the compile's own duration and the difference between them
+(`evidence.elaboration_s`). It is off by default because it costs one extra invocation per import
+set per run. Turn it on for one run when the question is "is my proof slow or is my import slow?",
+and note that the answer is usually the import: a full `import Mathlib` baseline is tens of seconds
+against milliseconds of elaboration, which is what makes the narrow-import rule in the formalizer's
+brief worth more than any proof-level optimisation.
+One caveat when measuring it by hand: the **first** invocation after a reboot also reads gigabytes
+of oleans from disk, so a single measurement mixes I/O with load. Run it twice and take the second.
+
+**`lake build` is not a check.** It compiles the project and everything downstream of anything that
+changed, which is minutes to hours of work that says nothing about the claim in front of you. The
+engine uses `lake env lean FILE`, one file, one verdict. Use `lake build` once when installing, and
+never as a way to "make sure".
 
 ## Strategy ladder for unclosed Lean obligations
 

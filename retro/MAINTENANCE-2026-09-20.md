@@ -194,7 +194,7 @@ generated weak-tactic probe -- and **a fresh process per pass**, so nothing was 
 | the channel evidence gained `compile_cache: hit|miss`, `compile_seconds`, `compile_at` | a reader of the deliverable can tell a compiler run from a reuse, and the reused compile's own duration is what gets printed |
 | `references/protocol.md`: **Lean verification granularity and cost** | the five levers, cheapest first, and the one that is not a fix (deleting `.olean`s to "clean") |
 | the formalizer's brief: **two costs, three orders of magnitude apart** | the language server is the drafting instrument at seconds per question; `lake env lean` is the battery's instrument at minutes per invocation, and a delegate that spends one on a question the LSP can answer has wasted the run's budget |
-| `scripts/tests/test_lean_cache.py` (new, 17 assertions + a scenario) | the cache and its invalidation rules, driven by a **stub `lake`** -- so it runs on a machine with no toolchain at all, which is this one |
+| `scripts/tests/test_lean_path.py` (new, 17 assertions + a scenario) | the cache and its invalidation rules, driven by a **stub `lake`** -- so it runs on a machine with no toolchain at all, which is this one |
 
 **Measured, in the unit that matters.** Three verification passes over six files (three claims ×
 claim file + probe), two files rewritten in pass 2 and one in pass 3, each pass a fresh process --
@@ -231,6 +231,52 @@ cannot be. Every other check in the battery ran, and the changed code path is co
 suite, which was built to need no toolchain for exactly this reason. The Lean channels correctly
 report `SKIP` here, and `WORKFLOW.md`'s prerequisites now say that this is a statement about the
 machine, not about the claim, and not something a run may repair by installing 6-10 GB.
+
+### Same day, second pass: the kernel channel had no outcome classes, and one of them was a crash
+
+Reading the Lean cost model against the engine turned up two things that were not cost questions at
+all.
+
+**A compile that never finishes killed the run.** `compile_file` raises on `TimeoutExpired`, and the
+kernel channel was a one-line passthrough -- `ch_lean_kernel(run, claim) -> leanch.check(...)` -- with
+no handler, and the battery's per-claim loop has no handler either. So the exception left the
+channel, left the battery and left the CLI: the most expensive case in the whole engine, a proof that
+does not finish, was the one case that produced a traceback instead of a verdict, after possibly an
+hour of work, and recorded nothing. It is a **`SKIP`** now, with the measurement, and with the reason
+stated in the refusal: a wall-clock bound is a property of the machine, so it is not a refutation and
+must not look like one.
+
+**Five failures were reported as one.** `sorry`, an ordinary error, an exhausted heartbeat budget, a
+reached recursion bound and a wall-clock timeout all arrived as "Lean compilation failed (exit code
+1, N error(s))" -- and they have four different repairs between them. The verdict now carries
+`evidence.outcome`, and an exhausted budget says so in its own words and routes the repair to
+`ar triage --cause threshold` rather than inviting a re-run of the same file. The engine also passes
+`-DmaxHeartbeats=200000` explicitly (Lean's own default, stated rather than inherited) and records it
+in the evidence, so a verification log says which budget produced its verdict; and `scan_source`
+refuses `set_option maxHeartbeats 0` the way it refuses `sorry`, because removing the bound is not a
+wider proof, it is the one setting that makes elaboration unable to stop.
+
+**Two rules were missing from the briefs, not from the code.** The formalizer now looks a lemma name
+up with `ripgrep` over the local Mathlib tree before asking the elaborator -- milliseconds and exact,
+against a load per failed guess -- and is told never to run `lake build` as a way of checking, which
+compiles everything downstream of the edit to learn nothing about the claim. The install runbook
+gained the trap that cost this session an hour: **a sandbox does not show `~/.elan` or `~/mathlib4`
+to the process it runs**, so the three Lean channels `SKIP` together and it looks like Lean is not
+installed. The cure is `AR_LAKE`/`AR_MATHLIB` pointed at a tree the sandbox can see -- **not a
+toolchain copied into the shared workspace**, which holds knowledge and history rather than
+environment (the first version of this paragraph said the opposite, and `workflow/workspace.md` now
+states the boundary) -- and the diagnosis has to be made with `ls` from the same process.
+
+**Measured, not asserted.** `AR_LEAN_BASELINE=1` makes the engine compile a file containing exactly
+the target's import lines and record it as `evidence.import_baseline_s`, next to the compile's own
+duration, with the difference as `evidence.elaboration_s` -- so "is my proof slow or is my import
+slow?" has a number instead of an opinion. It is off by default: one extra invocation per import set
+per run is not worth paying for a diagnostic nobody asked for.
+
+The suite grew from a cache test to the whole Lean path and was renamed `test_lean_path.py`: 26
+assertions, every one of them driving the engine through a **stub `lake`**, including the regression
+above (a compile that never finishes must return `SKIP`, not raise) and the outcome classes. It runs
+on a machine with no toolchain, which is this one.
 
 ## Published
 
