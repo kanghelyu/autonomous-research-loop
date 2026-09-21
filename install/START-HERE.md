@@ -4,11 +4,29 @@
 无解的情况就停下并如实报告卡在哪一步。
 
 **这个包是什么**：一个"问题进去，论文或诚实的否定结果出来"的全自动科研循环引擎
-（v3.0.0）。数学与数学物理用。它自己跑文献核查、假设生成、数值/符号计算、Lean 4 +
+（版本见 `SKILL.md` 的 `version:`，不要在任何文档里写死版本号——它会漂）。数学与数学物理用。它自己跑文献核查、假设生成、数值/符号计算、Lean 4 +
 Mathlib 形式化、陈述保真修复、反例搜索和成文，最后落在三种终态之一：
 `SOLVED` / `PARTIAL` / `EXHAUSTED`。**全程不问用户任何问题。**
 
 **完成标准（Definition of Done）**：`install-check.sh` 全绿，退出码 0。除此之外都不算装好。
+
+---
+
+> ## ⚠️ 先读这一条：大小和位置
+>
+> 两类东西，只有一类是小的。
+>
+> | | 体积 | 放哪 |
+> |---|---|---|
+> | **工作区**（工作流 + 运行账本 + 复盘，全是文字） | **约 3 MB** | 放哪都行；`%USERPROFILE%\ARL` 在 `C:` 上没问题 |
+> | **环境**（Lean 工具链、Mathlib、解释器、模型权重） | **6–10 GB，且 `lake build` 期间还在涨** | 有空间的数据盘；**Windows 上不要放 `C:`** |
+> | **一次运行的产物**（Lean 源码、表格、论文） | 无上限 | 数据盘，放在工作区**外面**（`ar init --run`） |
+>
+> 大东西**永远不复制进工作区**；环境靠 `ELAN_HOME` / `AR_LAKE` / `AR_MATHLIB` / `AR_PYTHON`
+> 指过去。Windows：装到 `D:\lean\`，设好那几个变量，别动 `C:`。具体命令见 **§3 开头的警示框**。
+>
+> **反过来说**：不要因为"占空间"去搬工作区或拒绝 clone 它——它是 3 MB 的文字，可 clone / 可 diff /
+> 可共享正是它存在的理由（边界见 `workflow/workspace.md`）。
 
 ## 包内容
 
@@ -115,6 +133,22 @@ export AR_PYTHON=~/.arl-venv/bin/python      # 引擎的入口脚本认这个变
 ---
 
 ## 3. Lean 工具链（唯一耗时的一步，约 6–10 GB）
+
+> ⚠️ **不要装在系统盘（Windows 的 `C:`）。** 工具链 + 编译好的 Mathlib 是 6–10 GB，`lake build`
+> 期间还会继续涨。装到有空间的数据盘，然后**用环境变量指过去**：
+>
+> ```sh
+> # Windows（Git Bash）：装在 D 盘，别动 C 盘
+> export ELAN_HOME=/d/lean/elan            # PowerShell: $env:ELAN_HOME="D:\lean\elan"
+> export AR_LAKE=/d/lean/elan/bin/lake
+> export AR_MATHLIB=/d/lean/mathlib4
+> # 运行目录同理，别落在 C 盘的用户目录里
+> #   ar init --run /d/arl-runs/<slug>
+> ```
+>
+> **工作区本身不受这条限制**：它是 3 MB 的文字（文档 + 记录），放哪都行——它里面**不放**工具链、
+> Mathlib、解释器、模型权重，也不放运行的重产物（Lean 源码、表格、论文留在 `--run` 目录）。
+> 这条边界见 `workflow/workspace.md`。
 
 只在需要形式化时做。命令如下（macOS / Linux 同）：
 

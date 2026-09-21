@@ -1,13 +1,17 @@
 解压这个压缩包，按里面的 START-HERE.md 把这套东西装到本机，然后跑 install-check.sh 验收。
 
 要求：
-1. 全程不要问我问题。START-HERE.md 里没写的，自己决定并在报告里注明你假设了什么。
-2. install-check.sh 必须全绿、退出码 0，才算装完。任何一项 FAIL 都要把原始输出贴出来，
+1. **大东西不要装在系统盘（Windows 的 `C:`）。** Lean 工具链 + Mathlib 是 6–10 GB，装到有空间的
+   数据盘（如 `D:\lean\`），并用 `ELAN_HOME` / `AR_LAKE` / `AR_MATHLIB` 指过去；运行目录
+   （`ar init --run`）同理。**工作区本身只有约 3 MB 文字，放哪都行**，别为了"省空间"去动它。
+   首次安装的具体命令见 START-HERE.md §3 开头的警示框。
+2. 全程不要问我问题。START-HERE.md 里没写的，自己决定并在报告里注明你假设了什么。
+3. install-check.sh 必须全绿、退出码 0，才算装完。任何一项 FAIL 都要把原始输出贴出来，
    不要说"基本可用"。
-3. 最后按 START-HERE.md §9 报告三件事：验收输出、Lean 与 sympy 的实际状态原文、
+4. 最后按 START-HERE.md §9 报告三件事：验收输出、Lean 与 sympy 的实际状态原文、
    MCP 的 Trust 状态（这一步只能我点，你确认一下提醒我）。
-4. 装之前先看清 START-HERE.md §1：这个 skill 现在是**指针**，工作区只有一份，全机 agent
+5. 装之前先看清 START-HERE.md §1：这个 skill 现在是**指针**，工作区只有一份，全机 agent
    共用。装完必须跑 `sh "$WS/install/attach.sh" --check` 确认没有哪个 agent 自己留了一份副本
    —— 副本就是分叉，修复会被静默忽略。
-5. 装完之后，如果有 agent 支持定时任务，按 `install/WEEKLY-PROMPT.md` 把每周复盘的定时任务
+6. 装完之后，如果有 agent 支持定时任务，按 `install/WEEKLY-PROMPT.md` 把每周复盘的定时任务
    建起来（周一到点跑一次）。建不了就在报告里说明，并在 §9 的第三项里一并报告。

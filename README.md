@@ -34,6 +34,20 @@ left behind, and the workflow measurably better the week after.
 Written to be executed, not read. If you are an agent installing this on a user's
 behalf, run these steps in order and stop at the first failure.
 
+**Read this before step 1 -- where things go.** Two different kinds of thing, and only one of them
+is small:
+
+| | size | where |
+|---|---|---|
+| the workspace (workflow + run ledger + retrospectives: text) | **about 3 MB** | anywhere; `%USERPROFILE%\ARL` on `C:` is fine |
+| the environment (Lean toolchain, Mathlib, interpreters, model weights) | **6-10 GB, and growing** | a drive with space -- **on Windows not `C:`** |
+| a run's own output (Lean sources, tables, papers) | unbounded | a data drive, outside the workspace (`ar init --run`) |
+
+Nothing large is ever copied into the workspace, and the environment is reached through
+`AR_LAKE`, `AR_MATHLIB`, `AR_PYTHON` and `ELAN_HOME` rather than by living in the tree. On Windows:
+put it under `D:\lean\`, set those variables, and leave `C:` alone. Full commands:
+`install/START-HERE.md` §3; the boundary: `workflow/workspace.md`.
+
 ### 1. Place the workspace, and attach every agent to it
 
 ```sh

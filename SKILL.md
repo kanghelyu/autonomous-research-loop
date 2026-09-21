@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no user interaction and no hanging. It runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server, statement-fidelity repair, adversarial counterexample search and rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the verbatim question copied at init, the criterion written before any claim exists) and to the strength of evidence it declared, which the engine measures from channel verdicts rather than trusting: a criterion demanding a proof cannot be discharged by a finite table. Work is delegated to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer); every verdict stays with a deterministic engine and no sub-agent's report counts as evidence. Every run records itself in a shared ledger and retrospects itself, reviewed weekly. This file is a POINTER: the workflow lives in `$ARL_WORKSPACE` (default `$HOME/ARL`). Use for an unattended question-to-paper pipeline, for a Lean formalization that keeps stalling on a missing Mathlib lemma, or when a long research run risks answering a question nobody asked. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
 agent_created: true
-version: 3.2.0
+version: 3.2.2
 ---
 
 # autonomous-research-loop -- a pointer
@@ -11,8 +11,15 @@ version: 3.2.0
 one shared workspace, so that every agent on this machine reads the same copy, and an
 update to the workflow reaches all of them at once.
 
-    WS="${ARL_WORKSPACE:-$HOME/ARL}"     # the canonical workspace
+    WS="${ARL_WORKSPACE:-$HOME/ARL}"     # the canonical workspace (about 3 MB of text)
     # Windows (PowerShell): $WS = "$env:USERPROFILE\ARL"
+
+**Where things go on disk.** The workspace is a few megabytes of documents and history, so any
+location will do. Everything large is *not* in it and must not be put on the system drive: the Lean
+toolchain, Mathlib, the Python interpreter, model weights and the run artifacts belong on a drive
+with space (on Windows, `D:` -- never `C:`), and are reached through `AR_LAKE`, `AR_MATHLIB`,
+`AR_PYTHON` and `--run`. The boundary is stated in `$WS/workflow/workspace.md`; the install commands
+are in `$WS/install/START-HERE.md`.
 
 ## What it can verify -- do not infer this from the pointer
 

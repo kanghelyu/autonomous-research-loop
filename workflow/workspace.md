@@ -29,14 +29,17 @@ ledger, the issue ledger, the retrospectives, the changelog, the templates.
 model weights. Those are **machine state, not knowledge**: they are gigabytes, they differ per
 machine, they are already reachable through environment variables, and putting them in a shared tree
 would make the tree impossible to clone, diff or review -- which is the only reason it can be shared
-at all. The same goes for the engine's heavy run artifacts (Lean sources, artifact tables, `lake`
+at all. **And they do not go on the system drive.** On Windows that means not `C:`: `ELAN_HOME`, the
+Mathlib checkout and the run directories belong on a data drive (`D:\lean\...`), reached through
+`AR_LAKE` / `AR_MATHLIB` / `--run`. The workspace, being 3 MB of text, may sit anywhere --
+`%USERPROFILE%\ARL` on `C:` is fine, and moving it would only break the symlinks. The same goes for the engine's heavy run artifacts (Lean sources, artifact tables, `lake`
 build products): the run directory stays wherever `ar init --run DIR` pointed, and the workspace
 keeps its **record** -- the question, the terminal state, the deliverables' paths and hashes.
 
 | | where it lives | how another agent learns it |
 |---|---|---|
 | the workflow, the ledger, the retrospectives | **the workspace** (committed) | it reads the same tree |
-| the interpreter, Lean, Mathlib, model weights | the machine, per machine | `LOCAL.md` (gitignored) says where, and records the *fact* of what is missing |
+| the interpreter, Lean, Mathlib, model weights | the machine, **on a data drive, not the system drive** | `LOCAL.md` (gitignored) says where, and records the *fact* of what is missing |
 | a run's Lean sources, tables, paper | the run directory | the workspace's `OUTPUTS.md` names the path and the hash |
 | one machine's absolute paths and quirks | `LOCAL.md`, gitignored | never -- they are not portable, and a shared file that carries them is wrong everywhere else |
 

@@ -620,6 +620,13 @@ formalizer's turn budget goes into mathematics instead of name-not-found errors.
   `~/WorkBuddy AI/*/lean/mathlib4`. Without Mathlib the Lean channels report
   SKIP and the run still completes on the numeric and symbolic channels.
 
+  **Where to put it: not the system drive.** A toolchain plus a built Mathlib is 6-10 GB, and it
+  grows during `lake build`; on Windows that must not be `C:`. Put `ELAN_HOME` and `mathlib4` on a
+  data drive (`D:\lean\elan`, `D:\lean\mathlib4`) and point `AR_LAKE` / `AR_MATHLIB` at them --
+  in Git Bash the same paths are `/d/lean/...`. Run directories (`--run`) go there too. Nothing large
+  is ever copied into the workspace: the workspace holds the workflow and the record, which are
+  text, and that is what keeps it clonable, diffable and shareable (`workflow/workspace.md`).
+
   **A `SKIP` here is a statement about the machine, not about the claim and not about the
   engine.** Three different things produce it and they have three different cures: no toolchain
   installed; a toolchain installed but Mathlib not built (`lake exe cache get`); or both present
