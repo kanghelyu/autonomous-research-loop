@@ -154,14 +154,12 @@ putting the ledger in the repository.
 | `attach.sh` | `sh`, symlinks | `sh` from Git Bash; a symlink needs Developer Mode or `MSYS=winsymlinks:nativestrict` |
 | if symlinks are unavailable | -- | copy the **pointer** into the skills directory; never the workflow. `check_shared.py` then reports `ok-pointer` instead of `ok-symlink` |
 | `ledger.py`, `check_shared.py`, `check_guards.py`, `check_docs.py` | portable Python 3, standard library only | same |
-| `LOCAL.md` | gitignored, per machine | gitignored, per machine -- `attach.sh` writes a starter |
-| Lean / Mathlib | `$ARL_LAKE`, `$ARL_MATHLIB`, auto-discovery | same variables; usually absent, so the Lean channels `SKIP` |
 
 Two operational rules that follow, and the second one is the one that bites:
 
-- **`LOCAL.md` is per machine and must stay that way.** It is where the interpreter path, the
-  toolchain and the skills directories of *this* box live. Editing the Mac's `LOCAL.md` to
-  describe the Windows box makes both wrong.
+- **`LOCAL.md` is per machine and must stay that way** (the table at the top of this file says what
+  belongs in the workspace and what belongs in it). Editing one machine's `LOCAL.md` to describe
+  another makes both wrong.
 - **Pull before opening a run, and keep both sides when the registries conflict.** The ledger
   files are append-only JSON lines, so two machines appending to the same file can produce a
   merge conflict at the end of the file. The correct resolution is the union of the lines, never
