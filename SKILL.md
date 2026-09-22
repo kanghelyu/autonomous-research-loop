@@ -44,7 +44,12 @@ battery, its channel table and the conditions under which each one fires are in
    the verification battery, the anchor, and the fidelity loop.
 2. **`$WS/workflow/ledgers.md`** -- what you must record for this run, where, and with
    which command. Mandatory, and part of the loop rather than a closing formality.
-3. **`$WS/workflow/retrospective.md`** -- what to do once `ar finish` has fixed the
+3. **`$WS/workflow/parallelism.md`** -- what may run wide and what must stay serial, with
+   the measured budget (a Mathlib-loaded Lean process costs ~6.6 GB, so Lean work is one
+   warm LSP session -- `scripts/lean_mcp_query.py`, or the `lean-lsp` MCP server in the IDE --
+   while everything that is not Lean runs at `cores - 2`; `scripts/parallel_lean.sh` is the
+   bounded batch-compile wrapper for milestones).
+4. **`$WS/workflow/retrospective.md`** -- what to do once `ar finish` has fixed the
    terminal state: which layers a run may amend, and which it may only report on.
 
 `$WS/workflow/workspace.md` is how this one-copy arrangement works and how to attach a

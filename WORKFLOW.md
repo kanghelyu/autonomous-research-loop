@@ -13,10 +13,11 @@ reaches all of them at once, and every run's record lands beside it.
 |---|---|---|
 | 1 | this file | the loop: guarantees, phases, commands, hard rules |
 | 2 | `workflow/ledgers.md` | what to record for this run, where, and with which command |
-| 3 | `references/protocol.md` | phases and gates in full, claim schema, strategy ladder |
-| 4 | `references/dispatch.md` | the delegation contract, in full |
-| 5 | `workflow/retrospective.md` | what to do once the terminal state is fixed |
-| 6 | `references/pitfalls.md` | the defects this engine was built from; consult on demand |
+| 3 | `workflow/parallelism.md` | what to run wide and what must stay serial; the measured memory budget, the warm Lean LSP session, the bounded batch-compile wrapper |
+| 4 | `references/protocol.md` | phases and gates in full, claim schema, strategy ladder |
+| 5 | `references/dispatch.md` | the delegation contract, in full |
+| 6 | `workflow/retrospective.md` | what to do once the terminal state is fixed |
+| 7 | `references/pitfalls.md` | the defects this engine was built from; consult on demand |
 
 `workflow/workspace.md` explains the one-copy architecture and how to attach a new agent
 to it. `workflow/maintenance.md` is the weekly review contract. Neither is needed to run
