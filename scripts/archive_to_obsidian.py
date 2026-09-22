@@ -2,8 +2,9 @@
 """Archive ARL run records and lessons into the Obsidian vault."""
 import json, os, glob, re, shutil
 
-ARL = os.path.expanduser("~/下载/ar-linux-bundle/ARL")
-VAULT = os.environ.get("ARL_OBSIDIAN", "/home/kanghelyu/Documents/Obsidian Vault/ARL-科研运行记录")
+ARL = os.environ.get("ARL_WORKSPACE") or os.path.expanduser("~/ARL")
+VAULT = os.environ.get("ARL_OBSIDIAN",
+                       os.path.expanduser("~/Documents/Obsidian Vault/ARL-科研运行记录"))
 RUNS = os.path.join(VAULT, "runs")
 os.makedirs(RUNS, exist_ok=True)
 

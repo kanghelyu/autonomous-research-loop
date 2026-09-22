@@ -224,7 +224,7 @@ def check_layout(text: str) -> None:
 
     with tempfile.TemporaryDirectory(prefix="ar-checkdocs-") as tmp:
         run = st.Run.create(tmp, "layout check")
-        made = {str(p.relative_to(run.root)) for p in run.root.rglob("*")}
+        made = {p.relative_to(run.root).as_posix() for p in run.root.rglob("*")}
         made |= {str(run.meta_p.relative_to(run.root)), "run.json"}
 
     # NOTE: `.jsonl` must precede `.json` in the alternation. Python's regex
@@ -276,7 +276,7 @@ def check_mathatlas(text: str) -> None:
     for name in sorted(p for p in declared if not (root / p).is_file())[:8]:
         problems.append(f"vendored manifest lists `{name}` but the file is absent")
 
-    on_disk = {str(p.relative_to(root)) for p in root.rglob("*")
+    on_disk = {p.relative_to(root).as_posix() for p in root.rglob("*")
                if p.is_file() and "__pycache__" not in p.parts}
     for name in sorted(on_disk - declared)[:8]:
         problems.append(f"vendored tree contains `{name}`, which the manifest never reviewed")

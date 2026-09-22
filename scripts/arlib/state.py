@@ -117,6 +117,11 @@ class Run:
         for d in ("archive", "artifacts/scripts", "artifacts/out", "workstreams",
                   "review", "paper", "lean", "roundtrip"):
             (run.root / d).mkdir(parents=True, exist_ok=True)
+        # Run layout (WORKFLOW.md) promises these in every run dir; create
+        # them empty at init, appended to at runtime (provenance by `ar exec`,
+        # failures by the failure archive).
+        (run.root / "archive" / "failures.jsonl").touch()
+        (run.root / "artifacts" / "provenance.jsonl").touch()
         run.meta = {
             "question": question,
             "subject": subject,
