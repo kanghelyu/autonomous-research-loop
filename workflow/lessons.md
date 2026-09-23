@@ -323,8 +323,12 @@ second copy.
   and `parallel_lean.sh` computed `(avail − 2) // 7` — which returns 1 on this machine by
   construction. Re-measured 2026-09-23 on real run files: a single compile moved `MemAvailable` by
   **under 0.1 GB**, because the 6.6 GB is memory-mapped Mathlib oleans that every worker *shares*;
-  and the throughput curve is 4.48, 3.00, 2.33, 1.75, **1.50 (N = 6, the knee)**, 2.38 s/file at
-  N = 1, 2, 3, 4, 6, 8. The host was never the constraint — the *model of the host* was, and it
+  and the throughput curve is 3.84, 2.07, 1.33, 0.94–1.02, 0.83–0.98 s/file at N = 1, 2, 4, 6, 8 —
+  five clean measurements, with **no knee up to 8**. (An earlier reading of the same curve claimed
+  N = 6 was the knee and N = 8 degraded to 2.38 s/file; that point was taken while the zram resize
+  was churning the same host and is not reproduced, which is why `parallel_lean.sh`'s `MAX=6` is
+  documented as a conservative default rather than as an optimum.) The host was never the constraint
+  — the *model of the host* was, and it
   had been copied into a script, a workflow file, a skill pointer and every run's EXECUTE.md, so
   each new run re-derived the same idle machine. The rule: **budget a resource by a machine-level
   delta (`MemAvailable`, PSI, cgroup peak), never by per-process RSS, when the processes share
