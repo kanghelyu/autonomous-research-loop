@@ -371,6 +371,13 @@ delegate are in the same file.
 - Never treat a wall-clock timeout as a verdict. It is a `SKIP` -- the bound belongs to the machine
   -- and it is recorded with the measurement so that a slow machine cannot be mistaken for a
   refutation, or for a pass.
+- Never leave a launched script unbounded or unowned. Every script a run starts that is not the
+  channel itself runs under a wall-clock bound (`timeout 1800 …`), is awaited rather than left
+  behind, and the run's close checks the machine as well as the directory: `pgrep -f '<slug>'`
+  prints nothing, and `free -g` is read before and after the heaviest step. A run that has reached
+  its terminal state can still be burning cores and RAM — two scripts of a closed run held 2 cores
+  and 6.3 GB for another hour and the kernel's `earlyoom` killed one of them with the host at
+  8.46 % memory free (`references/pitfalls.md` item 60, `workflow/parallelism.md`).
 - Never weaken a formal statement so that it compiles. Write the missing definition or
   lemma instead. The order to try is the strategy ladder in `references/protocol.md` and
   the tooling is the Lean language server, which the formalizer's brief specifies in

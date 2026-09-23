@@ -132,6 +132,24 @@ needs more Lean throughput than that, the answer is still Tier 1 (one warm serve
      --risk "8-way compiles degrade to 1.9x; the cold-olean first batch costs 5-30 s/file; the budget is re-measured when free memory changes"
    ```
 
+## The machine is part of the run's state — nothing outlives its run
+
+Concurrency is bounded from below by what is already running, and a run's footprint does not end
+when its phase machine closes. The measured incident (`references/pitfalls.md` item 60): two scripts
+of a run that had already reached `SOLVED` kept two cores and **6.3 GB** busy for another hour,
+until `earlyoom` killed the larger one with the host at **8.46 % memory / 9.84 % swap free** — the
+next kill could have been the desktop, the IDE or another agent's compile. Three rules follow, and
+they cost nothing:
+
+* every launched script that is not the channel itself carries a wall-clock bound:
+  `timeout 1800 python3 …` (a symbolic resultant with free parameters is the usual offender; it has
+  no heartbeat and no channel watching it);
+* a heavy script is run **awaited**, never orphaned; if it must go to the background, the same shell
+  that started it collects it, and the run's close runs `pgrep -f '<slug>'` — it must print nothing
+  — besides reading `free -g` before and after the heaviest step;
+* when `earlyoom` fires it is an incident to record, not background noise: it means memory and swap
+  were both under 10 %, which is the state in which the next kill lands on something the user needs.
+
 ## How to pick N when the machine is unknown
 
 Measure, do not guess — four commands, any of which changes the answer:

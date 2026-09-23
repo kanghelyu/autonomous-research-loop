@@ -1667,3 +1667,43 @@ The strengthened harness failed on its first run -- on the second leftover. A gu
 something the first time it is turned on is the cheapest kind of confirmation there is, and the
 general form of this defect is worth keeping: **an invariant is only as good as the state it is
 measured against, and a baseline taken after the fault is not a baseline.**
+
+---
+
+## 60. A run that has reached its terminal state can still be running: two scripts outlived their run, and the kernel's OOM killer intervened
+
+**What happened.** After `ar-run-masa-onebond` reached its terminal state (`SOLVED`, 20:23), two of
+its compute processes were still alive: a sympy resultant over symbolic parameters (`python3 p7.py`,
+run from a scratch directory in `/tmp`) and a `python3 -` fed from stdin -- each pegged at 100 % CPU,
+the first holding **6.3 GB RSS (41.6 % of RAM)**, for 1 h 22 m with no output since 20:22. Their
+parent shells had exited, so both were reparented to `systemd`. They surfaced only because the
+author asked "what is using my machine"; by then the host was at **8.46 % memory available and
+9.84 % swap free**, both below `earlyoom`'s 10 % thresholds, and `earlyoom` killed the 6.3 GB
+process itself (SIGTERM, `oom_score` 994) -- the next candidate could have been the desktop or the
+IDE. Neither process ever produced a result: the wasted hour is invisible in the run's own record.
+
+**Two causes, both structural.**
+
+1. *An unbounded symbolic computation.* A resultant with three free parameters is combinatorially
+   explosive, and a single-threaded sympy call has no heartbeat the run can see. This is items 14
+   and 15 one level up: the same defect in the *process*, where no channel is watching.
+2. *No ownership of the processes a run starts.* The scripts were launched so that their lifetime
+   belonged to the shell that started them, not to the run, so when the parent exited nothing
+   remained that would ever notice them. The close checklist checks files and hashes, not `ps`.
+
+**The false verdicts it would have produced.** "the run is closed, so its resources are released"
+-- while 2 of 20 cores and 41.6 % of RAM were still burning on a run that had already been recorded
+and delivered; and "nothing here can wedge the machine", from a run whose own script was the thing
+`earlyoom` had to kill.
+
+**Fix.** Three, all of them cheap:
+
+* every script a run launches that is not the channel itself runs under a wall-clock bound --
+  `timeout 1800 python3 script.py` -- because the channel's per-call timeouts cover the channel,
+  not the standalone probe;
+* heavy scripts are launched **awaited**, never orphaned, and the run's close checks the machine as
+  well as the directory: `pgrep -f '<slug>'` must print nothing, and `free -g` is read before and
+  after the heaviest step (`workflow/parallelism.md`, "the machine is part of the run's state");
+* a symbolic computation that has produced no output past its own bound is recorded as what it is
+  -- an unfinished computation, evidence of nothing, exactly as the kernel channel treats a compile
+  that times out -- and is killed rather than left running "in case".
