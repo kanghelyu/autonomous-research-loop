@@ -6,25 +6,39 @@ are the reason this file exists, and the policy is a consequence of them, not a 
 
 ## The measurements that set the budget
 
-Taken on this host (20 cores, 14 GiB RAM, 11 GiB swap; the machine's own values live in
-`$WS/LOCAL.md`):
+Taken on this host (20 cores, 16 GB RAM, 15.5 GB swap of which 11.1 GB is zram; the machine's
+own values live in `$WS/LOCAL.md`):
 
 | what | wall | peak RSS |
 |---|---|---|
-| one batch compile, `lake env lean FILE` (file imports Mathlib) | **5.7 s** | **6.6 GB** |
-| four batch compiles at once (`&` + `wait`) | 17.0 s wall, 2m11 s CPU | ~4 × 6.6 GB → swap |
+| one batch compile, `lake env lean FILE` (file imports Mathlib) | **4.5–5.7 s** | **6.6 GB** — but see the note under the table |
+| four batch compiles at once (`&` + `wait`) | **7.0 s wall (2.6x)**, 2026-09-23 re-measurement | MemAvailable −0.1 GB; spill into zram |
+| the same four, as first measured (2026-09-22) | 17.0 s wall, 2m11 s CPU | this was read as "swap thrash"; the wall clock already beat 4 × 5.7 s |
+| concurrency curve, s/file (2026-09-23) | 1 → 3.84, 2 → 2.07, 4 → 1.33, 6 → 0.94–1.02, **8 → 0.83–0.98** | five measurements, warm oleans, idle host: **no knee up to 8**; MemAvailable stayed above 6 GB |
 | one **warm** Lean LSP session (`lean-lsp-mcp` + its `lean --server`) | — | **7.8 GB** (6.54 + 1.16 + 0.07) |
 | first query in a session (Mathlib load, file elaborated) | **16.6 s** | — |
 | every later query in the same session (`lean_goal`, `lean_diagnostic_messages`) | **0.0 s** | — |
 
+**The 6.6 GB row is not a per-worker cost.** That RSS is dominated by memory-mapped Mathlib
+oleans, which every worker shares: one compile moved `MemAvailable` by under 0.1 GB, and the 4-
+and 6-way runs left ~10 GB available while the spill went to zram (5.9 GB logical → 1.4 GB
+compressed). Treating 6.6 GB as private is what produced the old `N = 1` policy and left a
+20-core machine running one core. The other trap in the same direction: the first batch after
+the oleans leave page cache costs **5–30 s/file** (measured 32.5 s/file cold vs 4.5 s warm) — a
+cache refill, not a concurrency penalty, and keeping the LSP session or a warm batch around is
+what avoids paying it repeatedly.
+
 Two consequences, and they point in opposite directions:
 
-* **Lean work is memory-bound, not CPU-bound.** A 20-core machine runs *one* Mathlib-loaded
-  Lean process comfortably, *two* if it is otherwise idle, and **four is a mistake**: the
-  four-way row above is 17 s of wall clock for 4 × 5.7 s of serial work plus 2m11 s of CPU —
-  the extra CPU time is the swap thrash, and it makes every other process on the machine slow.
-  So "more parallelism" for Lean means **one warm server answering many questions**, not many
-  cold compiles.
+* **Lean compiles are throughput-bound, and the earlier "memory-bound, N = 1" reading was
+  wrong.** Serial `lake env lean` costs 3.8–5.7 s/file; 4 at once cost 1.33 s/file (2.9x) and 8 at
+  once 0.83–0.98 s/file (4.3x), so on this host **more workers keep paying up to 8** and the cap is
+  a memory guard rather than a throughput knee. An earlier reading of this file claimed a knee at 6
+  with 8 degrading to 2.38 s/file; that number was taken while the zram experiment was churning the
+  same host and **is not reproduced** — five clean re-measurements all put 8 ahead of 6, which is
+  why the wrapper's `MAX=6` is documented as a conservative default and not as an optimum. So "more
+  Lean throughput" means **several independent milestone compiles at once**, plus a warm server
+  answering many questions for the iteration loop — never a compile per edit.
 * **Everything that is not Lean should run wide.** Numeric sweeps, the ledger, the archive,
   document work and sub-agent research cost tens of megabytes each; there the board's cores are
   the budget and N can go to `cores - 2` (18 here) before anything else is true.
@@ -66,9 +80,12 @@ WS="${ARL_WORKSPACE:-$HOME/ARL}"
 sh "$WS/scripts/parallel_lean.sh" file1.lean file2.lean ...   # prints per-file verdict + N
 ```
 
-`parallel_lean.sh` assumes 7 GB per worker and never exceeds `(free - 2 GB) / 7 GB`: on the
-reference machine that is **N = 1** with the IDE open, 2 on a quiet machine. If a run really
-needs more Lean throughput than that, the answer is Tier 1 (one warm server), not a bigger N.
+`parallel_lean.sh` charges 1 GB per worker with 3 GB headroom and caps N at 6 by default. On this
+host with the IDE open that is N ≈ 6 when memory is free and N = 1–2 when it is not, which is the
+intent: the wrapper is a memory guard that happens to be wide, not a core counter. The cap is a
+default, not a measured optimum — 8 workers measured *better* than 6 (0.83–0.98 vs 0.94–1.02 s/file)
+on an idle host, so `MAX=8` is a reasonable local choice when nothing else is running. If a run
+needs more Lean throughput than that, the answer is still Tier 1 (one warm server) for iteration.
 
 ## Tier 3 — everything else: run it as wide as the cores allow
 
@@ -111,8 +128,8 @@ needs more Lean throughput than that, the answer is Tier 1 (one warm server), no
 
    ```sh
    sh "$WS/scripts/ar" decision --run RUN --question "how wide may this run go?" \
-     --assumption "N_lean=1 (7 GB/worker measured), N_cpu=min(cores-2,18), sub-agents: 1 Lean-heavy + rest non-Lean" \
-     --risk "a second Lean worker swaps and slows the whole machine; the budget is re-measured when free memory changes"
+     --assumption "N_lean=6 (1 GB marginal per worker measured, 6.6 GB RSS is shared mmap; knee at 6), N_cpu=min(cores-2,18), sub-agents: 1 Lean-heavy + rest non-Lean" \
+     --risk "8-way compiles degrade to 1.9x; the cold-olean first batch costs 5-30 s/file; the budget is re-measured when free memory changes"
    ```
 
 ## How to pick N when the machine is unknown
@@ -124,7 +141,7 @@ nproc; free -g; uptime          # cores, RAM, load
 ps -eo rss,comm --sort=-rss | head -5    # who is already holding memory
 ```
 
-then `N_lean = max(1, (avail_GB - 2) // 7)`, `N_cpu = max(1, cores - 2)`, and raise N in steps
+then `N_lean = min(6, max(1, (avail_GB - 3) // 1))`, `N_cpu = max(1, cores - 2)`, and raise N in steps
 (4 → 8 → 12 → 16) while watching `free -g` and `uptime` in a second terminal: if swap-in moves
 or the load average passes twice the core count, step back one notch and keep the step where the
 machine still felt instant. That step, not the theoretical maximum, is the budget — a run whose

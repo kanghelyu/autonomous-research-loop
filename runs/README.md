@@ -28,4 +28,17 @@ plus `retro/<run-id>.md`. What each one is for: `workflow/ledgers.md`.
 | `2026-10-06-masa-assembly` | 2026-09-22 | unknown | SOLVED | closed | 1 | yes | For an interaction whose reduced functional splits over a finite fa... |
 | `2026-10-07-masa-ecv` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For a finite family of Hermitian orthogonal idempotents of trace on... |
 | `2026-10-08-masa-rh-graph` | 2026-09-22 | unknown | SOLVED | closed | 1 | yes | For the graph model of the note's arbitrary-graph theorem --- V = s... |
+| `2026-10-09-masa-ce-unique` | 2026-09-23 | unknown | SOLVED | closed | 2 | yes | For the product maximal commutative subalgebra C of the matrix alge... |
+| `2026-10-10-masa-modulus` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | For the graph model of the note's arbitrary-graph theorem --- V = s... |
+| `2026-10-11-masa-forest` | 2026-09-23 | unknown | SOLVED | closed | 2 | yes | For an arbitrary forest (an edge list with no self-loops whose ever... |
+| `2026-10-12-masa-dim` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | Does the trace-preserving conditional expectation onto the product ... |
+| `2026-10-13-masa-composite` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | For a general two-local interaction in the square-of-sums form, doe... |
+| `2026-10-14-masa-rh-general` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | For a general two-body interaction in the square-of-sums form, is t... |
+| `2026-10-15-masa-final` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | Does the chain close for two sites -- is every admissible point of ... |
+| `2026-10-16-masa-reduction` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | Run 25 proved G1 the one-site simplex bound, G2 the multilinearity ... |
+| `2026-10-17-masa-cycle` | 2026-09-23 | unknown | SOLVED | closed | 2 | yes | Run 22's forest bound -- every nonempty set of sites spans at most ... |
+| `2026-10-18-masa-union` | 2026-09-23 | unknown | SOLVED | closed | 2 | yes | The obstruction dim L < dim V is carried as an open item and is con... |
+| `2026-10-19-masa-generic` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | The corner reduction closed in run 27 leaves the equality case, whi... |
+| `2026-10-20-masa-thin` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | Run 30 closed the equality case of the corner reduction and showed ... |
+| `2026-10-21-masa-poly` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | Run 31 closed the counting half of the thinness of the tie set: it ... |
 <!-- END GENERATED -->

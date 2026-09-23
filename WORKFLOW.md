@@ -246,6 +246,15 @@ is produced between actions.
    **before** any artifact is built. `ar verify` refuses outright (exit 3) until a
    freeze exists, so this is not optional. The freeze hashes `anchor.json` together
    with the claim criteria, so the criterion cannot be reworded afterwards either.
+   **The channel spec is part of what is hashed**: `CRITERIA_FIELDS` in
+   `scripts/arlib/dispatch.py` covers `script`, `artifact`, `counterexample_search`,
+   `columns`, `params`, `sympy` and `limits` as well as `kind`, `statement` and
+   `latex`. A run that intends a per-claim numeric or counterexample channel must
+   therefore declare it at `HYPOTHESIS`, before the freeze: adding it afterwards moves
+   the hashed criteria, and the only honest alternatives then are to record the
+   evidence at run level (with `ar exec --artifact ID`) and say so, or to leave the
+   claim on its Lean channels. Run 20 hit exactly this and chose the run-level
+   artifact.
 4. Loop until `ar finish` reports a terminal state:
    1. `ar next` to read the instruction for the current phase.
    2. For phases that dispatch sub-agents (`SCOPE`, `LITERATURE`, `HYPOTHESIS`,
@@ -402,6 +411,14 @@ delegate are in the same file.
   needs is not efficiency, it is coverage you will not notice is missing.
 - Never register a claim you then do not check, and never skip the Lean channel
   for a theorem claim. An unverified theorem is a claim nobody may trust.
+- Never rely on the engine's weak-tactic probe alone when a file carries more than one
+  claim: `roundtrip.too_weak_probe` replicates the **last** declaration in the file, so
+  every other registered statement gets no probe and its "no weak tactic closes it"
+  would be an unbacked claim. Run the same construction locally, one replica per weak
+  tactic per registered name, before the battery — and attribute the compiler's errors
+  to replicas by line range, not by searching the message for the declaration name,
+  which reports every tactic as having closed every statement (run 20's first probe did
+  exactly that).
 - A definition in a formal statement may not use `sorry`. If it does, the
   statement is vacuous and the whole formalization is worthless.
 - Never close a phase gate without a recorded literature pass for that phase.

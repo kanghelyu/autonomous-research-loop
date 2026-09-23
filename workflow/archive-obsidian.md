@@ -33,7 +33,7 @@ never changes a verdict: it is a mirror, not a channel.
   `workflow/lessons.md` in this repository, which the archive script renders into the vault.
   These are facts about the tools; they belong with the workflow, not with one run.
 - **Engine or workflow finding** (a false verdict, a gate that can fire on a placeholder) → the
-  issue ledger, `ar ledger issue`, and no attempt to fix it from the run
+  issue ledger, `python3 "$WS/scripts/ledger.py" issue`, and no attempt to fix it from the run
   (`workflow/retrospective.md` states the line).
 - **Question-layer finding** (the mathematics itself) → the run's own `review/REVIEW.md` and its
   retrospective.

@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no user interaction and no hanging. It runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server, statement-fidelity repair, adversarial counterexample search and rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the verbatim question copied at init, the criterion written before any claim exists) and to the strength of evidence it declared, which the engine measures from channel verdicts rather than trusting: a criterion demanding a proof cannot be discharged by a finite table. Work is delegated to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer); every verdict stays with a deterministic engine and no sub-agent's report counts as evidence. Every run records itself in a shared ledger and retrospects itself, reviewed weekly. This file is a POINTER: the workflow lives in `$ARL_WORKSPACE` (default `$HOME/ARL`). Use for an unattended question-to-paper pipeline, for a Lean formalization that keeps stalling on a missing Mathlib lemma, or when a long research run risks answering a question nobody asked. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
 agent_created: true
-version: 3.2.3
+version: 3.2.4
 ---
 
 # autonomous-research-loop -- a pointer
@@ -45,10 +45,10 @@ battery, its channel table and the conditions under which each one fires are in
 2. **`$WS/workflow/ledgers.md`** -- what you must record for this run, where, and with
    which command. Mandatory, and part of the loop rather than a closing formality.
 3. **`$WS/workflow/parallelism.md`** -- what may run wide and what must stay serial, with
-   the measured budget (a Mathlib-loaded Lean process costs ~6.6 GB, so Lean work is one
-   warm LSP session -- `scripts/lean_mcp_query.py`, or the `lean-lsp` MCP server in the IDE --
-   while everything that is not Lean runs at `cores - 2`; `scripts/parallel_lean.sh` is the
-   bounded batch-compile wrapper for milestones).
+   the measured budget (a Mathlib-loaded Lean process reports 6.6 GB RSS but that is shared
+   mmap — milestone compiles run **up to 6 wide** through `scripts/parallel_lean.sh`; the
+   iteration loop is one warm LSP session -- `scripts/lean_mcp_query.py`, or the `lean-lsp`
+   MCP server in the IDE -- while everything that is not Lean runs at `cores - 2`).
 4. **`$WS/workflow/retrospective.md`** -- what to do once `ar finish` has fixed the
    terminal state: which layers a run may amend, and which it may only report on.
 

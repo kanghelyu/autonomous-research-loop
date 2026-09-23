@@ -30,4 +30,21 @@ for the bar.
 | ISSUE-1 | `2026-10-03-masa-onebody` | low | ledger | a run that reached SOLVED in the engine has no ledger record (ar-run-k1-uniqueness) |
 | ISSUE-1 | `2026-10-06-masa-assembly` | medium | engine | the weak-tactic probe presses only the file's last declaration, so every other claim in a multi-claim file is probed vacuously |
 | ISSUE-1 | `2026-10-08-masa-rh-graph` | low | engine | registered claim statements lose the ambient binders when the declaration sits in a section |
+| ISSUE-1 | `2026-10-09-masa-ce-unique` | medium | engine | decide_terminal consults the wall-clock budget before the claim and gate check, so a fully verified run suspended by the host is reported EXHAUSTED |
+| ISSUE-2 | `2026-10-09-masa-ce-unique` | medium | engine | the engine's weak-tactic probe replicates only the last declaration in a multi-claim file, so every other registered statement's fidelity check is unbacked |
+| ISSUE-1 | `2026-10-10-masa-modulus` | medium | question | the x-coordinate peeling does not close for a site outside the vertex maximiser: the aligned face leaves the cube, so the parameter-ceiling bound does not apply to it |
+| ISSUE-1 | `2026-10-11-masa-forest` | low | question | the leaf characterisation of a forest is not formally transferred from SimpleGraph.IsAcyclic |
+| ISSUE-2 | `2026-10-11-masa-forest` | low | workflow | ar add-claim resolves --json relative to the working directory, not the run directory |
+| ISSUE-1 | `2026-10-12-masa-dim` | medium | question | dim L < dim V is still open: the per-pair statement does not bound the union over pairs |
+| ISSUE-1 | `2026-10-13-masa-composite` | medium | question | the composite's drop is at the field tuple, which is not a maximiser for a non-transverse coupling |
+| ISSUE-1 | `2026-10-14-masa-rh-general` | high | question | the general two-body corner reduction is not kernelized: only its two ingredients and its value formula are |
+| ISSUE-1 | `2026-10-15-masa-final` | medium | question | the assembly's two hypotheses are hypotheses: neither the general reduction nor the maximisation over assignments is proved |
+| ISSUE-1 | `2026-10-16-masa-reduction` | medium | question | the equality case of the general two-body corner reduction is open: the maximiser set is not shown to be exactly one assignment modulo the per-site sign |
+| ISSUE-1 | `2026-10-17-masa-cycle` | medium | question | the cycle surplus is a hypothesis, not a computed invariant: the corrected span bound is not identified with the cyclomatic number |
+| ISSUE-2 | `2026-10-17-masa-cycle` | low | ledger | ledger.py outputs does not deduplicate by (id, path): a corrected hash leaves the superseded false hash in the registry |
+| ISSUE-1 | `2026-10-18-masa-union` | medium | question | dim L < dim V remains open: the counting route is closed and what is missing is a genericity or transversality input |
+| ISSUE-2 | `2026-10-18-masa-union` | low | ledger | the superseded false hash is in the registry again: ledger.py outputs does not deduplicate by (id, path, artifact), and this is the second consecutive run to hit it |
+| ISSUE-1 | `2026-10-19-masa-generic` | medium | question | the genericity of the non-degeneracy is open: the tie set is located but not shown to be thin |
+| ISSUE-1 | `2026-10-20-masa-thin` | medium | question | the thinness of the tie set is open: empty interior is proved, codimension one is not |
+| ISSUE-1 | `2026-10-21-masa-poly` | medium | question | the algebraic half of the thinness is open: the tie set is the zero set of an explicit nonzero polynomial, but its codimension is not |
 <!-- END GENERATED -->
