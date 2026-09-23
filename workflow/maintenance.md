@@ -50,7 +50,12 @@ Material, in this order:
    then the run records themselves;
 2. `issues/registry.jsonl`, by layer and severity;
 3. `retro/*.md` from the week, including the amendments they proposed and did not land;
-4. `retro/CHANGELOG.md` -- what has already been landed, so a finding is not re-landed.
+4. `retro/CHANGELOG.md` -- what has already been landed, so a finding is not re-landed;
+5. for every run closed this week that carries a headline result: `review/POSITIONING-RECHECK.md`
+   must exist and its first line's date must lie inside that run's lifetime
+   (`positioning re-checked <YYYY-MM-DD>`). A missing one, or one dated before the run opened, is a
+   finding of the week -- it means a positioning claim went out with an inherited date
+   (`references/pitfalls.md` item 61).
 
 ## Step 3 -- cluster, and apply the bar
 

@@ -1707,3 +1707,31 @@ and delivered; and "nothing here can wedge the machine", from a run whose own sc
 * a symbolic computation that has produced no output past its own bound is recorded as what it is
   -- an unfinished computation, evidence of nothing, exactly as the kernel channel treats a compile
   that times out -- and is killed rather than left running "in case".
+
+---
+
+## 61. A positioning claim was inherited: the check was live when it ran and stale when the claim was used
+
+**What happened.** Two internal novelty checks -- 2026-09-19 (`A1-NOVELTY-CHECK.md`) and 2026-09-23
+(`NOVELTY-2026-09-23.md`) -- each certified, from a live search of its own day, that "no source in
+this line restricts the minimal-scrambling functional to commutative subalgebras". A third, live
+re-check four days later (`A13.0-WEB-RECHECK-2026-09-23`) found a **new 2026 neighbour** that had to
+be cited (a process-matrix mereology paper proving a genericity statement inside the same
+programme), and **sharpened** a risk the earlier checks had recorded for only one family: the
+neighbour's worked example parametrises the Ising interaction on an *arbitrary edge set* (its §V.2),
+so the family-level distinction had to be re-argued for the graph result too. Neither earlier check
+was wrong. Both were **stale by the time the claim was used**, and the novelty report itself had
+said "re-run this check before submission" -- as a recommendation, which nothing enforced.
+
+**The false verdicts it would have produced.** "the positioning is current", from a check whose date
+is earlier than the neighbours it claims to know; and "the nearest neighbour treats the chain only",
+from a sweep that had not read §V.2. The general form: a positioning claim is evidence with a date,
+and the date that matters is the one the *claim* carries, not the one the *search* had.
+
+**Fix.** The re-check is a phase, not a recommendation: at `PAPER` each headline positioning claim
+gets a **live, dated** re-check recorded in `review/POSITIONING-RECHECK.md` (first line
+`positioning re-checked <YYYY-MM-DD>`; per claim, what was searched and
+`still-novel`/`duplicated`/`weakened`), recorded with `ar lit --phase PAPER`, and the weekly job
+asserts the artifact exists and its date lies inside the run's lifetime
+(`workflow/maintenance.md`, Step 2). A `duplicated` verdict changes the statement of the result,
+not just the related-work paragraph -- which is the whole point of asking before rendering.

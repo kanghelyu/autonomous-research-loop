@@ -15,7 +15,7 @@ state.
 | `EXECUTE` | produce scripts and Lean sources through the provenance layer | G3 |
 | `VERIFY` | run the battery; repair or record obligations | G4 |
 | `REVIEW` | counterexample search, fidelity audit, list surviving gaps | G5 |
-| `PAPER` | render the deliverable | G6 |
+| `PAPER` | render the deliverable, after a live dated prior-art re-check of each headline positioning claim (`review/POSITIONING-RECHECK.md`) | G6 |
 | `DONE` | terminal | — |
 
 Each phase has a dispatch plan: `ar dispatch --run DIR` prints the roles the

@@ -297,6 +297,12 @@ is produced between actions.
        cited claim did not pass the battery. This is the orchestrator's step, not the
        writer's: the writer renders the result, and the agent that renders the result
        must not also certify that it answers the question.
+   11. Also at `PAPER`, the positioning re-check is part of the phase, not optional: the literature
+       instance writes `review/POSITIONING-RECHECK.md` (first line `positioning re-checked
+       <YYYY-MM-DD>`, then one line per headline positioning claim: what was searched, and
+       `still-novel` / `duplicated` / `weakened`), the writer's positioning sentences must match
+       those verdicts, and `ar lit --phase PAPER --file review/POSITIONING-RECHECK.md` puts it in
+       the record (the hard rule below says why).
 4. `ar finish` fixes the terminal state. If it prints "no terminal condition reached
    yet", return to step 3. `G7` is unmet until the anchor is discharged, and `SOLVED`
    is unreachable while it is.
@@ -436,6 +442,15 @@ delegate are in the same file.
   matching pass, so "the literature is already covered" is never an unrecorded
   assumption — the initial LITERATURE sweep was broad and did not yet know the
   concrete sub-questions the proof would raise.
+- Never carry a positioning claim whose prior-art check predates the run. At `PAPER` the literature
+  pass is not another broad sweep: it re-checks **each headline positioning claim** live and writes
+  `review/POSITIONING-RECHECK.md`, first line `positioning re-checked <YYYY-MM-DD>`, then one line
+  per claim naming what was searched and the verdict `still-novel` / `duplicated` / `weakened`
+  (`ar lit --phase PAPER --file review/POSITIONING-RECHECK.md`), and the writer's positioning
+  sentences must match those verdicts — a `duplicated` verdict changes the statement of the result,
+  not only its related-work paragraph. The field moves: four 2026 neighbours appeared within twelve
+  months of the first sweep, and a re-check four days after the previous one still found a new one
+  (`references/pitfalls.md` item 61). A positioning claim is dated evidence, not an inherited one.
 - Never close a phase gate before recording the dispatch the plan asks for. Every
   role `ar dispatch` plans for that phase needs an entry in `dispatch.jsonl`
   (`ar dispatch --record --role R`, with result `dispatched`, `blocked`, `inline`

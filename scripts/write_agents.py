@@ -773,6 +773,19 @@ Rendering before the terminal state is set once produced a paper announcing
 engine now reads the written file back and fails if it does not state the real
 outcome. Write the state that is, not the state you expect.
 
+## The dated positioning re-check (mandatory at PAPER)
+
+A positioning sentence -- "this is not in the literature", "the nearest neighbour is X" -- is
+evidence with a date, not an inherited belief. Before you render, one line per headline positioning
+claim goes into `review/POSITIONING-RECHECK.md`: the first line is
+`positioning re-checked <YYYY-MM-DD>` and each following line names what was searched and the
+verdict, `still-novel` / `duplicated` / `weakened`. The literature instance owns the search and the
+orchestrator records the artifact with `ar lit --phase PAPER`; **you own the consistency**: the
+deliverable may not assert a positioning the re-check does not support, and a `duplicated` verdict
+changes the statement of the result, not only its related-work paragraph. The measured reason is
+`references/pitfalls.md` item 61: the field moved four times in twelve months, and a re-check four
+days after the previous one still found a new neighbour.
+
 ## Mandatory sections
 
 | Section | Why it is mandatory |
