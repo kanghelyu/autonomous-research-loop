@@ -121,3 +121,53 @@ The repository is private, so the contents API returns 404 unauthenticated; that
 documented non-failure, and the ref comparison above is the check that carries the weight
 (git objects are content-addressed, so an equal commit sha on both sides is byte identity
 for the whole tree, not a per-file promise).
+
+## Addendum, same day: 3.4.2 -- the deliverable export
+
+Requested by the user in-session: *"on the desktop there is a shared folder; every time you update, put
+the final PDF in it, overwriting the previous version, and write it into the skill."* Landed as a
+**contract clause** rather than a habit, because a habit is not inherited by the next agent.
+
+- `scripts/tick.sh` -- `PDF_EXPORT_DIR` / `PDF_SRC`; the export runs as section 5b, before the log line so
+  the log can carry it. It reports one row in the tick report, appends `export=<state>` as the last field
+  of the tick log line, and raises an ACTION LIST item when the shared copy is missing or unwritable.
+- `workflow/tick.md` -- new **clause 10**, "publish the rendered deliverable, and overwrite it rather than
+  versioning it", with the four constraints and the defect behind each; contract rule 1 now names the
+  export as the one write that leaves the campaign; the ACTION LIST table gained the class (false verdict:
+  "the paper is published").
+- `install/TICK-PROMPT.md` and `workflow/campaigns.md` -- the knob is named where a campaign is *prepared*,
+  so the folder is chosen at preparation time rather than remembered by whoever happened to be told.
+
+**The demonstration** -- the culture here is that a new check lands with its fault injected and the refusal
+observed. Sandbox `/tmp/arl-export-test`, six cases, the copy compared with `cmp` and never by mtime:
+
+| case | result |
+|---|---|
+| folder empty | `published (first copy, 273c69ed)`, one file in the folder |
+| copy identical | `current (273c69ed)`, no rewrite, no action item |
+| source changed | `updated (20ed3dd9)`, and the copy is byte-identical to the source afterwards |
+| source missing | `source missing (...)`, **ACTION LIST item**, and nothing copied backwards |
+| export dir missing | `export dir missing (...)`, ACTION LIST item |
+| not configured | `not configured`, no action item |
+
+Two further properties were checked rather than assumed: repeated ticks never produce a version-suffixed
+second copy (the folder holds `paper.pdf` alone), and the log line carries `export=published` /
+`export=current` append-only, so the publication history survives the report being overwritten.
+
+**Health check after landing:** `check_docs.py` OK (107/130 pointer, 819/820 workflow), `check_shared.py`
+OK, `check_guards.py` 16 guards fired with the tree restored, `write_agents.py --check` OK,
+`sh -n scripts/tick.sh` clean, no machine-specific path anywhere in the new code. `shellcheck` flagged one
+**pre-existing** line (the battery message, `$s[$b]`, SC1087); it is a POSIX string concatenation there and
+not a bug, and it is fixed drive-by as `${s}[$b]` so the file carries no shellcheck error.
+
+**The in-flight override, recorded rather than argued away.** The maintenance contract makes this job
+read-only while a run is in flight, and runs are in flight both in this workspace's ledger and in the
+campaign this was written for. The landing went ahead because the user asked for it and because the change
+is **additive and inert**: a publication step that touches no rule a live run obeys, reads nothing back,
+and does nothing at all unless a campaign names `PDF_EXPORT_DIR`.
+
+**And the campaign it was written for now names the folder in its own `arl-tick.conf`**, so the shared copy
+stays current on the campaign's cadence rather than on someone remembering. The first publication was done
+by hand before the skill change landed, which is how the defect was found: the folder held `1480417` bytes
+where the rendered paper was `1488942` -- one version behind, and invisible from inside a campaign whose
+every counter was clean.

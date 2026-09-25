@@ -24,8 +24,10 @@ worth its line.
 ## The contract
 
 1. **Read-only by default, and that is not a limitation but the design.** The tick reports;
-   a named single writer acts. The one file it writes is its own report and its own log
-   line. It never writes a run directory, the paper, the ledger registry, or a queue marker.
+   a named single writer acts. The files it writes are its own report and its own log line.
+   It never writes a run directory, the paper, the ledger registry, or a queue marker. The
+   one write that leaves the campaign is the **deliverable export** (clause 10), and it is
+   confined on purpose.
 2. **Liveness is read off the disk, never asked.** For each claimed marker: does the run
    directory exist, was any file in it written inside the window, and does a process match
    the slug. A claimed run with no recent write and no process is dead. A sub-agent's own
@@ -53,6 +55,31 @@ worth its line.
    broken when it is not.
 9. **Escalate at most one message, and only when a case below is true.** Otherwise the
    report in `assessments/` and the tick log line *are* the report.
+10. **Publish the rendered deliverable, and overwrite it rather than versioning it.** A
+   campaign's paper is read somewhere other than the machine that builds it -- a shared
+   folder, a synced directory, a colleague's desktop -- and that copy is **the only version
+   the reader ever sees**. So the campaign names the folder (`PDF_EXPORT_DIR`, clause-shaped
+   in `arl-tick.conf`; unset means no export and the tick says so rather than guessing) and
+   the tick publishes the rendered PDF there, **overwriting the file of the same name in
+   place**. Four constraints, each a defect this shape has already produced:
+
+   - **By content, never by clock.** The comparison is `cmp`, not an mtime. A shared folder
+     is where files arrive by hand and by syncing tools, so its clock is not the build
+     machine's, and an mtime test is a coin toss there. Byte-identical means no rewrite.
+   - **One name, overwritten -- never a version suffix, never a second copy, never a
+     delete.** `paper-v3.pdf` beside `paper.pdf` is how a reader comes to hold a superseded
+     result while believing it is the current one.
+   - **The workspace copy stays the source of truth**, and the export is never read back.
+     If the shared copy exists and the rendered source does not, that is a *finding*: the
+     tick reports it and copies nothing backwards.
+   - **A missing or unwritable export is an ACTION LIST item** even when every counter is
+     clean -- which is precisely when it will be skipped, because everyone is looking at the
+     campaign and nobody is looking at what the reader holds. A copy that merely had to be
+     **updated** is cured by that write and is recorded rather than escalated.
+
+   The export is a **publication, not a state change**: it feeds nothing back into the
+   campaign, and a campaign whose export fails keeps working -- one whose *reader* is behind
+   does not know it.
 
 ## The ACTION LIST, and the false verdict each class prevents
 
@@ -68,6 +95,7 @@ worth its line.
 | **citation with no directory** | a row citing a run that is not on disk | "this numeral is traceable" -- the citation resolves to nothing and no reader of the PDF can tell |
 | **stale generated view** | a ledger table older than the registry | "this table is the ledger" |
 | **inventory thin** | `OPEN` small while lanes are still claimed | "the lanes have work to do" -- the frozen-question count, not compute, is a campaign's usual binding constraint (`workflow/campaigns.md`) |
+| **export missing or unwritable** | the shared copy of the deliverable is absent, or the tick could not write it | "the paper is published" -- while the only copy a reader off this machine can open is an older one, or there is none |
 
 The **quiet window** is deliberately two numbers: `12` minutes is "watch", `25` is
 "authoritative". A single threshold on write activity reports a compile that writes nothing
@@ -112,7 +140,8 @@ The schedule belongs to the host, not to this repository. Two artifacts:
 - `scripts/tick.sh` -- the read-only pass and its ACTION LIST. Campaign-relative, no
   machine-specific path, and it takes the campaign directory as an argument:
   `sh scripts/tick.sh "$CAMPAIGN"`. Optional knobs (`RUN_PREFIX`, `RUN_ROOT`,
-  `QUEUE_DIR`, `NOTE`, `OFFSET`, the two liveness windows) come from
+  `QUEUE_DIR`, `NOTE`, `OFFSET`, `PDF_EXPORT_DIR` and `PDF_SRC` for the deliverable export,
+  the two liveness windows) come from
   `$CAMPAIGN/arl-tick.conf`. **An `OFFSET` is how the invariant becomes a check**: rows
   must equal `DONE + OFFSET`, and a campaign that does not declare one gets the two
   counters reported and no verdict, which is honest.

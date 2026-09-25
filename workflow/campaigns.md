@@ -76,8 +76,12 @@ once at 22:59, each time fixed by writing the next wave rather than by restartin
    its aftermath is the failure it prevents: a crashed lane does not report itself, so
    without a pass that looks at the campaign as a whole, a dead lane and a compiling lane
    are indistinguishable until someone happens to read the queue. Name the campaign's knobs
-   in `arl-tick.conf`, and give the schedule an end -- a campaign that is over should stop
-   ticking.
+   in `arl-tick.conf` -- including **`PDF_EXPORT_DIR`, the folder where a reader outside this
+   machine opens the paper**: the tick publishes the rendered PDF there and **overwrites the
+   copy of the same name** rather than versioning it, because a folder holding `paper-v3.pdf`
+   beside `paper.pdf` is how a reader comes to cite a superseded result while believing it is
+   current. Give the schedule an end -- a campaign that is over should stop ticking, and its
+   last act should be to leave the shared copy current.
 
 **A shared document is a write, and a write needs an owner — even when it looks too small to need one.**
 Learned at cost: in the last twenty minutes of the 8-hour window, three lanes appended their next-window

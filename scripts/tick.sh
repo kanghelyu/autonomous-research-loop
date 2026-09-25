@@ -5,11 +5,13 @@
 #
 # Contract: $ARL_WORKSPACE/workflow/tick.md   Host prompt: install/TICK-PROMPT.md
 #
-# IT NEVER WRITES A RUN.  It writes exactly two files, both inside
+# IT NEVER WRITES A RUN.  It writes exactly two files inside
 # CAMPAIGN_DIR/assessments/: the report TICK-RECOMMEND.md and one appended line in
 # TICK.log.  It never writes a run directory, the paper, the ledger registry, or a queue
-# marker.  `--launch-if-idle` is the single exception, it moves a marker only after
-# refusing to do so while any claimed run exists, and it is not the default.
+# marker.  Two exceptions, both narrow and both named: `--launch-if-idle`, which moves a
+# marker only after refusing to do so while any claimed run exists, and the deliverable
+# export (`PDF_EXPORT_DIR`), which publishes the rendered PDF to a shared folder by
+# overwriting the same name and is described in full at section 5b.
 #
 # WHY THIS SCRIPT HAS THE CHECKS IT HAS -- every one of them is a defect the campaign that
 # produced it actually emitted, and the value of a check is the false verdict it prevents:
@@ -54,6 +56,8 @@ LEDGER_WS="$WS"      # the workspace whose runs/ + issues/ registries this campa
 LEDGER_CHECK="yes"   # "no" when the campaign keeps no ledger here -- then it is not checked
 ACTIVE_MIN=12
 STALL_MIN=25
+PDF_EXPORT_DIR=""    # a shared folder the rendered deliverable is published to; "" = no export
+PDF_SRC=""           # the rendered file to publish; default = the paper's own .pdf
 CONF="$CAMP/arl-tick.conf"
 # shellcheck disable=SC1090
 [ -f "$CONF" ] && . "$CONF"
@@ -65,6 +69,7 @@ if [ -z "$NOTE" ]; then
   done
 fi
 NOTE_LOG="${NOTE_LOG:-${NOTE%.tex}.log}"
+PDF_SRC="${PDF_SRC:-${NOTE%.tex}.pdf}"
 # The ledger is checked in the workspace that actually holds the registries, which is not
 # always the workspace this script came from: a campaign may keep its runs elsewhere. If the
 # campaign keeps none, it says `LEDGER_CHECK="no"` and the tick reports that honestly rather
@@ -154,7 +159,7 @@ for f in "$QUEUE_DIR"/CLAIMED/*; do
   b=$(grep -ohE 'verified=[0-9]+ failed=[0-9]+ open=[0-9]+' \
         "$R/REPORT-to-orchestrator.md" "$R/review/REVIEW.md" 2>/dev/null | tail -1)
   case "$b" in
-    *"failed="[1-9]*) battery="$battery $s[$b]" ;;
+    *"failed="[1-9]*) battery="$battery ${s}[$b]" ;;
   esac
 done
 
@@ -169,9 +174,47 @@ memav=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo 2>/dev/null); [ -
 lean=$(pgrep -cf 'lake env lean|parallel_lean|lake build' 2>/dev/null); [ -z "$lean" ] && lean=0
 if [ "$memav" -ge 5500 ]; then lean_ok="yes (>= 5.5 GB)"; else lean_ok="no (${memav} MB)"; fi
 
-printf '%s | mode=%s chk=%s claimed=%s active%s=%s open=%s done=%s rows=%s delta=%s memav=%sMB lean=%s | quiet%s:%s\n' \
+# --- 5b. the deliverable export: publish the rendered PDF, by CONTENT and never by clock ---
+#
+# The one write that leaves the campaign, and it is confined on purpose: exactly one file,
+# the source's own name, overwritten in place -- never a version suffix, never a second copy,
+# never a delete, and never read back into the campaign.  The workspace copy stays the source
+# of truth; if the shared copy exists and the source does not, that is reported and NOT copied
+# back.
+#
+# The comparison is by CONTENT (`cmp`), not by timestamp.  A shared folder is a place files
+# arrive by hand and by syncing tools, so its clock is not this machine's clock -- this very
+# session found a scheduled definition whose published date had never been set and a
+# supervision log running hours ahead of `date` -- and an mtime comparison is a coin toss
+# there.  A byte-identical copy needs no rewrite, and a differing one needs one.
+export_state="not configured"; export_sha=""
+if [ -n "$PDF_EXPORT_DIR" ]; then
+  if [ ! -f "$PDF_SRC" ]; then
+    export_state="source missing (${PDF_SRC})"
+  elif [ ! -d "$PDF_EXPORT_DIR" ]; then
+    export_state="export dir missing (${PDF_EXPORT_DIR})"
+  else
+    dest="$PDF_EXPORT_DIR/$(basename "$PDF_SRC")"
+    export_sha=$(sha256sum "$PDF_SRC" 2>/dev/null | cut -c1-8)
+    if [ ! -f "$dest" ]; then
+      if cp -f "$PDF_SRC" "$dest" 2>/dev/null
+      then export_state="published (first copy, ${export_sha})"
+      else export_state="FAILED to write ${dest}"
+      fi
+    elif cmp -s "$PDF_SRC" "$dest"; then
+      export_state="current (${export_sha})"
+    else
+      if cp -f "$PDF_SRC" "$dest" 2>/dev/null
+      then export_state="updated (${export_sha})"
+      else export_state="FAILED to write ${dest}"
+      fi
+    fi
+  fi
+fi
+
+printf '%s | mode=%s chk=%s claimed=%s active%s=%s open=%s done=%s rows=%s delta=%s memav=%sMB lean=%s | quiet%s:%s | export=%s\n' \
   "$ts" "${MODE:-read}" "$chk" "$claimed" "${ACTIVE_MIN}m" "$active" "$openq" "$done_" \
-  "$rows" "$delta" "$memav" "$lean" "$STALL_MIN" "${stalled25:-none}" >>"$LOG"
+  "$rows" "$delta" "$memav" "$lean" "$STALL_MIN" "${stalled25:-none}" "$export_state" >>"$LOG"
 
 # --- 6. the report: the ACTION LIST is the first authority ------------------------------
 {
@@ -184,6 +227,7 @@ printf '%s | mode=%s chk=%s claimed=%s active%s=%s open=%s done=%s rows=%s delta
   printf '| queue OPEN / DONE | %s / %s |\n' "$openq" "$done_"
   printf '| paper rows / DONE | %s / %s (offset: %s, delta %s) |\n' "$rows" "$done_" "${OFFSET:-none}" "$delta"
   printf '| paper compile (pages / ! / undefined) | %s / %s / %s |\n' "${pages:-?}" "${errs:-?}" "${undef:-?}"
+  printf '| deliverable export (the shared copy) | %s |\n' "$export_state"
   printf '| Lean-wide-pass headroom | %s (lean procs %s) |\n' "$lean_ok" "$lean"
   printf '| ledger check | %s (%s) |\n\n' "$chk" "$LEDGER_WS"
   printf '## ACTION LIST (read-only pass: for the next writer, or for the tick with a write flag)\n\n'
@@ -209,6 +253,11 @@ printf '%s | mode=%s chk=%s claimed=%s active%s=%s open=%s done=%s rows=%s delta
     act=1
     printf -- '- **Inventory thin: OPEN %s** -- the frozen-question count is a campaign'"'"'s binding constraint. Freeze successors before the lanes run dry.\n' "$openq"
   fi
+  case "$export_state" in
+    FAILED*|*missing*)
+      act=1
+      printf -- '- **Deliverable export: %s** -- the shared copy is the only thing an outside reader ever sees, so a copy that is missing, stale or unwritable is a finding even when every counter above is clean.\n' "$export_state" ;;
+  esac
   [ "$act" -eq 0 ] && printf -- '- none. Lanes are writing, no marker or citation defect is visible.\n'
   printf '\nMEMORY SCOPE: a symbolic run declares no Lean block and holds no warm LSP -- **no memory threshold applies to it**. `>= 5.5 GB` gates a wide `import Mathlib` pass only; a narrow-import statement compile sits between and should name its modules.\n'
 } >"$REC"

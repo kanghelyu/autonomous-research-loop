@@ -13,12 +13,14 @@ read-only pass it drives is `scripts/tick.sh`.
 > `sh $ARL_WORKSPACE/scripts/tick.sh <CAMPAIGN_DIR>` and act on its **ACTION LIST**, which
 > is the first authority.
 >
-> Four rules override anything else: **the pass is read-only** (the only file you may write
-> is `retro/TICKS.md` in the workspace and the tick's own report and log line inside the
-> campaign); **never launch while any claim exists**; **finish inside about ten minutes and
-> thirty tool calls**, writing what remains into the tick log rather than running long; and
-> **if the paper, the cascade queue or the ledger index was written in the last few
-> minutes, another session is the writer -- do not write it.**
+> Four rules override anything else: **the pass is read-only** (the files you may write are
+> `retro/TICKS.md` in the workspace, the tick's own report and log line inside the campaign,
+> and the deliverable export the script performs when `PDF_EXPORT_DIR` is set -- which
+> overwrites the shared copy of the rendered PDF and is never read back); **never launch
+> while any claim exists**; **finish inside about ten minutes and thirty tool calls**,
+> writing what remains into the tick log rather than running long; and **if the paper, the
+> cascade queue or the ledger index was written in the last few minutes, another session is
+> the writer -- do not write it.**
 >
 > Append one block to `retro/TICKS.md` in the shape of `workflow/templates/TICK.md`,
 > including the one standing correction you applied from an earlier block.
@@ -37,8 +39,11 @@ had not.
 For the same reason the campaign is named by a directory the caller passes, not by an
 absolute path: a scheduled host may run on another machine, and a prompt carrying one
 machine's path is a prompt that is wrong on the next one. A campaign's own knobs
-(`RUN_PREFIX`, `RUN_ROOT`, `QUEUE_DIR`, `NOTE`, `OFFSET`, the two liveness windows) belong
-in that campaign's `arl-tick.conf`, never in this file.
+(`RUN_PREFIX`, `RUN_ROOT`, `QUEUE_DIR`, `NOTE`, `OFFSET`, `PDF_EXPORT_DIR`, `PDF_SRC`, the
+two liveness windows) belong in that campaign's `arl-tick.conf`, never in this file.
+`PDF_EXPORT_DIR` is where a reader outside this machine looks for the paper: leave it unset
+and the tick reports no export, set it and the tick keeps the shared copy byte-identical to
+the rendered one.
 
 ## Setting it up
 
