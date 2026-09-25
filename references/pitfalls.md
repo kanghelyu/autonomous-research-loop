@@ -1735,3 +1735,37 @@ gets a **live, dated** re-check recorded in `review/POSITIONING-RECHECK.md` (fir
 asserts the artifact exists and its date lies inside the run's lifetime
 (`workflow/maintenance.md`, Step 2). A `duplicated` verdict changes the statement of the result,
 not just the related-work paragraph -- which is the whole point of asking before rendering.
+
+---
+
+## 62. The liveness check reported live runs as dead, and it could not tell a compile from a hang
+
+**What happened.** A campaign's scheduled tick checked, for each claimed queue marker, whether
+the run directory had been written recently and whether a process matched the slug. Two
+independent defects made it report the wrong answer, and both were found by reading its own
+output rather than by any test:
+
+- **The strip was greedy.** The marker `L1-crossfield-four-keys` was reduced to a slug by
+  stripping `^[A-Z0-9]*-`, which turned it into `keys`. `keys` had no run directory, so the
+  tick reported **`(nodir)` -- three live runs, one of them mid-compile, reported as claimed
+  markers with no run at all.** The lanes were `L1`, `L1-3`, `L1-4`, `L2`, `ORCH`; the pattern
+  that strips a lane token is `(L[0-9]+(-[0-9]+)?|ORCH)-` and nothing else. A second script had
+  copied the first one's pattern, so the same false positive was available in two places.
+- **One threshold cannot separate a compile from a hang.** A `lake env mathlib` compile writes
+  nothing to disk for minutes, so "no write in N minutes" is not a liveness signal on its own.
+  With a single window the tick called a run stalled while it was compiling; with the window
+  short enough to catch a real death, it called a compile a death.
+
+**The false verdicts it would have produced.** "Three lanes are dead, their claims have no run
+directory" -- about three runs that were alive, one of them compiling, and one of which had
+already produced claims; the correct action on that verdict (return the markers to `OPEN`) is
+exactly the action that would have duplicated a run. And "this lane has stalled" from a
+compile that was going to write in two minutes, which it was measured doing.
+
+**Fix.** Two liveness windows where the outer one is authoritative -- `12` minutes is
+*watch*, `25` is *stalled* -- and a lane token stripped by its documented shape only. Both are
+in `scripts/tick.sh`, both are stated in `workflow/tick.md`, and a third defect of the same
+family was fixed with them: the scheduled host had been ending its long ticks
+`success:false / "Timeout waiting for response"`, so **a pass that exceeded its own host
+timeout reported nothing at all**, and an unobserved campaign was indistinguishable from a
+quiet one. The tick is therefore time-boxed, and a recorded partial beats a timed-out whole.

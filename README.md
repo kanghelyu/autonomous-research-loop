@@ -659,12 +659,14 @@ and `retro/` are what the runs leave behind.
 
 | path | what it is |
 |---|---|
-| `SKILL.md` | the 54-line pointer: the workspace, and the three files to read in order |
+| `SKILL.md` | the pointer: the workspace, and the files to read, in order |
 | `WORKFLOW.md` | the workflow: guarantees, phases, commands, hard rules, the battery, the anchor |
 | `workflow/workspace.md` | how the one-copy arrangement works, and how to attach a new agent |
 | `workflow/ledgers.md` | what every run records, where, and with which command |
 | `workflow/retrospective.md` | the post-run retrospective, and which layers a run may amend |
+| `workflow/campaigns.md` | many questions at one target: the shape that lands runs and the one that crashes, with the numbers |
 | `workflow/maintenance.md` | the weekly review contract |
+| `workflow/tick.md` | the scheduled campaign tick: the read-only pass, the ACTION LIST, and how the tick improves itself |
 | `workflow/templates/` | the templates the ledger tool fills in |
 | `runs/`, `issues/`, `retro/` | the ledger: one record per run, the issue registry, the retrospectives |
 | `LOCAL.md` | gitignored: this machine's values, so the shipped docs stay portable |
@@ -684,7 +686,8 @@ in one place.
 
 `install/` holds everything generic about getting this engine running somewhere else: the
 runbook (`START-HERE.md`), the acceptance test (`install-check.sh`), `attach.sh` (the
-one-copy arrangement), `WEEKLY-PROMPT.md` (what to paste at the scheduled host), the Lean
+one-copy arrangement), `WEEKLY-PROMPT.md` and `TICK-PROMPT.md` (what to paste at a scheduled
+host, for the weekly review and for the hourly campaign tick), the Lean
 language server's MCP entry, and the sentence to paste at the agent doing the install. The
 release bundle is a **build artifact**:
 
@@ -700,7 +703,7 @@ change belongs in this repository at all (generic) or in the project that produc
 
 ## Documentation
 
-- `SKILL.md` — the pointer. It names the workspace and the three files a run reads first;
+- `SKILL.md` — the pointer. It names the workspace and the files a run reads first, in order;
   it deliberately carries no workflow of its own.
 - `WORKFLOW.md` — the workflow the pointer points at: the five hard guarantees, the phase
   machine, the commands, the hard rules, the battery, the anchor, the fidelity loop.
@@ -709,6 +712,9 @@ change belongs in this repository at all (generic) or in the project that produc
 - `workflow/retrospective.md` — the post-run retrospective and the layer boundary.
 - `workflow/maintenance.md` — the weekly review contract, and the bar for each kind of
   change.
+- `workflow/tick.md` — the scheduled campaign tick: what it may read and write, the ACTION
+  LIST and the false verdict each class prevents, the time-box, and the tick layer's own bar
+  for changing itself. `scripts/tick.sh` is the pass; `install/TICK-PROMPT.md` schedules it.
 - `workflow/workspace.md` — the one-copy architecture, attaching an agent, detecting a fork.
 - `references/protocol.md` — phases, gates, claim schema, strategy ladder, and
   the mapping from the PRBench failure taxonomy to individual channels.
@@ -720,7 +726,7 @@ change belongs in this repository at all (generic) or in the project that produc
   drift).
 - `scripts/tests/` — the anchor, gate-prerequisite and gate-guard suites. They assert
   refusal paths and exit codes, which is the part no document can be checked against.
-- `references/pitfalls.md` — sixty-one defects found while building this, each
+- `references/pitfalls.md` — sixty-two defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing

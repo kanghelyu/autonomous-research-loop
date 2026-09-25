@@ -11,6 +11,7 @@ anywhere, not about any particular research question.
 | `PROMPT.txt` | the sentence to paste at the agent that will do the install |
 | `attach.sh` | the one-copy arrangement: symlink the canonical workspace into every skills directory found, moving a diverging copy aside rather than deleting it |
 | `WEEKLY-PROMPT.md` | the sentence to paste at the host that runs the weekly review; it names `workflow/maintenance.md` rather than restating it |
+| `TICK-PROMPT.md` | the sentence to paste at the host that runs the hourly campaign tick; it names `workflow/tick.md` and the tick log rather than restating either |
 
 `install-check.sh` serves two layouts with one script, because it is the same acceptance test
 either way:

@@ -23,6 +23,14 @@ reaches all of them at once, and every run's record lands beside it.
 to it. `workflow/maintenance.md` is the weekly review contract. Neither is needed to run
 a question; both are needed to change the workflow.
 
+**Campaigns -- many questions at one target.** `workflow/campaigns.md` is the campaign-level
+companion to `workflow/parallelism.md` (which sizes *workers inside a run*): it sizes
+*agents*, chooses the shape from the task's decomposability rather than from the number of
+hands, and carries the containment rules for a host that crashes mid-turn. A queue of
+pre-frozen questions per agent, one writer per run, and a written stop condition are what
+turn a target into a sequence of runs; a fan-out of delegates over dependent runs is what
+turns an afternoon into six crashes and no runs.
+
 ## The three obligations of every run
 
 1. **Run the loop** as this file specifies, to a terminal state. Never ask the user
@@ -365,6 +373,15 @@ delegate are in the same file.
 
 ## Hard rules
 
+
+- **Write every skill and workflow document in English.** One workspace is shared by every agent on
+  the machine, so a document that mixes languages is the one document a later agent cannot grep,
+  diff or summarise reliably. This covers the workflow, the ledgers' prose, the briefs, the
+  handoffs and the assessment notes. Two exceptions only: skill *trigger aliases* in a
+  `description:` frontmatter (they exist to match the user's phrasing), and a quoted artefact (a
+  file name, a theorem's original wording, a verbatim user sentence), which keeps its own language
+  and is marked as a quotation. Convert an existing non-English document when you touch it; do not
+  leave it bilingual and do not add a second copy in another language.
 - Never ask the user anything during a run. Record the assumption with
   `ar decision` and continue.
 - Never put a number in a claim that was not produced by an executed artifact.
@@ -738,6 +755,16 @@ new guard to be *demonstrated* -- fault injected, refusal observed, tree restore
 before it is landed. The contract is `workflow/maintenance.md`; the schedule belongs to
 the host, not to this repository. A week in which nothing was found and nothing changed
 is a valid outcome, and is recorded in the same place as any other week.
+
+## Campaign tick
+
+The third cadence, and the shortest: a **campaign** (many runs against one target,
+`workflow/campaigns.md`) is supervised by a scheduled **tick** -- a read-only pass, roughly
+hourly, that reads liveness off the disk, reports an ACTION LIST that is computed rather
+than narrated, and writes one block to `retro/TICKS.md`. Its contract, including the bar for
+changing it, is `workflow/tick.md`; the host prompt is `install/TICK-PROMPT.md`. A run
+retrospects itself, a week of runs is reviewed at once, and the tick is what notices in
+between that a lane died, a marker was never moved, or a citation resolves to nothing.
 
 ## Reference material
 

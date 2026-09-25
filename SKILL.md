@@ -1,8 +1,8 @@
 ---
 name: autonomous-research-loop
-description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no user interaction and no hanging. It runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server, statement-fidelity repair, adversarial counterexample search and rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the verbatim question copied at init, the criterion written before any claim exists) and to the strength of evidence it declared, which the engine measures from channel verdicts rather than trusting: a criterion demanding a proof cannot be discharged by a finite table. Work is delegated to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer); every verdict stays with a deterministic engine and no sub-agent's report counts as evidence. Every run records itself in a shared ledger and retrospects itself, reviewed weekly. This file is a POINTER: the workflow lives in `$ARL_WORKSPACE` (default `$HOME/ARL`). Use for an unattended question-to-paper pipeline, for a Lean formalization that keeps stalling on a missing Mathlib lemma, or when a long research run risks answering a question nobody asked. Triggers: autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no interaction and no hanging. It runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server, statement-fidelity repair, adversarial counterexample search, rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the question verbatim, the criterion written before any claim) and to the strength of evidence it declared, measured from channel verdicts, not trusted: a proof-demanding criterion cannot be discharged by a finite table. Work is delegated to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer); every verdict stays with a deterministic engine, never a sub-agent's report. Every run records itself in a shared ledger and retrospects itself; a campaign adds a scheduled read-only tick, and the ledger is reviewed weekly. This file is a POINTER: the workflow lives in `$ARL_WORKSPACE` (default `$HOME/ARL`). Use for unattended question-to-paper pipelines, a Lean formalization stalled on a Mathlib lemma, or a long run that risks answering a question nobody asked. Triggers (English): autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research. Triggers (Chinese, kept deliberately as match aliases, not prose): 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
 agent_created: true
-version: 3.2.4
+version: 3.4.0
 ---
 
 # autonomous-research-loop -- a pointer
@@ -51,10 +51,18 @@ battery, its channel table and the conditions under which each one fires are in
    MCP server in the IDE -- while everything that is not Lean runs at `cores - 2`).
 4. **`$WS/workflow/retrospective.md`** -- what to do once `ar finish` has fixed the
    terminal state: which layers a run may amend, and which it may only report on.
+5. **`$WS/workflow/campaigns.md`** -- driving *many* questions at one target: the
+   orchestration shape that works (a serial queue of pre-frozen questions per agent, one
+   writer per run) and the one that does not (fan-out over dependent work), with the
+   measured numbers, the delegation additions, and the host-crash discipline. Read it
+   before launching a campaign or any team of agents. **`$WS/workflow/tick.md`** is the
+   scheduled read-only pass that keeps such a campaign honest while it moves -- the one
+   thing that sees a dead lane, an unmoved marker or a citation with no directory.
 
 `$WS/workflow/workspace.md` is how this one-copy arrangement works and how to attach a
-further agent to it. `$WS/workflow/maintenance.md` is the weekly review contract.
-Neither is needed to run a question.
+further agent to it. `$WS/workflow/maintenance.md` is the weekly review contract, and
+`install/TICK-PROMPT.md` is what a host schedules to run the tick. None of the three is
+needed to run a question.
 
 ## If the workspace is not there
 
@@ -86,3 +94,14 @@ symlink.
   line is where it is.
 - **Never finish a run without its record**: `runs/<run-id>/`, the issue ledger, and a
   retrospective. A run that leaves no record has taught the workflow nothing.
+
+- **Write every skill and workflow document in English.** The workflow, the ledgers' prose, the
+  campaign briefs, the handoffs and the assessment notes are all English, and a run that adds or
+  edits one of them writes English. This is not a style preference: one workspace is shared by
+  every agent on the machine and by several machines, and a document that mixes languages is the
+  one document a later agent cannot grep, diff or summarise reliably. Two exceptions, and only
+  two: (a) skill *trigger aliases* inside a `description:` frontmatter may carry non-English
+  tokens, because they exist to match the user's own phrasing; (b) a quoted artefact -- a file
+  name, a theorem's original wording, a user's verbatim sentence -- keeps its own language and is
+  marked as a quotation. Non-English documents that already exist are converted as they are
+  touched; do not leave a document bilingual, and do not add a second copy in another language.

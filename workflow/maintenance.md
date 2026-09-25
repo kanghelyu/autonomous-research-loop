@@ -55,7 +55,14 @@ Material, in this order:
    must exist and its first line's date must lie inside that run's lifetime
    (`positioning re-checked <YYYY-MM-DD>`). A missing one, or one dated before the run opened, is a
    finding of the week -- it means a positioning claim went out with an inherited date
-   (`references/pitfalls.md` item 61).
+   (`references/pitfalls.md` item 61);
+6. `retro/TICKS.md` -- the week's campaign tick blocks. A tick is the one pass that sees a
+   campaign as a whole while it is still moving, so its blocks carry the defects a single run
+   could not see: a dead lane nobody reported, a marker whose run already had a terminal, a
+   citation that resolves to no directory. Cluster them by cause like any other material and
+   apply the tick layer's own bar (`workflow/tick.md`). A week of blocks all saying `ACTION
+   LIST: empty` is a finding too -- it is the healthy case, and it is recorded rather than
+   treated as a job that failed to do anything.
 
 ## Step 3 -- cluster, and apply the bar
 
@@ -67,6 +74,8 @@ three vocabularies is one finding with three pieces of evidence.
 | a workflow-doc or brief change | one run that demonstrates it, with a cited false verdict |
 | a new guard in the engine | **two independent runs** citing the same defect, or one run plus a replayed historical case |
 | a change to what counts as a verified result (a channel, a gate, the anchor, the battery) | the user decides. Present it; do not land it |
+| a change to the tick contract or its script (`workflow/tick.md`, `scripts/tick.sh`) | **two tick blocks** naming the same defect with the false verdict it produced, or one block plus a replayed historical case; a new check inside the script also needs its fault injected and its refusal observed |
+| a change to what the tick counts as healthy (a threshold, a liveness window, the invariant offset) | the user decides. Present it; do not land it |
 
 A guard that has never been seen to fire is not a guard. Before landing a new one,
 **demonstrate it**: add a case to `scripts/check_guards.py`, which injects the fault, asserts
