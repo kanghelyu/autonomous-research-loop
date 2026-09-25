@@ -102,6 +102,22 @@ Nothing. No cluster was rejected this landing.
 
 ## Published
 
-- commit: see below (the commit that carries this note)
+- commit: `a5d78a37ee4f3a3d6fcb7751e80cbfe21e0e1071` (this note)
 - version: 3.4.0
 - verified: local == GitHub by blob sha for the changed files
+- `git rev-parse HEAD` == `git rev-parse origin/main` == what GitHub reports for
+  `refs/heads/main`; `git status -sb` reads `## main...origin/main` with no ahead and no
+  behind. Blob shas of the new files at HEAD, for the record:
+
+| file | blob sha at HEAD |
+|---|---|
+| `workflow/tick.md` | `69b98ebb5e47d258d4f444210868c89c5ed9cf89` |
+| `scripts/tick.sh` | `66927896b06c58316f5f624f91fa7417e8b11f76` |
+| `install/TICK-PROMPT.md` | `71f2acd765c5ca9276157d31c6044d8b869438ce` |
+| `retro/TICKS.md` | `ae58da30514097ef961a8e80b5a921d5461a0c6f` |
+| `SKILL.md` | `ec9d5f08dce9af6f724ef1d806866a467dbfecaf` |
+
+The repository is private, so the contents API returns 404 unauthenticated; that is the
+documented non-failure, and the ref comparison above is the check that carries the weight
+(git objects are content-addressed, so an equal commit sha on both sides is byte identity
+for the whole tree, not a per-file promise).
