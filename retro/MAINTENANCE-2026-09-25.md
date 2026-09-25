@@ -171,3 +171,29 @@ stays current on the campaign's cadence rather than on someone remembering. The 
 by hand before the skill change landed, which is how the defect was found: the folder held `1480417` bytes
 where the rendered paper was `1488942` -- one version behind, and invisible from inside a campaign whose
 every counter was clean.
+
+## Addendum 2, same day: 3.4.3 -- the battery could be killed by one claim
+
+Filed by a live campaign lane (`ar-run-masa-klocal-ladder-closed-forms`, ISSUE layer engine, medium, while it
+was landing a SOLVED run), and verified here before it was touched: the report named `ch_independent_recompute`
+and it was right -- the channel guarded the *target* column and then indexed each row by the parameter names
+with no guard on those. `rec[k]` raised `KeyError` out of the channel, out of `verify_claim`, and out of
+`run_battery`, whose per-claim loop had no `try`; `rewrite_claims`, the counts and `set_gate("G4", ...)` never
+ran, so **the `verified=N failed=M open=K` line was never printed** -- the one line the whole architecture
+treats as the measurement of proof integrity, and the only check the tick calls proof-integrity at all.
+
+**Three fixes, because the failure was in three**, `references/pitfalls.md` item 63: the parameter names are
+checked beside the target column (the missing column becomes the message); a raising channel is recorded as
+`SKIP` with the exception's own words, so it no longer discards its siblings' evidence; and the per-claim call
+is wrapped, recording such a claim `open` -- never verified, and blocking `G4`, deliberately, because a claim
+whose apparatus crashed is not a claim that holds.
+
+**Demonstrated on the two trees with the same planted fault** (the bar this repository applies to a new check):
+`old -> DIED KeyError: "no column 'bogus'"` with no counts line; `new -> SURVIVED counts={'verified': 0,
+'failed': 0, 'open': 1, 'context': 0} G4=False claim_status='open' why='the battery could not complete this
+claim: KeyError: ...'`. The `HEAD` tree was materialised as a package copy under `/tmp` for the comparison and
+removed afterwards; nothing outside the working tree was written.
+
+**The override, again on the record.** Runs are in flight while this landed. The change is defensive: it
+converts three ways of *losing evidence* into a recorded `open`, so no run can lose a verdict it would have
+otherwise had -- every run affected by it would, before, have crashed.

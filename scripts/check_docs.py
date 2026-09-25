@@ -90,6 +90,7 @@ NUMBER_WORDS = {
     54: "fifty-four", 55: "fifty-five", 56: "fifty-six", 57: "fifty-seven",
     58: "fifty-eight", 59: "fifty-nine", 60: "sixty",
     61: "sixty-one", 62: "sixty-two",
+    63: "sixty-three",
 }
 
 problems: list[str] = []

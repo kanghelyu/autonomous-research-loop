@@ -241,6 +241,19 @@ def ch_independent_recompute(run, claim, tol) -> dict:
     target_col = (claim.get("columns") or {}).get("rhs")
     if target_col not in cols:
         return {"status": "SKIP", "why": f"table has no column {target_col}"}
+    # ...and neither may a PARAMETER be absent from the columns. The guard above covers
+    # the target column and nothing else, while the loop below indexes each row by the
+    # parameter names -- so one parameter that is not a column raised a `KeyError` out of
+    # this channel, out of `verify_claim`, and out of `run_battery`, which destroyed the
+    # run's whole evidence chain: no verdicts written, no `verified=N failed=M open=K`
+    # line, no `G4`. One malformed claim hid the single line this workflow treats as
+    # proof integrity, and a battery that prints nothing is indistinguishable from one
+    # that never ran.
+    missing_cols = [k for k in free if k not in cols]
+    if missing_cols:
+        return {"status": "SKIP",
+                "why": "table has no column(s) " + ", ".join(missing_cols)
+                       + " declared in `params`"}
 
     # Substitution symbols must be built by the SAME rule as the parse symbols.
     # In sympy two symbols with the same name but different assumptions are
@@ -437,7 +450,18 @@ def verify_claim(run, claim) -> dict:
         """
         run.heartbeat("channel", result="start", id=cid, channel=name)
         t0 = time.time()
-        v = fn()
+        try:
+            v = fn()
+        except Exception as e:  # noqa: BLE001
+            # A channel that raises is RECORDED, not propagated. The claim's other
+            # channels are evidence about the claim, and losing them would punish a
+            # claim for one channel's defect. `SKIP` is this file's existing word for
+            # "the check could not be performed" (see the parse, column and
+            # no-comparable-rows guards above); the exception's own words go into
+            # `why`, so a sweep can grep `raised` and find every occurrence instead of
+            # trusting that none exists.
+            v = {"status": "SKIP",
+                 "why": f"channel raised {type(e).__name__}: {e}"}
         run.heartbeat("channel", result=v["status"], id=cid, channel=name,
                       seconds=round(time.time() - t0, 2))
         return v
@@ -711,12 +735,24 @@ def run_battery(run, require_freeze: bool = False) -> dict:
     run.heartbeat("battery", result="start", claims=len(claims))
     out = []
     for i, c in enumerate(claims, 1):
-        run.heartbeat("battery.claim", result="start", id=c.get("id"),
-                      index=f"{i}/{len(claims)}", kind=c.get("kind"))
-        v = verify_claim(run, c)
-        # Record the measured strength next to the verdicts it is derived from, on
-        # every battery run: it cannot drift from them and the author cannot set it.
-        v["scope"] = scope_of(v)
+        # ONE CLAIM MUST NOT BE ABLE TO KILL THE BATTERY. An exception used to propagate
+        # out of this loop, so `rewrite_claims`, the counts and the `G4` line below never
+        # ran: one malformed claim destroyed the run's evidence chain and the line that
+        # reads `verified=N failed=M open=K` was never printed at all. A claim the battery
+        # could not complete is recorded `open` with the exception's own words, so it can
+        # never be counted verified, and it blocks `G4` -- deliberately, because a claim
+        # whose verification apparatus crashed is not a claim that holds.
+        try:
+            run.heartbeat("battery.claim", result="start", id=c.get("id"),
+                          index=f"{i}/{len(claims)}", kind=c.get("kind"))
+            v = verify_claim(run, c)
+            # Record the measured strength next to the verdicts it is derived from, on
+            # every battery run: it cannot drift from them and the author cannot set it.
+            v["scope"] = scope_of(v)
+        except Exception as e:  # noqa: BLE001
+            v = {"status": "open", "scope": "unknown",
+                 "why": f"the battery could not complete this claim: "
+                        f"{type(e).__name__}: {e}"}
         out.append(v)
         run.heartbeat("battery.claim", result=v["status"], id=c.get("id"),
                       scope=v["scope"])

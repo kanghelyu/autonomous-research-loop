@@ -1769,3 +1769,38 @@ family was fixed with them: the scheduled host had been ending its long ticks
 `success:false / "Timeout waiting for response"`, so **a pass that exceeded its own host
 timeout reported nothing at all**, and an unobserved campaign was indistinguishable from a
 quiet one. The tick is therefore time-boxed, and a recorded partial beats a timed-out whole.
+
+---
+
+## 63. One malformed claim could kill the whole battery, and it hid the only line that reports proof integrity
+
+**What happened.** A run registered a claim whose `params` named a column its artifact table did not have.
+`ch_independent_recompute` checked that the *target* column existed (`if target_col not in cols: return SKIP`)
+and then indexed every table row by the parameter names -- `{subs_symbols[k]: sp.Integer(rec[k]) for k in free}`
+-- with no equivalent check on the parameters. `rec[k]` raised `KeyError`, and the exception propagated: out of
+the channel, out of `verify_claim`, and out of `run_battery`'s per-claim loop, which had no `try`. So
+`rewrite_claims`, the count reduction and `set_gate("G4", ...)` never ran.
+
+**The false verdict.** The line `verified=N failed=M open=K` -- the one line this workflow treats as the
+measurement of proof integrity, and the line the campaign tick calls "the only check that touches proof
+integrity" -- **was never printed at all**. A battery that prints nothing is indistinguishable from a battery
+that never ran, and the exit status is not a substitute: a killed process and a clean refusal both read as
+"the command ended". The damage was also **global rather than local**: one claim's *declaration* destroyed the
+recorded verdicts of every *other* claim in the run, including claims that had already passed.
+
+**Fix, in three places, because the failure was in three.** The parameter names are now checked against the
+table's columns beside the target column, returning a `SKIP` that names the missing column -- the
+misdeclaration is the defect and is now the message. A channel that raises is recorded as `SKIP` with the
+exception's own words instead of being propagated, so one channel's defect no longer discards its siblings'
+evidence. And the per-claim call in `run_battery` is wrapped: a claim the battery could not complete is
+recorded `open`, which can never be counted verified **and blocks `G4`** -- deliberately, because a claim whose
+verification apparatus crashed is not a claim that holds. The counts and the gate line are now produced
+whatever one claim does.
+
+**Demonstrated on the two trees**, same planted fault, `HEAD` against the working tree:
+
+```
+old  -> DIED      KeyError: "no column 'bogus'"  (no verified=/failed= line was ever printed)
+new  -> SURVIVED  counts={'verified': 0, 'failed': 0, 'open': 1, 'context': 0}  G4=False
+                  claim_status='open'  why='the battery could not complete this claim: KeyError: "no c'
+```
