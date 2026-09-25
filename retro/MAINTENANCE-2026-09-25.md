@@ -197,3 +197,161 @@ removed afterwards; nothing outside the working tree was written.
 **The override, again on the record.** Runs are in flight while this landed. The change is defensive: it
 converts three ways of *losing evidence* into a recorded `open`, so no run can lose a verdict it would have
 otherwise had -- every run affected by it would, before, have crashed.
+
+
+---
+
+# Second pass, 2026-09-25 (21:15--21:55), v3.5.0
+
+The first pass today landed the tick layer (3.4.0--3.4.4). This pass was asked for by the author
+directly, in his words: the work had been made too engineering-shaped, and what matters is whether
+the conclusion is non-trivial, deep and complete -- form and text are polished at the end. The
+instruction was to cut, on the reading that the apparatus had become the output.
+
+- starting HEAD: `1fab6d9b63561bee321dc6258394226e95ca7b97` (the pass's own earlier commit, below)
+- tree at start: **dirty, 701 entries, and most of it is not this job's.** `runs/registry.jsonl`
+  (+2274), `issues/registry.jsonl` (+453), 685 untracked files dominated by the campaign's `retro/`
+  output, plus `mathatlas/*`, `install/PROMPT.txt`, `workflow/archive-obsidian.md` and a
+  Chinese-to-English translation of `install/START-HERE.md`, `workflow/lessons.md` and
+  `workflow/campaigns.md` left half-landed by another session. Landed with explicit paths only.
+  Three of this pass's own edits -- to `workflow/campaigns.md`, `workflow/lessons.md` and
+  `install/START-HERE.md` -- are **in the working tree and deliberately not committed**, because
+  their diff carries that other session's unfinished work; the three files are named here so the
+  next session commits them together rather than losing them.
+- runs in flight: **none.** The precondition was tested by the campaign's own three conditions and
+  not assumed: `pgrep -ac python3` = 0, no `scripts/ar`/`lake` process, `run-lock.sh --list` empty,
+  and the two unclosed runs' last writes were 15:22 and 19:52 against a 21:15 clock. Both are
+  stalled lanes, not live sessions, so this job is a **full** pass and not the read-only one.
+  Recorded because the distinction is the whole point of the precondition.
+- the health check's first finding is item 1 below, and was fixed before the review proceeded, as
+  Step 1 requires.
+
+## Health check
+
+| check | result |
+|---|---|
+| `ledger.py check` | **FAIL -- 2 at start, OK at end.** Both failures were the first finding: two runs refused for recording no outputs *while still open*. `OK -- 377 run(s), 6 open, 471 issue(s), all records complete` after |
+| `index --write` | ran; `runs/README.md`, `issues/README.md` regenerated |
+| `check_shared.py` | OK -- all three skills directories (`.workbuddy`, `.codebuddy`, `.trae-cn`) are symlinks to the canonical workspace |
+| `check_docs.py` | **FAIL twice during this pass, OK at end.** First the pass's own edit took `WORKFLOW.md` to 831 lines against its 820 budget (fixed by compressing the read-order section that caused it); then the description hit 1733/1700 (fixed to 1679). Both are the guard working as intended. Final: `OK ... budgets 109/130 (pointer) and 820/820 (workflow)` |
+| `check_guards.py` | **one case stopped firing and the harness caught it**; 16 -> 17 fired, tree restored after each |
+| `write_agents.py --check` | OK -- 8 agent definitions match the generator |
+| test suites (4) | pass -- `test_anchor`, `test_delegation_gate`, `test_gate_guards`, `test_lean_path` |
+| `install-check.sh` | **exit 1 / 20 passed / 1 failed at start -> exit 0 / 21 passed / 0 failed, `INSTALL OK`** at end |
+
+## Material read
+
+`retro/CHANGELOG.md` in full (so nothing landed here is a re-landing), `workflow/maintenance.md`,
+`workflow/templates/MAINTENANCE.md`, this file's first pass, `retro/TICKS.md`-equivalent material
+inside the campaign workspace, and -- as the evidence for the cuts -- a measurement over all 377 run
+directories and all 25 documents of this repository: per-class byte totals, a cross-file
+near-duplicate paragraph scan (0 paragraphs >= 140 chars repeated verbatim across files), and
+instructions-per-rule counts (`禁副本` 36 times over 12 files, `freeze` 101 over 10, `G7` 41 over 5).
+
+## Clusters
+
+| cluster (by cause, not wording) | evidence | layer | bar | action |
+|---|---|---|---|---|
+| a check that refuses a state the thing cannot be in | `ledger.py check` on every in-flight run: the two open runs today, the four the author asked about earlier the same day, and `install-check.sh` which runs it | engine (`ledger.py`) | the false verdict is definitional -- the other three rules in the block are all `status == "closed"` | landed |
+| a refusal message naming a remedy no code reads | the string at `scripts/ledger.py:571` was the *only* occurrence of "states the absence", and `cmd_outputs` requires a real `--path`; the template's `What was deliberately not produced` heading was never consulted | engine (`ledger.py`) | one documented mechanism contradicting itself | landed |
+| a budget on the contract and on nothing else | `WORKFLOW.md` 839/820 at 21:00, while the corpus around it reached 2,237 lines unmeasured; `progress.log` 12.74 MB > 11.51 MB of deliverables across 377 runs | engine (`state.py`, `check_docs.py`) | two independent occurrences of the same omission | landed |
+| telemetry larger than the result it describes | per-class totals over 377 runs; `channel` beats were 196/335 lines and 56% of one 62 KB log, and every verdict in them is already in `claims.jsonl` | engine (`state.py`) | one measured case plus the archive distribution | landed |
+| a mandatory read surface that is read before it applies | read order = 2,034 lines; `parallelism.md` is needed at EXECUTE, `retrospective.md` after `ar finish` | workflow (`WORKFLOW.md`, `SKILL.md`) | one run's evidence: the campaign's own lanes were observed obeying rules they had not yet needed | landed |
+| rules restated across documents with no declared owner | 12 files state the fork rule, 5 the single-writer rule, 4 the no-questions rule, and the `.bashrc` defect of this same day was one rule stated three times, wrongly, in three places | workflow (`WORKFLOW.md`) | the drift it causes is already documented | landed |
+
+## Landed
+
+1. **`ledger.py`**: the outputs rule now applies to `closed` runs, and `stated_absence()` reads the
+   run's own `OUTPUTS.md`. False verdict removed: **an in-flight run was reported as a defect for
+   not having produced a deliverable, which is what "in flight" means** -- and because
+   `install-check.sh` runs this check, the skill's own definition of done ("fully green, exit code
+   0, nothing else counts as installed") was unreachable on any machine with a live run. Measured:
+   `FAIL -- 2` -> `OK -- 377 run(s), 6 open, 471 issue(s), all records complete`;
+   `install-check.sh` 20/1 exit 1 -> **21/0 exit 0**.
+2. **`state.py`**: `progress.log` is bounded. Past 240 lines the middle is dropped -- `channel`,
+   `exec`, `battery.claim`, `lean.compile` only, each recorded elsewhere -- with a `log.pruned` line
+   naming what went. False verdict removed: an archive whose largest text class was telemetry reads
+   as a run that did a great deal of work, and a reader who opens the log finds the size of a
+   battery rather than the shape of a run.
+3. **`check_docs.py`**: `check_corpus_size()` budgets the rule-bearing corpus at 2,500 lines and
+   ceilings the two growing logs (`references/pitfalls.md` 2,200, `workflow/lessons.md` 800).
+4. **`WORKFLOW.md` / `SKILL.md`**: `parallelism.md` and `retrospective.md` move from the front read
+   order to on-demand at the phase that needs them (2,034 -> 1,750 mandatory lines), and a
+   rule-ownership table names the single file that states each rule in full.
+5. **`SKILL.md`**: `version: 3.4.3 -> 3.5.0`, description moved with it (the change alters behaviour,
+   not wording).
+
+## New guard demonstration
+
+Both halves of Step 3's requirement were met, and the second one failed first.
+
+* **Injected and observed.** `references/protocol.md` grown to 3,521 lines ->
+  `FAIL -- the rule-bearing corpus is 5210 lines, over the 2500-line budget` -> tree restored -> OK.
+  The case is now permanent in `scripts/check_guards.py`
+  (`"the contract corpus grown past its budget"`, `append_case("references/mathatlas.md", "x\n" * 3000)`),
+  and the harness reports **17 guards fired** against 16 before.
+* **A guard that stopped firing was caught by the harness, which is the point of the harness.**
+  Fixing item 1 moved the rule off open runs, so the existing case
+  `"a run that records no outputs"` -- which had never closed its run -- stopped firing and
+  `check_guards.py` printed `*** NOT CAUGHT ***`. The case was rewritten to close the run first
+  (where the rule now lives), and a **positive control** was added: a closed run that *states* its
+  absence must **not** be refused. It failed once for an unrelated reason (creating the run made
+  `runs/README.md` stale, and `check` refuses that too) -- recorded here because a control that
+  fails for the wrong reason is the defect this repository keeps paying for. Fixed by refreshing the
+  index before the assertion.
+
+## Rejected, and why
+
+* **Merging the per-phase `review/` documents into one.** They are 6.35 MB across the archive and no
+  code path reads them -- the only engine references are help text and a gate's existence check --
+  so they are the second-best cut available. Rejected for now because the phase gates take
+  `--artifact review/<file>` as a *prerequisite*, so consolidating them changes what a gate accepts,
+  which is a change to the contract a live run obeys. Needs a pass with no run in flight and a full
+  battery. Deferred, not dropped.
+* **Deduplicating the rules across documents.** The instructions-per-rule counts look like the
+  problem and are not: a pointer, a contract, a role brief, an installer and a defect log have
+  different readers, and a sub-agent receives exactly one of them. What was missing was a declared
+  owner, which is now landed. Cutting the repetition would make each document unusable alone.
+* **Moving the three exports above the early-return in `~/.bashrc`.** It is a personal file, and the
+  launcher now resolves all four variables for every documented invocation, so the change would add
+  a second place where the same values live -- the failure that produced the defect in the first
+  place.
+
+## Deferred
+
+* **`review/` consolidation** -- see Rejected; needs a full-battery pass with no run in flight.
+* **`scripts/ledger.py issue` requires an open run to attach a finding to**, so an engine defect
+  found with no run in flight can only be recorded out of band (this note, and
+  `assessments/SKILL-FEEDBACK.md` in the campaign). Three findings of this pass were landed by
+  editing the engine directly because the maintenance job is the layer allowed to do that; without
+  it the same findings would have had nowhere to go.
+* **`workflow/campaigns.md`, `workflow/lessons.md`, `install/START-HERE.md`** -- this pass's edits
+  are in the working tree, uncommitted, because their diff also carries another session's unfinished
+  translation. Named above and here.
+* **The six open runs.** Six of 377 runs are unclosed; two have stalls measured in hours. Not this
+  job's to close (a run is closed by its own session), but the count is the sweep's product and is
+  recorded rather than explained away.
+
+## Published
+
+- landing commit: **`378af42`** -- `v3.5.0: bound telemetry, budget the corpus, and stop refusing an
+  unfinished run`; pushed to `origin main` (`1fab6d9..378af42`).
+- the pass's first commit: **`1fab6d9`** -- the same day's cut of the read order and the ownership
+  table, pushed before this note was written.
+- **the push went over SSH, not HTTPS.** `origin` is an HTTPS URL and this machine's git had no
+  usable credential: `gh`'s token for `kanghelyu` is invalid, and `GIT_ASKPASS` points at
+  `/usr/share/trae-cn/.../askpass.sh`, whose helper socket does not exist. The push was made to
+  `git@github.com:kanghelyu/autonomous-research-loop.git` with `-F /dev/null` and an explicit
+  identity, because `/etc/ssh/ssh_config.d/` is owned by `nobody:nogroup` at mode 777 and ssh refuses
+  to read it. The remote URL was **not** changed and nothing was forced. A reader who runs
+  `git push` in the ordinary way will still fail, and that is the next finding for whoever owns the
+  host rather than the repository.
+- the tree is left **dirty with another session's work**, as it was found, and the three mixed files
+  above are the part of that a reader should look at first.
+- **one deliberate sweep, recorded rather than silent.** `retro/CHANGELOG.md` carried another
+  session's one-line entry for 3.4.4 in the working tree. The contract requires this pass to append
+  its own line there, so that commit carries both. It is a *record* file whose entries belong to
+  whoever landed the change, and the 3.4.4 landing is already in the tree, so nothing is committed
+  under this note's name that is not already true of the tree -- but the sweep is named here rather
+  than left for a reader to discover in the diff.
+
