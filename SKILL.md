@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no interaction and no hanging. It runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server, statement-fidelity repair, adversarial counterexample search, rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the question verbatim, the criterion written before any claim) and to the strength of evidence it declared, measured from channel verdicts, not trusted: a proof-demanding criterion cannot be discharged by a finite table. Work is delegated to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer); every verdict stays with a deterministic engine, never a sub-agent's report. Every run records itself in a shared ledger and retrospects itself; a campaign adds a scheduled read-only tick, and the ledger is reviewed weekly. This file is a POINTER: the workflow lives in `$ARL_WORKSPACE` (default `$HOME/ARL`). Use for unattended question-to-paper pipelines, a Lean formalization stalled on a Mathlib lemma, or a long run that risks answering a question nobody asked. Triggers (English): autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research. Triggers (Chinese, kept deliberately as match aliases, not prose): 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
 agent_created: true
-version: 3.4.0
+version: 3.4.1
 ---
 
 # autonomous-research-loop -- a pointer
@@ -60,9 +60,9 @@ battery, its channel table and the conditions under which each one fires are in
    thing that sees a dead lane, an unmoved marker or a citation with no directory.
 
 `$WS/workflow/workspace.md` is how this one-copy arrangement works and how to attach a
-further agent to it. `$WS/workflow/maintenance.md` is the weekly review contract, and
-`install/TICK-PROMPT.md` is what a host schedules to run the tick. None of the three is
-needed to run a question.
+further agent to it. `$WS/workflow/maintenance.md` is the weekly review contract -- the one
+job that reads the whole corpus and may land in *every* layer -- and `install/TICK-PROMPT.md`
+is what a host schedules to run the tick. None of the three is needed to run a question.
 
 ## If the workspace is not there
 
