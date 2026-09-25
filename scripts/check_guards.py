@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -152,6 +153,9 @@ CASES = [
      text_case("WORKFLOW.md", "ar finish   --run DIR",
                "ar finish   --run DIR\nar frobnicate --run DIR"),
      CHECK, "but it is not a subcommand"),
+    ("the contract corpus grown past its budget",
+     append_case("references/mathatlas.md", "\n" + "x\n" * 3000),
+     CHECK, "over the 2500-line budget"),
     ("the ledger contract's template list no longer matches the tool",
      rename_case("workflow/templates/MAINTENANCE.md", "workflow/templates/MAINTENANCE.md.gone"),
      CHECK, "uses template `MAINTENANCE.md`"),
@@ -165,8 +169,30 @@ def ledger_cases(base):
                   "/tmp/ar-guardcheck"])
     out.append(("a run closed with no retrospective",
                 run(LEDGER + ["close", "--id", RID])[1], "has no retrospective"))
-    out.append(("a run that records no outputs",
+    # A run that has not finished cannot have produced a deliverable, so "a run records at
+    # least one output" is a rule about a *closed* run. Until 2026-09-25 it was applied to
+    # every run in the registry, which made an in-flight run a defect and made the skill's own
+    # acceptance test (`install-check.sh`, which runs this check) impossible to pass while any
+    # run was open. This case therefore closes the run first, which is where the rule lives.
+    run(LEDGER + ["record", "--id", RID, "--terminal", "EXHAUSTED",
+                  "--terminal-reason", "guard check"])
+    run(LEDGER + ["retro", "--id", RID])
+    run(LEDGER + ["close", "--id", RID])
+    out.append(("a closed run that records no output",
                 run(LEDGER + ["check"])[1], "records no outputs"))
+    # ...and the escape the refusal message advertises must actually exist, or the message is
+    # false in the one place a reader looks. Positive control: this one must NOT be refused.
+    outputs_md = ROOT / "runs" / RID / "OUTPUTS.md"
+    outputs_md.write_text(
+        re.sub(r"(## What was deliberately not produced\n)(.*)\Z",
+               r"\1\nNothing: this run exists only to demonstrate the guard.\n",
+               outputs_md.read_text(encoding="utf-8"), flags=re.S), encoding="utf-8")
+    # `check` also refuses a stale generated index, and creating the run above made it stale --
+    # so refresh it first, or this case would fail for a reason that has nothing to do with the
+    # escape it is testing (which is exactly how it failed the first time).
+    run(LEDGER + ["index", "--write"])
+    out.append(("a closed run that states its absence in OUTPUTS.md",
+                run(LEDGER + ["check"])[1], "all records complete"))
     run(LEDGER + ["outputs", "--id", RID, "--path", "scripts/ledger.py",
                   "--note", "so the next case has something to be stale about"])
     run(LEDGER + ["index", "--write"])

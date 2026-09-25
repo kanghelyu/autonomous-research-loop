@@ -539,6 +539,28 @@ def cmd_index(ws, args):
         print("\n(run with --write to refresh the two index files)")
 
 
+def stated_absence(d):
+    """Does the run's own `OUTPUTS.md` state, in words, that it produced nothing?
+
+    This check's message has always offered an escape -- "or states the absence" -- and until
+    now no code path read it, so a run could not discharge the requirement the documented way
+    and the message was false in the one place a reader looks. A stated absence is a result;
+    an absence found by a reader is a surprise.
+
+    The template ships the heading with its own instructions under it, so the untouched
+    template must not count as a statement.
+    """
+    p = d / "OUTPUTS.md"
+    if not p.is_file():
+        return False
+    m = re.search(r"^##\s+What was deliberately not produced\s*$(.*?)(?=^##\s|\Z)",
+                  p.read_text(encoding="utf-8"), re.M | re.S)
+    if not m:
+        return False
+    body = m.group(1).strip()
+    return bool(body) and not body.startswith("If the run reached")
+
+
 def cmd_check(ws, args):
     problems = []
     events, broken = read_events(ws, "runs")
@@ -566,9 +588,10 @@ def cmd_check(ws, args):
             problems.append("`%s` is closed with no retro/%s.md" % (rid, rid))
         if rec["status"] == "closed" and rec["terminal"] in ("-", "", "(not yet fixed)"):
             problems.append("`%s` is closed with no terminal state recorded" % rid)
-        if not outputs.get(rid):
-            problems.append("`%s` records no outputs; a run produces at least one "
-                            "deliverable, or states the absence in RECORD.md" % rid)
+        if rec["status"] == "closed" and not outputs.get(rid) and not stated_absence(d):
+            problems.append("`%s` records no outputs; a closed run produces at least one "
+                            "deliverable, or states the absence under `What was deliberately "
+                            "not produced` in its OUTPUTS.md" % rid)
     known = set(runs)
     rundir = ws / "runs"
     if rundir.is_dir():
