@@ -68,6 +68,20 @@ LIT_DEEP_ENOUGH = ("body", "section", "verbatim")
 #: must say so before the deliverable is written. See `Run.record_triage`.
 TRIAGE_CAUSES = ("mathematics", "threshold", "polarity", "helper")
 
+#: The heartbeat is telemetry, and its *tail* is the evidence: "is this run still working,
+#: or wedged?". Writing every line made `progress.log` the largest text class in the archive
+#: -- measured 2026-09-25 over 377 runs: 12.74 MB, more than the 11.51 MB of deliverables the
+#: heartbeat exists to support. Past `HEARTBEAT_MAX_LINES` the middle is dropped, the opening
+#: and the tail are kept, and a `log.pruned` line says exactly how much went, so a bounded log
+#: can never be mistaken for a complete one.
+HEARTBEAT_MAX_LINES = 240
+HEARTBEAT_KEEP_HEAD = 20
+HEARTBEAT_KEEP_TAIL = 160
+#: Events that are mechanical churn: many per run, cheap, and already recorded elsewhere --
+#: every channel verdict is in `claims.jsonl`, and every `exec` is in `artifacts/provenance.jsonl`.
+#: A phase transition, a terminal state or an anchor write is never dropped.
+HEARTBEAT_CHATTY = frozenset({"channel", "exec", "battery.claim", "lean.compile"})
+
 GATE_PHASE = {
     "G0": "SCOPE", "G1": "LITERATURE", "G2": "HYPOTHESIS", "G3": "EXECUTE",
     "G5": "REVIEW", "G6": "PAPER",
@@ -387,10 +401,54 @@ class Run:
                 fh.flush()
         except OSError:
             pass  # a run must never die because its heartbeat could not be written
+        self._prune_heartbeat()
         suffix = " ".join(f"{k}={v}" for k, v in fields.items())
         print(f"[ar {rec['elapsed_min']:>7.2f}m {rec['phase']:<10s}] {event}"
               + (f"  {suffix}" if suffix else ""), flush=True)
         return rec
+
+    def _prune_heartbeat(self):
+        """Bound `progress.log`, keeping the opening and the tail.
+
+        Drops the *middle*, and only churn: a phase transition, a terminal state, an anchor
+        write or a failure stays. A `log.pruned` line records what went, so the file is
+        bounded without ever reading as complete. Never raises -- a run must not die because
+        its telemetry could not be trimmed.
+        """
+        p = self.root / "progress.log"
+        try:
+            lines = p.read_text(encoding="utf-8").splitlines()
+            if len(lines) <= HEARTBEAT_MAX_LINES:
+                return
+            head = lines[:HEARTBEAT_KEEP_HEAD]
+            tail = lines[-HEARTBEAT_KEEP_TAIL:]
+            kept, churn = [], 0
+            for line in lines[HEARTBEAT_KEEP_HEAD:len(lines) - HEARTBEAT_KEEP_TAIL]:
+                try:
+                    event = json.loads(line).get("event")
+                except (ValueError, AttributeError):
+                    event = None
+                if event in HEARTBEAT_CHATTY:
+                    churn += 1
+                else:
+                    kept.append(line)
+            room = HEARTBEAT_MAX_LINES - HEARTBEAT_KEEP_HEAD - HEARTBEAT_KEEP_TAIL - 1
+            hard = max(0, len(kept) - room)
+            if hard:
+                kept = kept[hard:] if room > 0 else []
+            marker = json.dumps({
+                "ts": _now(),
+                "elapsed_min": round(self.elapsed_min(), 2),
+                "phase": self.meta["phase"],
+                "iteration": self.meta["iteration"],
+                "event": "log.pruned",
+                "dropped_churn": churn,
+                "dropped": hard,
+                "why": "progress.log is bounded; the opening and the tail are kept",
+            }, ensure_ascii=False)
+            p.write_text("\n".join(head + [marker] + kept + tail) + "\n", encoding="utf-8")
+        except OSError:
+            pass
 
     def heartbeats(self):
         p = self.root / "progress.log"

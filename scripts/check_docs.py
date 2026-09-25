@@ -407,6 +407,21 @@ SKILL_MD_MAX_LINES = 130
 WORKFLOW_MD_MAX_LINES = 820
 DESCRIPTION_MAX_CHARS = 1700
 
+#: The budget above covered `WORKFLOW.md` and the pointer. The documents *around* them had
+#: none, so the corpus grew exactly where nothing was watching: measured 2026-09-25, the
+#: rule-bearing corpus reached 2,237 lines with no objection, and the same audit found the
+#: heartbeat log was the largest text class in the archive. A rule-bearing document has a
+#: budget; a log that records history may be long, but it too has a ceiling so that "it is
+#: only a log" cannot become an unbounded exemption.
+CONTRACT_MAX_LINES = 2500
+CONTRACT_FILES = (
+    "workflow/lessons.md", "workflow/campaigns.md", "workflow/maintenance.md",
+    "workflow/parallelism.md", "workflow/workspace.md", "workflow/tick.md",
+    "workflow/retrospective.md", "workflow/ledgers.md", "workflow/archive-obsidian.md",
+    "references/protocol.md", "references/dispatch.md", "references/mathatlas.md",
+)
+LOG_MAX_LINES = {"references/pitfalls.md": 2200, "workflow/lessons.md": 800}
+
 
 def check_skill_size() -> None:
     """The loaded surface has a budget, and exceeding it is a failure rather than a trend.
@@ -447,6 +462,44 @@ def check_skill_size() -> None:
             f"WORKFLOW.md is {wn} lines, over its {WORKFLOW_MD_MAX_LINES}-line budget: "
             f"move rationale into references/ or workflow/ rather than extending the "
             f"contract")
+
+    check_corpus_size()
+
+
+def check_corpus_size() -> None:
+    """Budget the documents around the contract, not only the contract.
+
+    The failure this prevents is the one already paid for: `WORKFLOW.md` grew to 839 lines
+    against an 820-line budget while the files beside it -- where its own error message
+    tells an author to move rationale -- had no budget at all, and the whole corpus grew by
+    more than the contract did. A single long file is a decision; a corpus that grows
+    because nothing measures it is drift.
+    """
+    total = 0
+    for rel in CONTRACT_FILES:
+        p = ROOT / rel
+        if not p.is_file():
+            problems.append(f"{rel} is named in the contract corpus and does not exist")
+            continue
+        total += len(p.read_text(encoding="utf-8").splitlines())
+    for rel, cap in LOG_MAX_LINES.items():
+        p = ROOT / rel
+        if not p.is_file():
+            continue
+        n = len(p.read_text(encoding="utf-8").splitlines())
+        if n > cap:
+            problems.append(
+                f"{rel} is {n} lines, over its {cap}-line ceiling. It is a log, so growth "
+                f"is expected -- but a ceiling is what stops 'it is only a log' from "
+                f"becoming an exemption. Fold what has been superseded, or raise it here")
+    # the two logs are ceilings of their own, and `workflow/lessons.md` is counted in both,
+    # so subtract it once to keep the total about rule-bearing text
+    total -= len((ROOT / "workflow/lessons.md").read_text(encoding="utf-8").splitlines()) if (ROOT / "workflow/lessons.md").is_file() else 0
+    if total > CONTRACT_MAX_LINES:
+        problems.append(
+            f"the rule-bearing corpus is {total} lines, over the {CONTRACT_MAX_LINES}-line "
+            f"budget. Fold what is superseded, or move narrative into "
+            f"references/pitfalls.md, or raise the budget in check_docs.py deliberately")
 
 
 #: A home directory that names one machine's user. `/Users/YOU/...` is not one: an

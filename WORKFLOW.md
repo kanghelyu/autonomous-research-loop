@@ -13,23 +13,28 @@ reaches all of them at once, and every run's record lands beside it.
 |---|---|---|
 | 1 | this file | the loop: guarantees, phases, commands, hard rules |
 | 2 | `workflow/ledgers.md` | what to record for this run, where, and with which command |
-| 3 | `workflow/parallelism.md` | what to run wide and what must stay serial; the measured memory budget, the warm Lean LSP session, the bounded batch-compile wrapper |
-| 4 | `references/protocol.md` | phases and gates in full, claim schema, strategy ladder |
-| 5 | `references/dispatch.md` | the delegation contract, in full |
-| 6 | `workflow/retrospective.md` | what to do once the terminal state is fixed |
-| 7 | `references/pitfalls.md` | the defects this engine was built from; consult on demand |
+| 3 | `references/protocol.md` | phases and gates in full, claim schema, strategy ladder |
+| 4 | `references/dispatch.md` | the delegation contract, in full |
 
-`workflow/workspace.md` explains the one-copy architecture and how to attach a new agent
-to it. `workflow/maintenance.md` is the weekly review contract. Neither is needed to run
-a question; both are needed to change the workflow.
+**On demand, at the phase that needs it** -- a rule read before it applies gets skimmed:
+`parallelism.md` when work runs wide, `retrospective.md` after `ar finish`, `pitfalls.md` when
+a guard refuses; `workspace.md` and `maintenance.md` to change the workflow itself.
 
-**Campaigns -- many questions at one target.** `workflow/campaigns.md` is the campaign-level
-companion to `workflow/parallelism.md` (which sizes *workers inside a run*): it sizes
-*agents*, chooses the shape from the task's decomposability rather than from the number of
-hands, and carries the containment rules for a host that crashes mid-turn. A queue of
-pre-frozen questions per agent, one writer per run, and a written stop condition are what
-turn a target into a sequence of runs; a fan-out of delegates over dependent runs is what
-turns an afternoon into six crashes and no runs.
+**The owner of a rule.** Repetition across a pointer, a contract, a role brief, an installer
+and a defect log is deliberate -- different readers. Two documents stating one rule
+*differently* is not. The owner states it in full and is amended first; the rest point at it.
+
+| rule | owner |
+|---|---|
+| what a run may edit; the engine freeze | this file, **What a run may edit** |
+| the one-copy arrangement, forks | `workflow/workspace.md` |
+| the mandatory record, `$AL check`, the layer a finding may land in | `workflow/ledgers.md`, `workflow/retrospective.md` |
+| the loaded-surface budgets | `scripts/check_docs.py` (measured) |
+
+**Campaigns.** `workflow/campaigns.md` sizes *agents* -- the companion to `parallelism.md`,
+which sizes workers inside a run. Read it before a wave: a queue of pre-frozen questions per
+agent, one writer per run and a written stop condition are the shape that works; a fan-out
+over dependent runs is the one that crashes an afternoon.
 
 ## The three obligations of every run
 
@@ -41,6 +46,35 @@ turns an afternoon into six crashes and no runs.
    deliverable. See `workflow/ledgers.md`.
 3. **Retrospect the run** after `ar finish` has fixed the terminal state, and land the
    workflow amendments the run itself demonstrated. See `workflow/retrospective.md`.
+
+## The substance test -- before anything else
+
+The loop's instruments answer **"is it true?"**. They do not answer **"is it worth being true?"**, and a
+run that passes every gate while answering a trivial or special-case question spends the whole budget
+to no purpose. Four sentences therefore belong in `anchor.json` beside the question and the criterion,
+are hashed with the freeze, and are printed beside the result in the deliverable. Write them at
+`SCOPE`, before the first claim exists, so they cannot be fitted to what the run turned out to show.
+
+- **S1 -- non-triviality.** Name the nearest prior statement that would already imply this one, and the
+  gap. "None exists" is acceptable only with the level at which the search stopped recorded (`ar lit
+  --level`), because a *negative* literature verdict is as unverified as a positive one and silently
+  raises the novelty claim while looking like diligence.
+- **S2 -- depth.** A mechanism, a reason, or a relation between two objects not previously related. A
+  computation qualifies only if the run names how the question *could* have come out otherwise and why
+  this answer settles it. A quantity forced by its own definition has no depth: report it as an
+  instrument, not as a result.
+- **S3 -- completeness.** State the quantifier and the class it ranges over, explicitly, and every
+  hypothesis the result rests on with what survives its removal. Name the grade in the sentence: a
+  **theorem**, a **theorem modulo a named hypothesis** (name it, and say whether it is tested
+  anywhere), or a **census on a declared box** (give the box and the counts). A claim is never complete
+  over a class that is not defined, and an undefined quantifier is the cheapest way to a desk reject.
+- **S4 -- consequence.** What a reader would now stop believing, or stop computing. "Nothing changes"
+  is a legitimate outcome for an instrument run, and it is not a paper.
+
+**Closing a residue is not an aim.** A question justified only by "it closes a row of an earlier table"
+is a reason to stop, not a reason to freeze -- the campaign layer learned this the expensive way
+(`workflow/campaigns.md`). The battery is a means; when a run spends its budget on channels before
+these four sentences exist, the order is inverted.
 
 ## When to use
 
@@ -138,9 +172,12 @@ Terminal states are exactly three, and none of them is "asked the user":
 
 | State | Condition | Deliverable |
 |---|---|---|
-| `SOLVED` | every claim verified, no gate unmet **including G7** | `paper/paper.html` + `paper/paper.tex` |
+| `SOLVED` | every claim verified, no gate unmet **including G7**, and the four substance sentences `S1`--`S4` recorded | `paper/paper.html` + `paper/paper.tex` |
 | `PARTIAL` | some verified and some refuted or open -- or every claim verified but the anchored criterion was not discharged | paper with an explicit open-problem section |
 | `EXHAUSTED` | budget spent, or every candidate refuted | `paper/negative_result.md` |
+
+**A known divergence, recorded rather than fixed.** `Run.decide_terminal` returns `None` while *any*
+claim is `open`, so half of the `PARTIAL` row is unreachable from the CLI; a run that reaches that state says which of the two it is in and files it (`--layer engine`). Narrative: `references/pitfalls.md`.
 
 ## Layout
 
@@ -374,14 +411,11 @@ delegate are in the same file.
 ## Hard rules
 
 
-- **Write every skill and workflow document in English.** One workspace is shared by every agent on
-  the machine, so a document that mixes languages is the one document a later agent cannot grep,
-  diff or summarise reliably. This covers the workflow, the ledgers' prose, the briefs, the
-  handoffs and the assessment notes. Two exceptions only: skill *trigger aliases* in a
-  `description:` frontmatter (they exist to match the user's phrasing), and a quoted artefact (a
-  file name, a theorem's original wording, a verbatim user sentence), which keeps its own language
-  and is marked as a quotation. Convert an existing non-English document when you touch it; do not
-  leave it bilingual and do not add a second copy in another language.
+- **Write every skill and workflow document in English.** One workspace is shared by every agent and
+  by several machines, and a document that mixes languages is the one a later agent cannot grep,
+  diff or summarise. Two exceptions only: skill *trigger aliases* in a `description:` frontmatter,
+  and a quoted artefact, which keeps its own language and is marked as a quotation. Convert an
+  existing non-English document when you touch it; never leave one bilingual.
 - Never ask the user anything during a run. Record the assumption with
   `ar decision` and continue.
 - Never put a number in a claim that was not produced by an executed artifact.
@@ -394,13 +428,9 @@ delegate are in the same file.
 - Never treat a wall-clock timeout as a verdict. It is a `SKIP` -- the bound belongs to the machine
   -- and it is recorded with the measurement so that a slow machine cannot be mistaken for a
   refutation, or for a pass.
-- Never leave a launched script unbounded or unowned. Every script a run starts that is not the
-  channel itself runs under a wall-clock bound (`timeout 1800 …`), is awaited rather than left
-  behind, and the run's close checks the machine as well as the directory: `pgrep -f '<slug>'`
-  prints nothing, and `free -g` is read before and after the heaviest step. A run that has reached
-  its terminal state can still be burning cores and RAM — two scripts of a closed run held 2 cores
-  and 6.3 GB for another hour and the kernel's `earlyoom` killed one of them with the host at
-  8.46 % memory free (`references/pitfalls.md` item 60, `workflow/parallelism.md`).
+- Never leave a launched script unbounded or unowned. Bound it (`timeout 1800 ...`), await it, and
+  at close check the machine as well as the directory (`pgrep -f '<slug>'`, `free -g`): a run at its
+  terminal state can still be burning cores (`references/pitfalls.md` item 60).
 - Never weaken a formal statement so that it compiles. Write the missing definition or
   lemma instead. The order to try is the strategy ladder in `references/protocol.md` and
   the tooling is the Lean language server, which the formalizer's brief specifies in
@@ -441,24 +471,15 @@ delegate are in the same file.
   needs is not efficiency, it is coverage you will not notice is missing.
 - Never register a claim you then do not check, and never skip the Lean channel
   for a theorem claim. An unverified theorem is a claim nobody may trust.
-- Never rely on the engine's weak-tactic probe alone when a file carries more than one
-  claim: `roundtrip.too_weak_probe` replicates the **last** declaration in the file, so
-  every other registered statement gets no probe and its "no weak tactic closes it"
-  would be an unbacked claim. Run the same construction locally, one replica per weak
-  tactic per registered name, before the battery — and attribute the compiler's errors
-  to replicas by line range, not by searching the message for the declaration name,
-  which reports every tactic as having closed every statement (run 20's first probe did
-  exactly that).
+- Never rely on `roundtrip.too_weak_probe` alone when a file carries more than one claim: it
+  replicates only the **last** declaration. Build one replica per weak tactic per registered name
+  locally, and attribute compiler errors by line range (`references/pitfalls.md`).
 - A definition in a formal statement may not use `sorry`. If it does, the
   statement is vacuous and the whole formalization is worthless.
-- Never close a phase gate without a recorded literature pass for that phase.
-  Before each phase the loop runs a literature sweep and writes an artifact under
-  `review/`, recorded with `ar lit`; the EXECUTE gate additionally requires a
-  *targeted* pass on the core non-trivial proof or computation (`ar lit --phase
-  EXECUTE --claim <id>`). `ar gate --ok true` refuses (exit 2) without the
-  matching pass, so "the literature is already covered" is never an unrecorded
-  assumption — the initial LITERATURE sweep was broad and did not yet know the
-  concrete sub-questions the proof would raise.
+- Never close a phase gate without a recorded literature pass for that phase (`ar lit`), and at
+  EXECUTE a *targeted* pass on the core non-trivial proof or computation (`ar lit --phase EXECUTE
+  --claim <id>`). `ar gate --ok true` refuses (exit 2) without it, so "already covered" is never
+  an unrecorded assumption: the first sweep could not know what the proof would raise.
 - Never carry a positioning claim whose prior-art check predates the run. At `PAPER` the literature
   pass is not another broad sweep: it re-checks **each headline positioning claim** live and writes
   `review/POSITIONING-RECHECK.md`, first line `positioning re-checked <YYYY-MM-DD>`, then one line
@@ -480,6 +501,18 @@ delegate are in the same file.
   `ar verify` refuses (exit 3) a `formal` claim that declares no Lean statement. A theorem
   that was never formalized is a theorem that was never checked
   (`references/pitfalls.md` 49).
+- Never register a claim whose whole content is a **negative search**. `counterexample_search` is the
+  falsification channel, not one of the six independent mathematical channels the battery counts
+  (`INDEPENDENT` in `scripts/arlib/verify.py`), so a claim that declares no other channel stays
+  `open` for ever — and an `open` claim blocks every terminal state the CLI can reach. The
+  workflow's own remedy for a channel species declared too late ("record the evidence at run level
+  and say so") leaves the claim open too, so the two honest routes are both dead ends and the run
+  pays for a registration error with its terminal state. Declare the search on the positively
+  stated claims it guards (`counterexample_search` on the claim), report its box and its counts in
+  that claim's `gaps`, and do not give it a claim of its own. Demonstrated by run
+  `2027-10-11-masa-exception-orbit`, which registered such a claim and landed `PARTIAL` with the
+  criterion discharged; the engine half of the same defect is filed as an engine issue from that
+  run.
 - Never let a claim's prose claim more than its evidence. `kind` is a commitment about how
   the claim is verified, not a label: if the statement, the comment, the gaps or the LaTeX
   says "theorem", "is proved", "the proof", "formalized" or "for every n", the claim is
@@ -535,6 +568,10 @@ orchestrator knows what "least lazy" actually means and cannot drift into them.
 | Discharge the anchor with whatever is verified | it converts "we proved things" into "we answered the question" without anyone asserting the link | every cited claim must be `verified`; the deliverable prints the criterion and the cited claims side by side so a reader can disagree; the scope-keeper is briefed to ask whether the criterion itself drifted |
 | Declare a proof claim `numeric` so it never reaches the formalizer | the claim's prose states a theorem, its checkable content is one instance, the three Lean channels `SKIP`, and one numeric channel is enough for `verified` | `ar add-claim` refuses (exit 2) a claim whose text asserts a proof while its kind is not `formal`; `ar verify` refuses (exit 3) the battery over the same mismatch, so a hand-written `claims.jsonl` cannot dodge it |
 | Close gates from a wrapper instead of the CLI | a wrapper calls the library, so every CLI-side prerequisite is skipped and the gates read green with nothing behind them | the prerequisites live in `Run.check_gate_prerequisites`, called by `Run.set_gate`; a direct call raises `GateRefused` with the same text the CLI prints, and `cmd_gate` is a thin caller rather than a second implementation |
+| Verify a great deal and call it a result | every claim can be true while the answer is still trivial, a special case, or a repackaging; no guard local to a claim can see it | the four substance sentences `S1`--`S4` in `anchor.json`, hashed with the freeze and printed beside the result |
+| Choose the class after the method works and call it general | a class chosen for the method is not a scope, and the deliverable's quantifier then ranges over nothing | `S3` names the class and every hypothesis at `SCOPE`, before the freeze |
+| Leave a named hypothesis unproved and report the theorem as proved | the reader cannot tell a theorem from a theorem-modulo-a-hypothesis, and the strength was declared rather than measured | `S3`'s grade is part of the anchored criterion, and the deliverable prints the grade inside the theorem's own sentence |
+| Spend the budget on the battery before the result has been stated | the apparatus becomes the output: rows, censuses and audits accumulate while the question stays open | `S1`--`S4` are required at `SCOPE`, not at `PAPER` |
 
 ## The verification battery
 
@@ -659,16 +696,8 @@ The probe layout requirement: the target theorem must be the last declaration in
 the file and must be proved in tactic mode (`:= by`). Imports, definitions and
 auxiliary lemmas above it are preserved by the probe.
 
-How the formalizer does its half is specified in `agents/arl-formalizer.md`: a
-mandatory iteration loop against the Lean language server — retrieve the lemma by
-shape or meaning before writing its name, change one thing per compile and read
-`lean_goal` / `lean_diagnostic_messages`, trial several tactics at one node in one
-`lean_multi_attempt` call, keep a failed-strategy memory, and confirm the *named*
-declaration with `lean_verify` — plus an output contract that requires the retrieval
-provenance and the failed strategies. The loop is machine-checked either way: the
-weak-tactic probe catches a weakened statement. What the iteration loop buys is that
-the repair round is not spent on a defect retrieval would have avoided, and the
-formalizer's turn budget goes into mathematics instead of name-not-found errors.
+The formalizer's half -- the iteration loop against the Lean language server, and the retrieval
+provenance it must record -- is specified in `agents/arl-formalizer.md`.
 
 ## Prerequisites
 
@@ -768,52 +797,24 @@ between that a lane died, a marker was never moved, or a citation resolves to no
 
 ## Reference material
 
-- `references/protocol.md` — phase and gate specification, claim schema, strategy ladder, the
-  mapping from the PRBench failure taxonomy to individual channels, and **Lean verification
-  granularity and cost**: where the minutes in a `lake env lean` invocation actually go, and the
-  five levers, cheapest first.
-- `references/dispatch.md` — the orchestrator/sub-agent specification: the dispatch
-  table, the delegation contract, effort scaling, the criteria freeze, when *not* to
-  delegate, and the sources this layer was built from.
-- `agents/` — the eight role definitions, in markdown with YAML frontmatter
-  (`name`, `description`, `tools`, `model`). Usable as-is, or droppable into a
-  sub-agent runner's own agents directory.
-- `references/pitfalls.md` — defects found while building and testing this
-  engine, each with the false verdict it would have produced.
-- `references/mathatlas.md` — the vendored `mathatlas/` snapshot: provenance and
-  how to reproduce its verification, the governance rule for its allowlist, what
-  the bridge deliberately refuses to do, the licensing constraint on publishing
-  the snapshot, and the macOS temp-directory defect it works around.
-- `scripts/check_docs.py` — asserts that the channel set, the gate list, the CLI
-  surface, the documented run layout, the vendored MathAtlas snapshot and the
-  generated `agents/*.md` all agree with the implementation, in both directions.
-  Run it after changing any of them; its own failure modes are recorded as pitfalls
-  item 16.
-- `scripts/tests/` — the four suites that cover the guards a doc check cannot:
-  `test_anchor.py` (the question anchor, gate G7, the discharge — 36 assertions),
-  `test_delegation_gate.py` (the gate prerequisites, including the anchor
-  prerequisite on G0) and `test_gate_guards.py` (the library-level refusal that
-  closes the wrapper bypass, and the claim-kind/text mismatch — 21 assertions).
-  All run the CLI against throwaway runs and assert exit codes and observable
-  state. Run them from anywhere:
-  `python3 scripts/tests/test_lean_path.py` (the compile cache, driven by a stub `lake`, so it
-  runs on a machine with no toolchain at all — the property it tests is how many compiles happen),
-  and likewise for the rest.
-- `WORKFLOW.md` (this file) -- the loop: guarantees, phases, commands, hard rules, the
-  battery, the anchor, the fidelity loop.
-- `workflow/workspace.md` -- the one-copy architecture, attaching a new agent, fork
-  detection, and why run artifacts stay outside the workspace.
-- `workflow/ledgers.md` -- the mandatory record: the three ledgers, `scripts/ledger.py`,
-  and what `$AL check` refuses.
-- `workflow/retrospective.md` -- the post-run retrospective: when, who, the five
-  questions, and the layer boundary.
-- `workflow/maintenance.md` -- the weekly review contract and the bar for each kind of
-  change.
-- `workflow/templates/` -- the templates `scripts/ledger.py` fills in; edit them here,
-  not in the run directories.
-- `scripts/ledger.py` -- the ledger tool: `open`, `record`, `issue`, `outputs`, `retro`,
-  `close`, `index`, `check`.
-- `scripts/check_shared.py` -- does every agent's skills directory still point at this
-  one workspace, or has a copy forked?
-- `scripts/check_guards.py` -- injects each fault the checks are supposed to catch, asserts the
-  refusal, and rolls the tree back; the demonstration a new guard needs before it is landed.
+## Reference material
+
+| file | what it is |
+|---|---|
+| `references/protocol.md` | phase and gate specification, claim schema, strategy ladder, the PRBench mapping, and Lean verification granularity and cost |
+| `references/dispatch.md` | the orchestrator/sub-agent specification: dispatch table, delegation contract, effort scaling, the criteria freeze |
+| `references/pitfalls.md` | defects found while building and testing this engine, each with the false verdict it would have produced; **the narrative of every rule stated in one line above** |
+| `references/mathatlas.md` | the vendored `mathatlas/` snapshot: provenance, the allowlist rule, what the bridge refuses, the licensing constraint |
+| `agents/` | the eight role definitions (markdown + YAML frontmatter), usable as-is or droppable into a runner's agents directory |
+| `workflow/workspace.md` | the one-copy architecture, attaching an agent, fork detection |
+| `workflow/ledgers.md` | the mandatory record: the three ledgers, and what `$AL check` refuses |
+| `workflow/retrospective.md` | the post-run retrospective: when, who, the questions, the layer boundary |
+| `workflow/maintenance.md` | the weekly review contract and the bar for each kind of change |
+| `workflow/campaigns.md` | driving many questions at one target: the shape that works, the aim rule, host-crash discipline |
+| `workflow/templates/` | the templates `scripts/ledger.py` fills in; edit them here, not in run directories |
+| `scripts/check_docs.py` | asserts the channel set, gate list, CLI surface, documented layout, MathAtlas snapshot and generated agents agree with the implementation |
+| `scripts/tests/` | the four suites covering the guards a doc check cannot (`test_anchor.py`, `test_delegation_gate.py`, `test_gate_guards.py`, `test_lean_path.py`) |
+| `scripts/ledger.py` | the ledger tool: `open`, `record`, `issue`, `outputs`, `retro`, `close`, `index`, `check` |
+| `scripts/check_shared.py` | does every agent's skills directory still point here, or has a copy forked? |
+| `scripts/check_guards.py` | injects each fault the checks should catch, asserts the refusal, rolls the tree back |
+| `WORKFLOW.md` | this file |

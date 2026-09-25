@@ -6,7 +6,7 @@ anywhere, not about any particular research question.
 | file | what it is |
 |---|---|
 | `START-HERE.md` | the runbook: what to install, the Lean toolchain, the MCP configuration, the traps, and the definition of done. Written for the agent on the new machine, not for a human reader |
-| `install-check.sh` | the acceptance test. Probes Python/sympy/Lean/mathlib, runs `check_docs.py`, the three test suites and an end-to-end fixture. Exit 0 means installed |
+| `install-check.sh` | the acceptance test. Probes Python/sympy/Lean/mathlib, runs `check_docs.py`, the three test suites and an end-to-end fixture. Exit 0 means installed. **It reads `ARL_WORKSPACE`/`AR_LAKE`/`AR_MATHLIB`/`AR_PYTHON` from the ambient environment**, so export them first or run the bundle's `ar-linux`; `START-HERE.md` §5.1 has the measured cost of not doing so, and explains why one FAIL there can be the project's state rather than the installation's |
 | `mcp-lean-lsp.json` | the Lean language server's MCP entry, to merge into the machine's MCP config. Carries notes on the three ways it goes wrong |
 | `PROMPT.txt` | the sentence to paste at the agent that will do the install |
 | `attach.sh` | the one-copy arrangement: symlink the canonical workspace into every skills directory found, moving a diverging copy aside rather than deleting it |

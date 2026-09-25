@@ -1,6 +1,6 @@
 ---
 name: autonomous-research-loop
-description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no interaction and no hanging. It runs literature check, hypothesis generation, executed numerical/symbolic artifacts, Lean 4 + Mathlib formalization driven by the Lean language server, statement-fidelity repair, adversarial counterexample search, rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the question verbatim, the criterion written before any claim) and to the strength of evidence it declared, measured from channel verdicts, not trusted: a proof-demanding criterion cannot be discharged by a finite table. Work is delegated to eight role-scoped sub-agents (scoper, literature, hypothesist, artifact builder, formalizer, adversary, scope keeper, writer); every verdict stays with a deterministic engine, never a sub-agent's report. Every run records itself in a shared ledger and retrospects itself; a campaign adds a scheduled read-only tick, and the ledger is reviewed weekly. This file is a POINTER: the workflow lives in `$ARL_WORKSPACE` (default `$HOME/ARL`). Use for unattended question-to-paper pipelines, a Lean formalization stalled on a Mathlib lemma, or a long run that risks answering a question nobody asked. Triggers (English): autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research. Triggers (Chinese, kept deliberately as match aliases, not prose): 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics: a question in, a verified paper or an honest negative-result report out, with no interaction and no hanging. It runs literature check, hypotheses, executed artifacts, Lean 4 + Mathlib formalization with statement-fidelity repair, counterexample search and rendering, ending in SOLVED / PARTIAL / EXHAUSTED. The run is anchored to the question it was given (`anchor.json`: the question verbatim, the criterion written before any claim) and to the strength of evidence it declared, measured from channel verdicts, not trusted: a proof-demanding criterion cannot be discharged by a finite table. Every run states a **substance test** at `SCOPE` (non-triviality, depth, completeness, consequence), hashed with the criterion: an apparatus that asks only "is it true?" will verify a trivial question to the end. Work is delegated to eight role-scoped sub-agents (`agents/`); every verdict stays with the engine, never a sub-agent's report. Runs self-record in a shared ledger and retrospect themselves. This file is a POINTER: the workflow lives in `$ARL_WORKSPACE` (default `$HOME/ARL`). Use for unattended question-to-paper pipelines, a Lean formalization stalled on a Mathlib lemma, or a long run that risks answering a question nobody asked. Triggers (English): autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research. Triggers (Chinese, kept deliberately as match aliases, not prose): 全自动科研, 自动出论文, 子agent, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
 agent_created: true
 version: 3.4.3
 ---
@@ -40,24 +40,19 @@ battery, its channel table and the conditions under which each one fires are in
 ## What to read, in this order
 
 1. **`$WS/WORKFLOW.md`** -- the workflow. Read it in full before doing anything. It
-   carries the five hard guarantees, the phase machine, the commands, the hard rules,
-   the verification battery, the anchor, and the fidelity loop.
+   carries the substance test, the five hard guarantees, the phase machine, the commands,
+   the hard rules, the verification battery, the anchor, and the fidelity loop.
 2. **`$WS/workflow/ledgers.md`** -- what you must record for this run, where, and with
    which command. Mandatory, and part of the loop rather than a closing formality.
-3. **`$WS/workflow/parallelism.md`** -- what may run wide and what must stay serial, with
-   the measured budget (a Mathlib-loaded Lean process reports 6.6 GB RSS but that is shared
-   mmap — milestone compiles run **up to 6 wide** through `scripts/parallel_lean.sh`; the
-   iteration loop is one warm LSP session -- `scripts/lean_mcp_query.py`, or the `lean-lsp`
-   MCP server in the IDE -- while everything that is not Lean runs at `cores - 2`).
-4. **`$WS/workflow/retrospective.md`** -- what to do once `ar finish` has fixed the
-   terminal state: which layers a run may amend, and which it may only report on.
-5. **`$WS/workflow/campaigns.md`** -- driving *many* questions at one target: the
-   orchestration shape that works (a serial queue of pre-frozen questions per agent, one
-   writer per run) and the one that does not (fan-out over dependent work), with the
-   measured numbers, the delegation additions, and the host-crash discipline. Read it
-   before launching a campaign or any team of agents. **`$WS/workflow/tick.md`** is the
-   scheduled read-only pass that keeps such a campaign honest while it moves -- the one
-   thing that sees a dead lane, an unmoved marker or a citation with no directory.
+3. **`$WS/references/protocol.md`** and **`$WS/references/dispatch.md`** -- the phases and
+   gates in full, the claim schema, the strategy ladder, and the delegation contract.
+
+**On demand, at the phase that needs it** -- a rule read before it applies gets skimmed:
+`$WS/workflow/parallelism.md` when work runs wide (the measured memory budget, the warm Lean
+LSP session, the batch-compile wrapper); `$WS/workflow/retrospective.md` after `ar finish`
+fixes the terminal state; `$WS/references/pitfalls.md` when a guard refuses and you want to
+know whether the refusal was paid for before. `$WS/workflow/campaigns.md` is the campaign
+layer and is read before a wave, not before a question.
 
 `$WS/workflow/workspace.md` is how this one-copy arrangement works and how to attach a
 further agent to it. `$WS/workflow/maintenance.md` is the weekly review contract -- the one
@@ -86,6 +81,13 @@ symlink.
 
 ## Non-negotiable, before you have read anything else
 
+- **The substance test comes first.** The battery answers "is it true?"; it never answers "is it worth
+  being true?". Every run records four sentences inside `anchor.json` at `SCOPE` -- `S1` non-triviality,
+  `S2` depth, `S3` completeness, `S4` consequence -- hashed with the freeze and printed beside the
+  result, so a run cannot reach `SOLVED` by verifying a trivial, special-case or repackaged question.
+  Measured failure this rule exists for: 341 verified rows, one headline theorem still conditional on an
+  unproved hypothesis, and a central claim whose quantifier was never defined. A wave justified by "it
+  closes a residue of an earlier table" is not aimed. `$WS/WORKFLOW.md`, **The substance test**.
 - **Never ask the user anything during a run.** Record the assumption and continue.
 - **Never edit the engine from a run**: not `scripts/arlib/**`, not a gate, not a
   channel, not `check_docs.py`, not the tests. Write the finding to the issue ledger
