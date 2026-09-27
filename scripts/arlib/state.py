@@ -188,6 +188,12 @@ class Run:
         # that `init` does not create, and it is right to.
         from . import tree as _tree
         _tree.record_tree(run.root)
+        # The cycle manifest is in the run layout too, so it exists from `init` as an
+        # explicit bootstrap (every measurement absent AND named) and `ar finish`
+        # replaces it with the measured cycle. Same rule as `tree.jsonl`, different
+        # lifecycle: that one is append-only, this one is one file per cycle.
+        from . import replay as _replay
+        _replay.bootstrap_manifest(run.root)
         return run
 
     def _save(self):

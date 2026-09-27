@@ -45,6 +45,7 @@ callers print both, because a count is a lossy digest of a set.
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 from collections import Counter
 
@@ -544,6 +545,27 @@ def derive_rounds(run_dir_or_tree) -> dict:
 
 
 # -------------------------------------------------------------------------- corpus
+
+
+def corpus_root_for(run_dir) -> pathlib.Path:
+    """The corpus root a run directory sits in: ``.../workspace-*/ar-run-*``.
+
+    Walks up looking for the ancestor whose layout actually matches
+    :func:`corpus_dirs`, so a cycle manifest can measure its own pool without being told
+    where the bundle is. If no ancestor matches, the run's **parent** is returned: a
+    self-contained caller then has a one-run pool rather than a silent ``FileNotFound``,
+    and :func:`corpus_dirs` on it returns exactly the runs beside it. ``ARL_WORKSPACE``
+    is consulted last, because a run's own position is better evidence than an
+    environment variable.
+    """
+    p = pathlib.Path(run_dir).expanduser().resolve()
+    for anc in [p, *p.parents]:
+        if any(anc.glob("workspace-*/ar-run-*")):
+            return anc
+    env = os.environ.get("ARL_WORKSPACE")
+    if env and any(pathlib.Path(env).expanduser().glob("workspace-*/ar-run-*")):
+        return pathlib.Path(env).expanduser().resolve()
+    return p.parent
 
 
 def corpus_dirs(root) -> list[pathlib.Path]:

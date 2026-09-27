@@ -699,9 +699,14 @@ def default_beta(history: list) -> dict:
 
     ``history`` is oldest-first, one entry per completed **live** cycle::
 
-        {"live_best": float, "beta": float,
+        {"live_best": float, "beta": float | None,
          "sweep": [{"beta": float, "attainment": float, "work": float,
                     "parallel_penalty": float}, ...]}
+
+    A **missing** ``beta`` (``None``, or absent) is handled as missing evidence and returns
+    rule 4 with a reason saying so, because a manifest written by an earlier build may not
+    carry one -- and a rule that raises on its own past output takes a finished run's
+    report down with it.
 
     The four rules are applied in the paper's own order and the one that fired is
     named in the result, so a reader can audit the decision rather than trust it:
@@ -719,68 +724,109 @@ def default_beta(history: list) -> dict:
     that reaches a frozen trace's known ceiling -- that is replay's ceiling, not live
     evidence, and the paper says so explicitly.
     """
-    if len(history) < 2:
-        return {"beta": 0.6, "rule": 4, "action": "bootstrap",
-                "reason": "fewer than two live cycles: evidence is insufficient, so a "
-                          "moderately exploratory 0.6 is baked in rather than guessing"}
+    def num(x):
+        """A JSON number, or ``None`` -- never an exception.
 
-    prior = float(history[-1]["beta"])
-    last_best = float(history[-1]["live_best"])
-    prev_best = float(history[-2]["live_best"])
-    sweep = history[-1].get("sweep") or []
+        A manifest may carry no beta at all: the first version of the sidecar writer
+        produced ``"beta": null``. Reading that with ``float()`` raised TypeError and took
+        the whole rule down **twice** -- once on the last entry, then again inside rule 3,
+        which scans the whole history. "No beta recorded" is missing evidence, not a
+        number, and the fix is a filter with its member set printed, not a second guard.
+        """
+        if x is None:
+            return None
+        try:
+            return float(x)
+        except (TypeError, ValueError):
+            return None
+
+    usable = [(i, h) for i, h in enumerate(history)
+              if num(h.get("beta")) is not None and num(h.get("live_best")) is not None]
+    skipped = [i for i in range(len(history)) if i not in {i for i, _ in usable}]
+    skipped_note = (f" {len(skipped)} of {len(history)} cycle(s) record no beta or no best "
+                    f"(indices {skipped}) and are excluded from the comparison; they are "
+                    f"named rather than read as zeros" if skipped else "")
+
+    if len(usable) < 2:
+        return {"beta": 0.6, "rule": 4, "action": "bootstrap",
+                "reason": ("fewer than two live cycles record both a beta and a best: "
+                           "evidence is insufficient, so a moderately exploratory 0.6 is "
+                           "baked in rather than guessing." + skipped_note).strip(),
+                "cycles_usable": len(usable), "cycles_skipped": skipped}
+
+    _li, last = usable[-1]
+    _pi, prev = usable[-2]
+    prior = num(last["beta"])
+    last_best = num(last["live_best"])
+    prev_best = num(prev["live_best"])
+    sweep = [s for s in (last.get("sweep") or []) if num(s.get("beta")) is not None]
     plateaued = last_best <= prev_best
     improving = last_best > prev_best
 
     if improving:
+        work_now = num(last.get("work"))
         better_near = [s for s in sweep
-                       if abs(float(s["beta"]) - prior) <= 0.2
-                       and float(s["attainment"]) > float(history[-1]["live_best"])
-                       and float(s["work"]) <= float(history[-1].get("work", float("inf")))]
+                       if abs(num(s["beta"]) - prior) <= 0.2
+                       and num(s.get("attainment")) is not None
+                       and num(s["attainment"]) > last_best
+                       and num(s.get("work")) is not None
+                       and work_now is not None
+                       and num(s["work"]) <= work_now]
         if better_near:
-            pick = max(better_near, key=lambda s: float(s["beta"]))
-            return {"beta": max(0.0, min(1.0, float(pick["beta"]))), "rule": 1,
+            pick = max(better_near, key=lambda s: num(s["beta"]))
+            return {"beta": max(0.0, min(1.0, num(pick["beta"]))), "rule": 1,
                     "action": "keep-nearby",
                     "reason": (f"live best still improving ({prev_best} -> {last_best}) and the "
                                f"cycle's own sweep shows beta={pick['beta']} reaching "
-                               f"{pick['attainment']} at no more work: take the nearby point")}
+                               f"{pick['attainment']} at no more work: take the nearby point."
+                               + skipped_note).strip(),
+                    "cycles_usable": len(usable), "cycles_skipped": skipped}
         return {"beta": prior, "rule": 1, "action": "keep",
                 "reason": (f"live best still improving ({prev_best} -> {last_best}) and no nearby "
-                           f"sweep point beats it: keep the baked-in beta {prior}")}
+                           f"sweep point beats it: keep the baked-in beta {prior}."
+                           + skipped_note).strip(),
+                "cycles_usable": len(usable), "cycles_skipped": skipped}
 
-    if plateaued:
-        tried_high = [h for h in history if float(h["beta"]) >= 0.8]
-        high_adds_work = [s for s in sweep
-                          if float(s["beta"]) >= 0.8 and float(s["attainment"]) <= last_best]
-        if tried_high and high_adds_work and float(history[-1]["beta"]) >= 0.8:
-            return {"beta": max(0.0, min(1.0, prior - 0.1)), "rule": 3,
-                    "action": "lower",
-                    "reason": (f"a high default beta ({prior}) has already been carried through a "
-                               f"plateau and the high-beta sweep points add work "
-                               f"({len(high_adds_work)} of them) without higher attainment: lower it")}
-        higher = [s for s in sweep
-                  if float(s["beta"]) > prior and float(s["attainment"]) > last_best]
-        if higher:
-            pick = min(higher, key=lambda s: float(s["beta"]))
-            cost_ok = (float(pick.get("work", 0)) <= 2 * float(history[-1].get("work", 1) or 1)
-                       and float(pick.get("parallel_penalty", 0)) <= 1.0)
-            if cost_ok:
-                step = 0.1 if float(pick["beta"]) - prior > 0.2 else 0.2
-                return {"beta": max(0.0, min(1.0, prior + step)), "rule": 2,
-                        "action": "raise",
-                        "reason": (f"live best has plateaued ({prev_best} -> {last_best}) and the "
-                                   f"sweep reaches higher attainment ({pick['attainment']}) at a "
-                                   f"reasonable cost: raise by a small step")}
-            return {"beta": prior, "rule": 4, "action": "conflict",
-                    "reason": ("plateaued, and the only higher-attainment sweep points cost more "
-                               "work than is reasonable: evidence conflicts, so hold at the "
-                               "moderately exploratory default rather than pretend the replay "
-                               "ceiling is a live stopping signal")}
+    tried_high = [h for _i, h in usable if num(h["beta"]) >= 0.8]
+    high_adds_work = [s for s in sweep
+                      if num(s["beta"]) >= 0.8
+                      and num(s.get("attainment")) is not None
+                      and num(s["attainment"]) <= last_best]
+    if tried_high and high_adds_work and prior >= 0.8:
+        return {"beta": max(0.0, min(1.0, prior - 0.1)), "rule": 3,
+                "action": "lower",
+                "reason": (f"a high default beta ({prior}) has already been carried through a "
+                           f"plateau and {len(high_adds_work)} high-beta sweep point(s) add "
+                           f"work without higher attainment: lower it." + skipped_note).strip(),
+                "cycles_usable": len(usable), "cycles_skipped": skipped}
+    higher = [s for s in sweep
+              if num(s["beta"]) > prior
+              and num(s.get("attainment")) is not None
+              and num(s["attainment"]) > last_best]
+    if higher:
+        pick = min(higher, key=lambda s: num(s["beta"]))
+        work_now = num(last.get("work")) or 1
+        cost_ok = (num(pick.get("work")) or 0) <= 2 * work_now \
+            and (num(pick.get("parallel_penalty")) or 0) <= 1.0
+        if cost_ok:
+            step = 0.1 if num(pick["beta"]) - prior > 0.2 else 0.2
+            return {"beta": max(0.0, min(1.0, prior + step)), "rule": 2,
+                    "action": "raise",
+                    "reason": (f"live best has plateaued ({prev_best} -> {last_best}) and the "
+                               f"sweep reaches higher attainment ({pick['attainment']}) at a "
+                               f"reasonable cost: raise by a small step." + skipped_note).strip(),
+                    "cycles_usable": len(usable), "cycles_skipped": skipped}
         return {"beta": prior, "rule": 4, "action": "conflict",
-                "reason": (f"plateaued ({prev_best} -> {last_best}) with no sweep point reaching "
-                           f"higher attainment: no evidence about which way to move beta")}
-
+                "reason": ("plateaued, and the only higher-attainment sweep points cost more "
+                           "work than is reasonable: evidence conflicts, so hold at the "
+                           "moderately exploratory default rather than pretend the replay "
+                           "ceiling is a live stopping signal." + skipped_note).strip(),
+                "cycles_usable": len(usable), "cycles_skipped": skipped}
     return {"beta": prior, "rule": 4, "action": "conflict",
-            "reason": "the recorded history does not fall in the paper's rule set"}
+            "reason": (f"plateaued ({prev_best} -> {last_best}) with no sweep point reaching "
+                       f"higher attainment: no evidence about which way to move beta."
+                       + skipped_note).strip(),
+            "cycles_usable": len(usable), "cycles_skipped": skipped}
 
 
 # ---------------------------------------------------- grid planning (B.2, required)
@@ -1100,6 +1146,471 @@ def compare_both(candidates, pool, *, b1, b2, W: int = 4, incumbent: str = "incu
         "pool_excluded": excluded_member_set(excluded),
         "same_pool": True,
         "root_open": root_open,
+    }
+
+
+# ------------------------------------------------- the live cycle's sidecars (B.2)
+#
+# The paper's cross-cycle rule (role 3, §4c) reads two things a finished live cycle
+# leaves behind: *"the most recent 2--3 live `trace_pool/iter*/live_cycle_manifest.json`
+# sidecars ... for each iteration's final best score and actual baked-in beta"*, and
+# *"the matching archived `beta_sweep.json` values (`pareto.reward`, AUC, parallel
+# penalty, and the per-beta frontier)"*. Without those files `default_beta` and
+# `plan_grid` have no input at all -- which was measured to be the case here: 0 such
+# files existed, so the cross-cycle half of the port was callable but inert.
+#
+# A **cycle** in this engine is one `ar run`, and the cycle ends when the run reaches its
+# terminal state, so the sidecars are written there (`ar finish`, best-effort and
+# printed, the same discipline as `tree.jsonl`). The manifest is deliberately
+# **self-contained**: it carries its own compact `sweep` list, because a manifest that
+# can only be read together with a second file is a trap -- the reader has no way to
+# notice the second file is missing.
+
+#: The fixed grid role 2 sweeps. Fixed, because the paper's offline evaluation *"sweeps a
+#: fixed beta grid"* and it is not online adaptation.
+BETA_GRID = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
+
+MANIFEST_SCHEMA = "ar.live-cycle.v1"
+SWEEP_SCHEMA = "ar.beta-sweep.v1"
+
+
+def _subtree_best(obs: dict, nid: str):
+    """Best **scored** claim in the revealed subtree rooted at ``nid``. ``None`` if none.
+
+    Prefix-only by construction: it walks the nodes the observation carries, and an
+    observation carries revealed nodes only.
+    """
+    nodes = obs["nodes"]
+    kids: dict = {}
+    for i, n in nodes.items():
+        if n.get("parent") is not None:
+            kids.setdefault(n["parent"], []).append(i)
+    stack, best = [nid], None
+    while stack:
+        cur = stack.pop()
+        node = nodes.get(cur)
+        if node is None:
+            continue
+        if node["kind"] == "claim" and not node.get("unscored"):
+            best = node["score"] if best is None else max(best, node["score"])
+        stack.extend(kids.get(cur, []))
+    return best
+
+
+def policy_beta(beta, W: int = 4):
+    """A **beta-parameterised** reference policy: role 1 of the paper's beta, made concrete.
+
+    Every decision is routed through one :func:`beta_schedule`:
+
+    * ``fanout_target`` caps the batch -- high beta takes more cells per round (more
+      breadth), low beta takes one;
+    * ``prune_floor`` is a **ratio of the prefix's own best** (never an absolute score):
+      a frontier node whose revealed subtree best is below ``prune_floor × prefix best``
+      is pruned. At ``beta = 0`` the floor is 1, so only a node at least as good as the
+      prefix best survives; at ``beta = 1`` the floor is 0 and nothing is pruned;
+    * ``recovery_allowed`` keeps workers from idling when pruning removed everything:
+      at high beta one pruned candidate is taken as a justified recovery instead of a
+      stop. That is the prompt's *"recovery must not displace normal successful
+      refinements or leave workers idle"*.
+
+    What this family does **not** have: the paper's explicit stagnation-round bound. The
+    stop here is "no candidate survives the floor and recovery is not allowed", which is
+    the same axis (strong pruning stops earlier) realised one way rather than two --
+    stated here because a caller comparing probe counts should know which mechanism is
+    doing it.
+
+    Pure function of the prefix: no cross-call state, so the walk cannot leak an episode's
+    state into the next tree. (The paper resets per-rollout state; this family has none
+    to reset, which is the cheap way to be correct here.)
+    """
+    s = beta_schedule(beta, W=W)
+
+    def p(obs):
+        scored = [n["score"] for n in obs["nodes"].values()
+                  if n["kind"] == "claim" and not n.get("unscored")]
+        pb = max(scored) if scored else 0
+        floor = s["prune_floor"] * Fraction(pb)
+        ranked = []
+        for i in obs["frontier"]:
+            b = _subtree_best(obs, i)
+            ranked.append((0 if b is None else -b, i))
+        ranked.sort()
+        keep, pruned = [], []
+        for _neg, i in ranked:
+            b = _subtree_best(obs, i)
+            if i == T.ROOT_ID or b is None or Fraction(b) >= floor:
+                keep.append(i)
+            else:
+                pruned.append(i)
+        batch = keep[:s["fanout_target"]]
+        if not batch:
+            if s["recovery_allowed"] and pruned:
+                return (pruned[:1], False)
+            return ([], True)
+        return (batch, False)
+    return p
+
+
+def beta_sweep(trees: list, *, grid=BETA_GRID, W: int = 4, lam=1,
+               root_open: str = "one") -> dict:
+    """Role 2, offline: sweep the fixed grid and record what each beta reached.
+
+    Paper: *"eval sweeps a fixed beta grid. This measures whether the policy exposes a
+    real attainment / work / parallelism trade-off; it is not online beta adaptation."*
+    And the check the paper applies to the result: *"the beta sweep is non-degenerate only
+    if beta changes the attainment/work trade-off."*
+
+    ``non_degenerate`` is that check, computed rather than asserted: the distinct
+    ``(attainment, work)`` pairs over the grid must number more than one. A family whose
+    beta does nothing produces a single pair, and the flag says so instead of leaving a
+    flat sweep to read as "beta does not matter".
+    """
+    lam = Fraction(lam)
+    points, pairs = [], set()
+    for b in grid:
+        pol = policy_beta(b, W=W)
+        auc = pen = Fraction(0)
+        att = work = rounds = 0
+        for t in trees:
+            r = evaluate(pol, t, b1=0, b2=0, W=W, root_open=root_open)
+            pr = paper_reward(r, W=W, lam=lam)
+            auc += pr["auc"]
+            pen += pr["parallel_penalty"]
+            best = r["best"] or 0
+            att = max(att, best)
+            work += r["cells"]
+            rounds += r["rounds"]
+        n = len(trees) or 1
+        point = {"beta": float(b), "auc": auc / n, "parallel_penalty": pen / n,
+                 "reward": auc / n - lam * (pen / n),
+                 "attainment": att, "work": work, "decision_rounds": rounds}
+        points.append(point)
+        pairs.add((point["attainment"], point["work"]))
+    return {
+        "schema": SWEEP_SCHEMA,
+        "grid": [float(b) for b in grid],
+        "lambda": lam,
+        "W": W,
+        "root_open": root_open,
+        "pool_size": len(trees),
+        "points": points,
+        "frontier": [{"beta": p["beta"], "attainment": p["attainment"], "work": p["work"]}
+                     for p in points],
+        "non_degenerate": len(pairs) > 1,
+        "degenerate_reading": ("beta does not change the attainment/work trade-off on this "
+                              "pool, so this sweep carries no evidence about beta"
+                              if len(pairs) <= 1 else
+                              "beta changes the attainment/work trade-off"),
+        "objective": "pareto.reward = pareto.auc - lambda * parallel_penalty",
+    }
+
+
+def _opened_shape(tree: dict) -> dict:
+    """Width and depth the run actually opened, from the reconstructed tree.
+
+    ``opened_width`` is the number of the root's recorded children and ``opened_depth``
+    the longest chain of attempts below the root. Both are **counted from the tree**, not
+    read from a plan, which is the point: the manifest records what happened, and
+    :func:`plan_grid` decides what to do about it next time.
+    """
+    bv = T.branches(tree)
+    return {"opened_width": bv["grid"]["branch_count"],
+            "opened_depth": bv["grid"]["refine_count"],
+            "grid_splits": len(bv["splits"]),
+            "grid_branch_count_is_exact": bv["branch_count_is_exact"]}
+
+
+def bootstrap_manifest(run_dir, *, W: int = 4) -> dict:
+    """The placeholder `ar init` writes, so the run layout is honest from the first second.
+
+    `check_docs.py` refuses a documented run file that `init` does not create -- and it is
+    right to: a layout that promises a file which only appears at the end is a layout that
+    cannot be relied on. So the file exists from `init`, marked ``stage: bootstrap``, with
+    **every measurement absent and named** rather than present and zero. `ar finish`
+    replaces it with the measured cycle: unlike `tree.jsonl` (append-only, one node per
+    step) this is one file for one cycle, so the placeholder is overwritten rather than
+    kept beside the real thing -- and the real thing says ``stage: measured``.
+    """
+    run_dir = pathlib.Path(run_dir).expanduser().resolve()
+    man = {
+        "schema": MANIFEST_SCHEMA,
+        "stage": "bootstrap",
+        "run": run_dir.name,
+        "created": "",
+        "finished": None,
+        "terminal": None,
+        "terminal_reason": None,
+        "live_best": None,
+        "beta": None,
+        "work": None,
+        "cells": None,
+        "attempts": None,
+        "decision_rounds": None,
+        "rounds_recorded": False,
+        "planned_branch_count": None,
+        "planned_refine_count": None,
+        "opened_width": None,
+        "opened_depth": None,
+        "sweep": [],
+        "sweep_source": None,
+        "evidence_absent": ["live_best", "cells", "attempts", "opened_width", "opened_depth",
+                            "sweep", "roots_that_improved_early", "directions_with_late_gains",
+                            "all_directions_plateaued", "uncovered_direction_classes",
+                            "hard_unrecoverable_count", "redundant_direction_count"],
+        "note": ("bootstrap: the cycle has not finished, so nothing is measured yet. The "
+                 "fields are absent and named, not zero -- a zero here would read as a "
+                 "measured zero."),
+        "W": W,
+    }
+    (run_dir / "live_cycle_manifest.json").write_text(
+        json.dumps(man, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    # The sweep is the second half of the pair and is in the run layout too, so it is
+    # created here as well -- with an **empty** grid rather than a zeroed one, so nothing
+    # reads as a measurement that was never taken.
+    (run_dir / "beta_sweep.json").write_text(
+        json.dumps({"schema": SWEEP_SCHEMA, "stage": "bootstrap",
+                    "grid": [float(b) for b in BETA_GRID], "lambda": "1", "W": W,
+                    "pool_size": 0, "points": [], "frontier": [],
+                    "non_degenerate": None,
+                    "degenerate_reading": ("bootstrap: no sweep has been taken in this cycle "
+                                           "yet, so degeneracy is undetermined -- not False"),
+                    "objective": "pareto.reward = pareto.auc - lambda * parallel_penalty",
+                    "note": "written by `ar init`; `ar finish` replaces it with the measured grid"},
+                   indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return man
+
+
+def cycle_manifest(run_dir, *, sweep: dict | None = None, beta: float | None = None,
+                   W: int = 4, lam=1) -> dict:
+    """Build one cycle's manifest -- the file role 3 reads.
+
+    Every field is either **measured from the run's own logs** or explicitly ``None`` with
+    the reason listed in ``evidence_absent``. The evidence fields that
+    :func:`plan_grid` consumes (``roots_that_improved_early``,
+    ``directions_with_late_gains``, ``all_directions_plateaued``,
+    ``uncovered_direction_classes``, ``hard_unrecoverable_count``,
+    ``redundant_direction_count``) are **not invented here**: a run's logs do not
+    distinguish "improved early" from "late" per direction without a baseline, so they are
+    left absent and named as absent. A manifest that guessed them would make
+    ``plan_grid``'s reasons read as evidence when they are guesses -- which is the defect
+    this whole record exists to prevent.
+    """
+    run_dir = pathlib.Path(run_dir).expanduser().resolve()
+    tree = T.reconstruct(run_dir)
+    meta = {}
+    if (run_dir / "run.json").is_file():
+        try:
+            meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+        except ValueError:
+            meta = {}
+    scored = sorted((n["score"] for n in tree["nodes"]
+                     if n["kind"] == "claim" and not n.get("unscored")), reverse=True)
+    live_best = scored[0] if scored else None
+    cells = len(tree["nodes"]) - 1
+    rounds = T.derive_rounds(tree)
+    absent = ["roots_that_improved_early", "directions_with_late_gains",
+              "all_directions_plateaued", "uncovered_direction_classes",
+              "hard_unrecoverable_count", "redundant_direction_count"]
+    man = {
+        "schema": MANIFEST_SCHEMA,
+        "stage": "measured",
+        "run": run_dir.name,
+        "created": meta.get("created") or "",
+        "finished": meta.get("finished") or "",
+        "terminal": meta.get("terminal"),
+        "terminal_reason": meta.get("terminal_reason"),
+        "live_best": live_best,
+        "beta": float(beta) if beta is not None else None,
+        "work": cells,
+        "cells": cells,
+        "attempts": sum(1 for n in tree["nodes"] if n["kind"] == "exec"),
+        # The batch dimension is DERIVED (see `rounds_recorded`). `decision_rounds` is the
+        # **count**, and the groups themselves are carried beside it under a name that
+        # says they are member sets: writing `rounds` (a list of id groups) into a field
+        # named `decision_rounds` made the field's name disagree with its content, which a
+        # reader can only discover by opening the file.
+        "decision_rounds": rounds.get("round_count"),
+        "rounds_derived": rounds.get("round_count"),
+        "round_groups": rounds.get("rounds"),
+        "round_sizes": rounds.get("round_sizes"),
+        "rounds_recorded": rounds.get("rounds_recorded"),
+        "rounds_rule": rounds.get("rule"),
+        "rounds_ambiguous_count": rounds.get("ambiguous_count"),
+        "planned_branch_count": None,
+        "planned_refine_count": None,
+        "sweep_source": (pathlib.Path(run_dir.name) / "beta_sweep.json").as_posix()
+                        if sweep else None,
+        "evidence_absent": absent,
+        "note": ("evidence fields are left absent rather than guessed: the logs do not "
+                 "separate early from late gains per direction, so `plan_grid` will fall "
+                 "back to its bootstrap rule and say so in its reason"),
+    }
+    man.update(_opened_shape(tree))
+    if sweep:
+        # Self-contained on purpose: the compact rows role 3 reads, so a manifest is never
+        # readable only together with another file.
+        man["sweep"] = [{"beta": p["beta"], "attainment": p["attainment"],
+                         "work": p["work"], "parallel_penalty": float(p["parallel_penalty"]),
+                         "auc": float(p["auc"]), "reward": float(p["reward"])}
+                        for p in sweep.get("points", [])]
+        man["sweep_non_degenerate"] = sweep.get("non_degenerate")
+    else:
+        man["sweep"] = []
+    return man
+
+
+def write_cycle_sidecars(run_dir, *, W: int = 4, lam=1, beta: float | None = None,
+                         root=None) -> dict:
+    """Write ``beta_sweep.json`` and ``live_cycle_manifest.json`` for a finished cycle.
+
+    The sweep is an **offline** measurement over the pool of recorded cycles (this run's
+    tree included, because it is a recorded cycle by the time it finishes); the manifest is
+    the run's own numbers plus that sweep. ``root`` overrides where the pool is read from
+    (default: the corpus the run lives in, found by position). Returns both paths and the
+    manifest, so a caller can print what it wrote instead of assuming it landed.
+    """
+    run_dir = pathlib.Path(run_dir).expanduser().resolve()
+    pool_root = pathlib.Path(root).expanduser().resolve() if root else T.corpus_root_for(run_dir)
+    # The beta **in force during this cycle** is the one history derived *before* it ran --
+    # read from the manifests that already exist, which by construction exclude this run's
+    # own (it has not been written yet). Deriving it here rather than writing `null` is
+    # what makes the recorded beta the loop's own decision rather than a field a caller
+    # fills in: cycle t+1's manifest names the beta that cycles <=t justified.
+    prior = [m for m in live_manifests(pool_root) if m.get("run") != run_dir.name]
+    in_force = default_beta(prior)
+    if beta is not None:
+        in_force = {"beta": beta, "rule": None, "action": "given",
+                    "reason": "the caller supplied the beta for this cycle"}
+    pool = [t for t in (T.reconstruct(d) for d in T.corpus_dirs(pool_root))
+            if run_scoreable(t)]
+    sweep = beta_sweep(pool, W=W, lam=lam)
+    (run_dir / "beta_sweep.json").write_text(
+        json.dumps({"schema": sweep["schema"], "stage": "measured", "grid": sweep["grid"],
+                    "lambda": str(sweep["lambda"]), "W": sweep["W"],
+                    "root_open": sweep["root_open"], "pool_size": sweep["pool_size"],
+                    "objective": sweep["objective"],
+                    "non_degenerate": sweep["non_degenerate"],
+                    "degenerate_reading": sweep["degenerate_reading"],
+                    "points": [{k: (str(v) if isinstance(v, Fraction) else v)
+                                for k, v in p.items()} for p in sweep["points"]],
+                    "frontier": sweep["frontier"], "pool_root": str(pool_root),
+                    "note": ("written by `ar finish`; replaces the `ar init` bootstrap "
+                             "placeholder for this cycle")},
+                   indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    man = cycle_manifest(run_dir, sweep=sweep, beta=in_force["beta"], W=W, lam=lam)
+    man["sweep_pool_root"] = str(pool_root)
+    man["beta_rule"] = in_force.get("rule")
+    man["beta_action"] = in_force.get("action")
+    man["beta_reason"] = in_force.get("reason")
+    man["beta_derived_from_cycles"] = len(prior)
+    (run_dir / "live_cycle_manifest.json").write_text(
+        json.dumps(man, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+    return {"sweep_path": str(run_dir / "beta_sweep.json"),
+            "manifest_path": str(run_dir / "live_cycle_manifest.json"),
+            "manifest": man, "sweep": sweep, "beta_in_force": in_force}
+
+
+def live_manifests(root) -> list:
+    """Read every cycle manifest under ``root``, **oldest first** -- role 3's input.
+
+    Sorted by the manifests' own ``created``/``finished`` stamps rather than by the
+    filesystem, because the paper's rule is about *the most recent 2--3 live cycles* and a
+    directory listing's order is not that. A manifest whose stamp is missing sorts last
+    within its group and says so in ``ordering``, rather than being silently dropped.
+    """
+    root = pathlib.Path(root).expanduser().resolve()
+    found = []
+    for man in sorted(root.glob("**/live_cycle_manifest.json")):
+        try:
+            data = json.loads(man.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        data["_path"] = str(man)
+        found.append(data)
+    found.sort(key=lambda m: (m.get("finished") or m.get("created") or "", m["run"]))
+    for i, m in enumerate(found):
+        m["ordering"] = i
+        if not (m.get("finished") or m.get("created")):
+            m["ordering_note"] = "no timestamp: ordered last among its ties"
+    return found
+
+
+def plan_context(root, *, hard_max_branch_count: int = 8, hard_max_refine_count: int = 4,
+                 worker_cap: int = 4, fallback_branch_count: int = 2,
+                 fallback_refine_count: int = 1) -> dict:
+    """The :func:`plan_grid` context, built from recorded cycles instead of from memory.
+
+    ``history`` is :func:`live_manifests` (which is why the plan and the beta default share
+    one input), the caps are the caller's, and the **trace support** -- the widest grid a
+    frozen trace can actually support -- is measured from the corpus by
+    :func:`corpus_support`, not supplied by hand. Supplying it by hand is how a plan
+    silently becomes out of support.
+    """
+    man = live_manifests(root)
+    supp = corpus_support(root)
+    return {
+        "history": man,
+        "hard_max_branch_count": hard_max_branch_count,
+        "hard_max_refine_count": hard_max_refine_count,
+        "worker_cap": worker_cap,
+        "fallback_branch_count": fallback_branch_count,
+        "fallback_refine_count": fallback_refine_count,
+        "trace_branch_count": supp["branch_count"],
+        "trace_refine_count": supp["refine_count"],
+        "trace_support_source": supp["source"],
+    }
+
+
+def corpus_support(root) -> dict:
+    """The widest ``(branch_count, refine_count)`` any recorded tree in ``root`` has.
+
+    This is the replay support bound: a plan wider or deeper than this cannot earn replay
+    reward on any world in the pool (:func:`replay_support`). Measured from every
+    reconstructed tree, with the number of trees that fork reported, because a fork means
+    the branch count of that tree is a lower bound.
+    """
+    widths, depths, forks, n = [], [], 0, 0
+    for d in T.corpus_dirs(root):
+        try:
+            tree = T.reconstruct(d)
+        except Exception:  # noqa: BLE001
+            continue
+        if len(tree["nodes"]) <= 1:
+            continue
+        n += 1
+        bv = T.branches(tree)
+        widths.append(bv["grid"]["branch_count"])
+        depths.append(bv["grid"]["refine_count"])
+        if bv["splits"]:
+            forks += 1
+    return {"branch_count": max(widths) if widths else 0,
+            "refine_count": max(depths) if depths else 0,
+            "trees": n, "trees_that_fork": forks,
+            "source": ("measured from every reconstructed tree under the corpus root; a "
+                       "tree that forks has its branch count reported as a lower bound"),
+            "lower_bound": forks > 0}
+
+
+def next_cycle_plan(root, **caps) -> dict:
+    """The loop closed: read the recorded cycles, derive the next grid plan and beta default.
+
+    Both come out of **one** input set (the manifests), which is what makes this a loop
+    rather than two rules that happen to read similar files. When no cycle has been
+    recorded yet, both say so and return the paper's conservative bootstrap answers --
+    a plan from the caller's fallback, a beta of 0.6 -- instead of inventing evidence.
+    """
+    ctx = plan_context(root, **caps)
+    plan = plan_grid(ctx)
+    hist = ctx["history"]
+    db = default_beta(hist)
+    return {
+        "cycles_recorded": len(hist),
+        "plan": plan,
+        "default_beta": db,
+        "trace_support": {"branch_count": ctx["trace_branch_count"],
+                          "refine_count": ctx["trace_refine_count"]},
+        "note": ("both answers are read off the same recorded manifests; with zero cycles "
+                 "they are the paper's bootstrap answers, not evidence"),
     }
 
 

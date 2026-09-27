@@ -192,6 +192,10 @@ claim is `open`, so half of the `PARTIAL` row is unreachable from the CLI; a run
   dispatch.jsonl           who was dispatched, when, and for which role
   tree.jsonl               the discovery tree: one node per line, written live by
                            `ar exec` / `ar dispatch --record` / `ar add-claim`
+  live_cycle_manifest.json written by `ar finish`: best, cells, attempts, opened width/depth,
+                           the beta in force + the rule that derived it; see references/replay.md
+  beta_sweep.json          the offline beta grid for this cycle, written by `ar finish`,
+                           summarised inside the manifest; see references/replay.md
   literature.jsonl         one literature pass per line: phase, scope, sub-question, artifact file
   archive/failures.jsonl   append-only failure archive
   artifacts/scripts/*.py   every script that produced a number

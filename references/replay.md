@@ -348,6 +348,55 @@ sampling, never a singleton by default, ≤ `W`, no duplicates, and **never a pa
 its child together**. The refusals are returned and printed rather than silently dropped:
 a batch that quietly lost a cell looks identical to one that never wanted it.
 
+## 4f. The live cycle's sidecars: what makes the cross-cycle half run (`K21`–`K24`)
+
+Roles 1 and 3 of `beta` are only meaningful if something **records** a cycle and something
+**reads** it back. Measured before this landed: the paper's sidecars
+(`live_cycle_manifest.json`, `beta_sweep.json`, `policy_execution_traces.jsonl`,
+`trace_pool/*/iter*`) numbered **0** anywhere, and `default_beta` / `plan_grid` had **no
+caller** outside their own tests -- so the cross-cycle half of the port was callable and
+inert. A cycle in this engine is one `ar run`, so:
+
+| when | what | where |
+|---|---|---|
+| `ar init` | both sidecars, `"stage": "bootstrap"`, **every measurement absent and named** (`evidence_absent`), the sweep's grid listed but empty and `non_degenerate: null` | the run dir |
+| `ar finish` | both replaced: `"stage": "measured"`, the cycle's own numbers, the beta **in force** with the rule that derived it, and the compact sweep inside the manifest | the run dir |
+
+**The beta recorded is the loop's own decision, not a caller's.** At `ar finish` the
+manifests that already exist (this run's excluded by construction) are fed to
+`default_beta`, and the value it returns -- with its rule number and reason -- is written
+as the beta that was in force. So cycle *t+1*'s manifest names the beta that cycles ≤ *t*
+justified, which is the paper's *"a default beta is baked in from earlier live cycles"*
+made mechanical. `ar finish` then prints the plan and the beta for the **next** cycle,
+from the same input set (`next_cycle_plan`), so the loop's output is visible at the moment
+it is decided rather than only on inspection later.
+
+**Role 2 exists now too**: `beta_sweep(trees, grid=…)` evaluates a
+**beta-parameterised** reference family (`policy_beta`) over the recorded pool and records
+per-beta `auc`, `parallel_penalty`, reward, attainment and work, plus the paper's own check
+-- *"the beta sweep is non-degenerate only if beta changes the attainment/work
+trade-off"* -- as `non_degenerate`, computed from the distinct `(attainment, work)` pairs.
+A flat sweep says `degenerate_reading` in words instead of being left to read as "beta does
+not matter". The family's mechanism is stated in `policy_beta`: `fanout_target` caps the
+batch, `prune_floor` is a **ratio of the prefix's own best**, and `recovery_allowed` keeps
+workers from idling when pruning emptied the batch. It does **not** implement the paper's
+explicit stagnation-round bound, and says so, because a caller comparing probe counts
+should know which mechanism produced them.
+
+**Three things are deliberately absent, and named as absent rather than zeroed**:
+
+- the evidence fields `plan_grid` consumes (`roots_that_improved_early`,
+  `directions_with_late_gains`, `all_directions_plateaued`, `uncovered_direction_classes`,
+  `hard_unrecoverable_count`, `redundant_direction_count`). A run's logs do not separate
+  early from late gains per direction without a baseline, so they are `null` and listed in
+  `evidence_absent`; `plan_grid` therefore falls back to its bootstrap rule **and says why
+  in its reason**. A manifest that guessed them would make those reasons read as evidence.
+- `decision_rounds` is the derived count and `rounds_recorded` is `false` beside it (§6):
+  the batch dimension is still reconstructed, not recorded.
+- the trace pool. `plan_context` takes its caps from the caller and its **replay support**
+  from `corpus_support`, measured over every reconstructed tree -- supplying that by hand
+  is how a plan silently becomes out of support.
+
 ## 5. Replay is prefix-only (`K5`), and the pool has a boundary (`K8`)
 
 A policy is handed an observation holding **only the revealed nodes**, and the id it
@@ -431,14 +480,17 @@ human, so the machine proposes and the ratification is recorded.
   paper's rule is now the default, results scored under the earlier rule are still
   reproducible via `--root-open all`, and the *outcome* (incumbent retained, nothing
   adopted) is unchanged.
-- **`beta`, `plan_grid` and the failure classes are implemented and calibrated, but no
-  live cycle has ever run through them.** `default_beta` reads a history of live
-  manifests and `plan_grid` reads completed-cycle summaries; this engine's runs do not
-  yet record those sidecars, so the functions are exercised by their teeth and by
-  hand-built histories, **not by a real cycle**. Until a cycle records live manifests,
-  the beta default and any grid plan are parameters a caller must supply, not something
-  the loop derives — and the paper's role-2 behaviour (sweeping `beta` offline) is not
-  driven by anything here yet.
+- **The sidecars now exist, so the cross-cycle half runs — but on evidence that is
+  mostly absent.** `ar init` writes both files as an explicit bootstrap and `ar finish`
+  replaces them with the measured cycle (§4f), so `default_beta` and `plan_grid` are fed
+  by the engine rather than by hand. What is still missing is the *content*: the six
+  evidence fields those functions would use are `null` and named in `evidence_absent`,
+  because a run's logs do not separate early from late gains per direction. So in practice
+  `plan_grid` returns its bootstrap rule and `default_beta` returns rule 4 — correct
+  answers to "history is insufficient", not measurements. **And no campaign run has been
+  finished under this build**, so the corpus contains no manifest yet: the loop is wired
+  end to end (verified by running a probe cycle through `init`/`run`/`finish`), not yet
+  exercised on real work.
 - **The paper's policy-development agent is not ported as an autonomous actor** (§8):
   the mechanism that *evaluates* a policy is here; the machine that rewrites policy code
   without a human is not, deliberately.
@@ -456,6 +508,7 @@ human, so the machine proposes and the ratification is recorded.
     ar replay predicts                    # resolves P1-P3 on the corpus
     ar replay propose|ratify|adopt        # the gated proposal path
     ar replay selftest                    # calibrates the instrument on a tree with a hand answer
+    ar finish --run DIR                   # closes the cycle AND writes both sidecars, then prints the next cycle's plan + beta
     ar replay compare --corpus --root-open one|all   # the paper's root rule, or the earlier one
     ar replay compare --corpus --lam 0.5        # lambda in the paper's implemented objective
     ar replay sweep --b1 1 --b2 2 --run DIR     # Eq(1) coefficients AND the paper's auc/penalty/reward

@@ -552,10 +552,15 @@ finally:
             {"live_best": 1.0, "beta": 0.9, "work": 100, "sweep": []},
             {"live_best": 1.0, "beta": 0.9, "work": 100,
              "sweep": [{"beta": 0.8, "attainment": 0.9, "work": 180, "parallel_penalty": 0.9}]}])
+        # a manifest with no beta at all: real, because an earlier writer produced
+        # `"beta": null`, and reading it as a number crashed the rule.
+        no_beta = fn([{"live_best": 1.0, "beta": None, "sweep": []},
+                      {"live_best": 1.2, "beta": None, "sweep": []}])
         return (boot["rule"] == 4 and boot["beta"] == 0.6
                 and improving["rule"] == 1 and improving["beta"] == 0.4
                 and plateau_raise["rule"] == 2 and 0.4 < plateau_raise["beta"] <= 0.6
-                and high_tried["rule"] == 3 and high_tried["beta"] < 0.9)
+                and high_tried["rule"] == 3 and high_tried["beta"] < 0.9
+                and no_beta["rule"] == 4 and no_beta["beta"] == 0.6)
 
     def weakened_default_beta(_history):
         return {"beta": 1.0, "rule": 2, "reason": "always more"}   # never keeps or lowers
@@ -696,6 +701,151 @@ finally:
           f"kept={want} mixed={mixed}")
     check("K20 that tooth fires when the paper table is left over the raw pool",
           not tooth_one_pool(weakened_one_pool))
+
+    # ------------------------------------------------- the live cycle's sidecars (role 2/3)
+    #
+    # Without these files `default_beta` and `plan_grid` have no input: measured, 0 such
+    # files existed, so the cross-cycle half of the paper's loop was callable but inert.
+
+    def tooth_beta_sweep(fn):
+        """The sweep is non-degenerate iff beta moves the attainment/work trade-off."""
+        live = fn([scored_tree], grid=(0.0, 1.0), W=4, lam=1)
+        flat = fn([scored_tree], grid=(0.5, 0.5), W=4, lam=1)   # the grid itself is flat
+        return live["non_degenerate"] is True and flat["non_degenerate"] is False
+
+    def weakened_beta_sweep(_trees, *, grid=(0.0, 1.0), W=4, lam=1, **_kw):
+        # a family whose beta does nothing: every point identical, and still called
+        # non-degenerate -- which is the reading this tooth exists to refuse.
+        pts = [{"beta": float(b), "auc": Fraction(1, 2), "parallel_penalty": Fraction(1, 2),
+                "reward": Fraction(0), "attainment": 4, "work": 1, "decision_rounds": 1}
+               for b in grid]
+        return {"points": pts, "non_degenerate": True}
+
+    check("K21 role 2: the beta sweep reports non-degeneracy only when beta moves the "
+          "attainment/work trade-off",
+          tooth_beta_sweep(R.beta_sweep))
+    check("K21 role 2: that tooth fires on a sweep that calls a flat grid non-degenerate",
+          not tooth_beta_sweep(weakened_beta_sweep))
+
+    def tooth_beta_policy(fn):
+        """High beta is more patient than low beta: it must not reveal fewer cells."""
+        lo = R.evaluate(fn(0.0), scored_tree, b1=0, b2=0, W=4)
+        hi = R.evaluate(fn(1.0), scored_tree, b1=0, b2=0, W=4)
+        return (hi["cells"] > lo["cells"] and lo["rounds"] <= hi["rounds"]
+                and R.beta_schedule(0.0)["fanout_target"] == 1)
+
+    def weakened_beta_policy(_beta, W=4):
+        return R.policy_fanout        # ignores beta entirely
+
+    check("K21 role 1: the beta-parameterised policy really moves with beta",
+          tooth_beta_policy(R.policy_beta))
+    check("K21 role 1: that tooth fires on a policy that ignores beta",
+          not tooth_beta_policy(weakened_beta_policy))
+
+    def tooth_manifest_roundtrip(fn):
+        """Write both sidecars into a temp cycle, read them back, and compare numbers.
+
+        The property is the **round trip**: a manifest that cannot be read back -- or that
+        reads back with different numbers -- is a cycle the loop will mis-learn from, and
+        that is invisible unless the written file is re-read rather than assumed.
+        """
+        # the engine's own layout, spelled as `corpus_dirs` spells it: a run lives under
+        # a `workspace-*` directory. Building the probe anywhere else made `corpus_dirs`
+        # find nothing, and the trace support a plan is measured against came out (0,0)
+        # while every other check passed -- the layout is part of the contract.
+        cyc = _tmp / "workspace-probe" / "ar-run-cycle-probe"
+        cyc.mkdir(parents=True, exist_ok=True)
+        (cyc / "dispatch.jsonl").write_text(json.dumps(
+            {"role": "lead", "agent": "a", "result": "ok", "phase": "EXECUTE",
+             "ts": "2026-01-01T00:00:00"}) + "\n")
+        (cyc / "artifacts").mkdir(exist_ok=True)
+        (cyc / "artifacts" / "provenance.jsonl").write_text(json.dumps(
+            {"script": "s", "exit": 0, "artifact": "o.txt", "ts": "2026-01-01T00:00:01"}) + "\n")
+        (cyc / "claims.jsonl").write_text(json.dumps(
+            {"id": "C1", "kind": "claim", "statement": "s", "status": "verified",
+             "channels": {"determinism": {"status": "PASS"}, "hardcode_scan": {"status": "FAIL"}}}) + "\n")
+        (cyc / "run.json").write_text(json.dumps({"created": "2026-01-01T00:00:00",
+                                                  "finished": "2026-01-01T00:10:00",
+                                                  "terminal": "EXHAUSTED"}) + "\n")
+        out = fn(cyc, W=4, lam=1, root=_tmp)
+        back = R.live_manifests(_tmp)
+        if len(back) != 1:
+            return False
+        m = back[0]
+        return (m["run"] == "ar-run-cycle-probe" and m["live_best"] == out["manifest"]["live_best"]
+                and m["cells"] == out["manifest"]["cells"]
+                and m["attempts"] == out["manifest"]["attempts"]
+                and m["sweep"] == out["manifest"]["sweep"]
+                and (cyc / "beta_sweep.json").is_file())
+
+    def weakened_sidecars(run_dir, **_kw):
+        # writes the sweep but no manifest: the cycle leaves a file the loop cannot order
+        # or read, and nothing says so.
+        run_dir = pathlib.Path(run_dir)
+        (run_dir / "beta_sweep.json").write_text("{}\n")
+        return {"manifest": {"run": run_dir.name, "live_best": None, "cells": 0,
+                             "attempts": 0, "sweep": []}}
+
+    check("K22 the cycle sidecars round-trip: what is written is what is read back",
+          tooth_manifest_roundtrip(R.write_cycle_sidecars))
+    check("K22 that tooth fires on a cycle that leaves no readable manifest",
+          not tooth_manifest_roundtrip(weakened_sidecars))
+
+    # the loop closing: one input set feeds both the beta default and the grid plan
+    man = R.cycle_manifest(_tmp / "workspace-probe" / "ar-run-cycle-probe",
+                           sweep=None, beta=0.4)
+    m2 = dict(man, run="ar-run-cycle-probe-2", live_best=(man["live_best"] or 0) + 1,
+              beta=0.4, work=man["work"], sweep=[])
+    ctx = R.plan_context(_tmp, fallback_branch_count=2, fallback_refine_count=1)
+    nxt = R.next_cycle_plan(_tmp, fallback_branch_count=2, fallback_refine_count=1)
+    # the support is checked against an INDEPENDENT max over the same class -- never one
+    # enumerator on both sides of a comparison
+    ind_w = ind_r = 0
+    for d in T.corpus_dirs(_tmp):
+        tt = T.reconstruct(d)
+        if len(tt["nodes"]) <= 1:
+            continue
+        g = T.branches(tt)["grid"]
+        ind_w = max(ind_w, g["branch_count"])
+        ind_r = max(ind_r, g["refine_count"])
+    check("K23 the loop reads ONE input set: plan context and beta default both come from "
+          "the recorded manifests, with the replay support measured independently",
+          bool(ctx["history"]) and ctx["trace_branch_count"] == ind_w
+          and ctx["trace_refine_count"] == ind_r
+          and nxt["plan"]["in_support"] is True
+          and nxt["default_beta"]["rule"] == 4
+          and R.default_beta([m2, dict(m2, live_best=m2["live_best"] + 1)])["rule"] == 1,
+          f"support=({ctx['trace_branch_count']},{ctx['trace_refine_count']}) "
+          f"independent=({ind_w},{ind_r}) "
+          f"plan={nxt['plan']['branch_count']}/{nxt['plan']['refine_count']} "
+          f"beta_rule={nxt['default_beta']['rule']}")
+
+    # the layout contract: the two sidecars exist from `init` as explicit bootstrap files,
+    # and `ar finish` replaces them with the measured cycle. check_docs refuses a
+    # documented run file that `init` does not create, and this is that rule's tooth.
+    boot_dir = _tmp / "workspace-probe" / "ar-run-bootstrap-probe"
+    boot_dir.mkdir(parents=True, exist_ok=True)
+
+    def tooth_layout(fn):
+        fn(boot_dir)
+        # `.get` throughout: a tooth that raises on a short file is not a tooth that
+        # fires -- it is a tooth that dies before it can report anything.
+        m = json.loads((boot_dir / "live_cycle_manifest.json").read_text())
+        sw = json.loads((boot_dir / "beta_sweep.json").read_text())
+        return (m.get("stage") == "bootstrap" and sw.get("stage") == "bootstrap"
+                and m.get("live_best") is None and sw.get("points") == []
+                and sw.get("non_degenerate") is None
+                and len(m.get("evidence_absent") or []) >= 6)
+
+    def weakened_layout(run_dir):
+        # writes the manifest only: the layout promises two files and leaves one
+        (pathlib.Path(run_dir) / "live_cycle_manifest.json").write_text('{"stage": "bootstrap"}')
+
+    check("K24 the run layout is honest from `init`: both sidecars exist, marked bootstrap, "
+          "with every measurement absent and NAMED rather than zero",
+          tooth_layout(R.bootstrap_manifest))
+    check("K24 that tooth fires when `init` leaves one of the two files out",
+          not tooth_layout(weakened_layout))
 
     print()
     print("all replay tests passed" if not fails else f"{len(fails)} FAILED: {fails}")

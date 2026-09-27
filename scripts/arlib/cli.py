@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import sys
 
@@ -427,6 +428,47 @@ def cmd_run(a) -> int:
     return 0 if all(c["status"] == "PASS" for c in out.get("deliverable_checks", [])) else 1
 
 
+def _write_cycle_sidecars(run) -> None:
+    """Leave the two files the next cycle's beta default and grid plan read.
+
+    A finished cycle is the paper's *live cycle*, and its sidecars are what role 3 of the
+    beta rule and `plan_grid` read out of history. Best-effort by the same discipline as
+    `_record_tree`: the run has already reached its terminal state, so a failure here must
+    not undo that -- but it is **printed** rather than swallowed, because a cycle that
+    silently leaves no sidecar is a cycle the loop can never learn from, which is exactly
+    the state this wiring exists to leave behind.
+    """
+    from . import replay as _replay
+    try:
+        out = _replay.write_cycle_sidecars(run.root)
+        man = out["manifest"]
+        print(f"cycle sidecars: {os.path.basename(out['sweep_path'])} + "
+              f"{os.path.basename(out['manifest_path'])}")
+        print(f"  cycle: best={man['live_best']} cells={man['cells']} "
+              f"attempts={man['attempts']} opened=({man['opened_width']},"
+              f"{man['opened_depth']}) sweep_non_degenerate="
+              f"{man.get('sweep_non_degenerate')}")
+        if man.get("evidence_absent"):
+            print(f"  evidence absent (not guessed): {', '.join(man['evidence_absent'])}")
+        nxt = _replay.next_cycle_plan(_replay.T.corpus_root_for(run.root))
+        db, plan = nxt["default_beta"], nxt["plan"]
+        print(f"  next cycle: beta={db['beta']} (rule {db['rule']}: {db['action']}) -- "
+              f"{db['reason']}")
+        print(f"  next cycle: grid branch_count={plan['branch_count']} "
+              f"refine_count={plan['refine_count']} rule={plan['rule']} "
+              f"in_support={plan['in_support']} -- {plan['reason']}")
+        print(f"  cycles recorded so far: {nxt['cycles_recorded']}")
+    except Exception as exc:  # noqa: BLE001
+        import traceback
+        # The traceback goes out with the message. A one-line "could not write them (X)"
+        # forces whoever reads it to guess where X came from -- which is exactly what
+        # happened the first time this branch fired, and the guess was wrong.
+        print(f"cycle sidecars: could not write them ({type(exc).__name__}: {exc})",
+              file=sys.stderr)
+        print("  " + "".join(traceback.format_exc(limit=6)).replace("\n", "\n  ").rstrip(),
+              file=sys.stderr)
+
+
 def cmd_finish(a) -> int:
     run = _run(a.run)
     term = run.decide_terminal()
@@ -435,6 +477,9 @@ def cmd_finish(a) -> int:
         return 1
     run.finish(*term)
     print(run.summary())
+    # A finished cycle leaves the two sidecars the NEXT cycle's beta default and grid plan
+    # read. Written after the terminal state is durable, never before it.
+    _write_cycle_sidecars(run)
     return 0
 
 
