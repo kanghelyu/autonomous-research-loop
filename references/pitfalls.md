@@ -1804,3 +1804,40 @@ old  -> DIED      KeyError: "no column 'bogus'"  (no verified=/failed= line was 
 new  -> SURVIVED  counts={'verified': 0, 'failed': 0, 'open': 1, 'context': 0}  G4=False
                   claim_status='open'  why='the battery could not complete this claim: KeyError: "no c'
 ```
+
+---
+
+## 64. A census that skips degenerate points cannot see an event whose locus IS a design point
+
+**What happened.** A campaign box (2 qubits, nine product MASAs, a three-parameter datum `(s, l1, l2)`
+on a declared grid) was censused for "walls": step one coordinate, keep the pair only if the selected
+MASA differs and **neither endpoint is a tie** -- a filter that exists for a good reason, since on a tie
+there is no selection to compare. The census reported 80 of 80 continuous crossings landing at the
+maximum incompatibility, and that reading was written into the plan of record and into the campaign's
+own report as the headline.
+
+**The false verdict.** Two rounds later the same box was computed in closed form --
+`val = 4 ( s^2 [n1=a][n2=b] + l1^2 [n1=z] + l2^2 [n2=z] )` -- which shows the selection is always decided
+by two of the nine candidates and that the walls of one family sit **exactly at `l1 = s` or `l2 = s`**.
+The box's own grid carries `s ∈ {1,2}`, and those are grid points, so the crossing of that family lands
+*on* a design point, is a tie there, and the tie-skipping filter *cannot contain it*. The count of 80 was
+correct as a count of **off-design** crossings, and wrong as a statement about walls. On an offset grid
+(odds/32) the same census found 232 continuous crossings, **64 of them of the invisible family**.
+
+**Rule.** A clean zero -- or an implausibly clean `N of N` -- out of a *filtered* census is a statement
+about the filter until the locus of the event has been intersected with the probe's design. Compute the
+event's locus from the model, then ask: does the design (grid, step, offset, tie filter) touch it? If
+yes, the count is a count *off the design*, and the design must be perturbed before the count is read as
+a completeness claim. The two-sided form matters: the family that WAS seen was seen because its locus
+`l1 = sqrt(s^2 - l2^2)` is generically irrational and so falls between grid points.
+
+**Fix, and what it cost.** The census is not repaired and not deleted -- it reproduces exactly, and the
+artifact that produced it still prints 80/456. What changed is the claim: the plan's headline was
+narrowed to a sector condition (`m = 2` where the coupling has no `z` axis, `m = 1` where it has one,
+no wall for `zz`), with the sector statement checked on 36864 points, the old count reproduced on the old
+grid, and the new count on the offset grid recorded beside it.
+
+```sh
+# the artefact, and the two censuses it prints
+/usr/bin/python3 records/a3-wall-structure/wall_structure.py
+```

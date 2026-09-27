@@ -727,7 +727,7 @@ change belongs in this repository at all (generic) or in the project that produc
   drift).
 - `scripts/tests/` — the anchor, gate-prerequisite and gate-guard suites. They assert
   refusal paths and exit codes, which is the part no document can be checked against.
-- `references/pitfalls.md` — sixty-three defects found while building this, each
+- `references/pitfalls.md` — sixty-four defects found while building this, each
   with the false verdict it would have produced.
 - `references/mathatlas.md` — provenance of the vendored snapshot, the governance
   rule for its allowlist, the platform defect it works around, and the licensing
