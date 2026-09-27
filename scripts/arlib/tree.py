@@ -362,6 +362,85 @@ def reconstruct(run_dir) -> dict:
     }
 
 
+# ------------------------------------------------------------------ branch view
+
+def branches(tree: dict) -> dict:
+    """Read a reconstructed tree as the paper's **branch x attempt grid**.
+
+    Dream-RSI's replay world is not an arbitrary tree: the policy *"opens a root or
+    refines the next cell of an already-open branch"* (Appendix B.2), so a world has
+    the shape ``branch_count`` roots hanging off ``r`` and, along each, a chain of
+    ``refine_count`` refinements. That grid is what ``plan_grid`` plans and what the
+    replay out-of-support rule is measured against, so the engine's logs have to be
+    readable in the same coordinates.
+
+    A **branch** is therefore a maximal chain starting at a child of the root, and an
+    **attempt** is an ``exec`` node on that chain -- the paper's
+    *generation-evaluation request*. The engine does not build a pure grid (a run's
+    parent chain is derived from timestamps and can fork), so two things are *not*
+    assumed and are returned instead of being hidden:
+
+    * ``splits`` -- nodes with more than one child. The paper's grid has ``r`` as the
+      only branching node; a fork is where the engine's tree is **richer** than the
+      grid, and the branch count is then a lower bound, printed as such.
+    * ``branch_attempts`` -- attempt counts per branch, so a plan's ``refine_count``
+      can be compared with the branch that actually exists (max and member set, never
+      a mean: a mean over branches would let one deep branch certify a plan that is
+      out of support on the others).
+
+    Calibrated on a hand-built chain before use: a 3-root x 4-attempt grid must give
+    ``branch_count == 3``, ``max_attempts == 4`` and ``splits == []``.
+    """
+    children: dict = {}
+    nodes = {n["id"]: n for n in tree["nodes"]}
+    for n in tree["nodes"]:
+        if n.get("parent") is not None:
+            children.setdefault(n["parent"], []).append(n["id"])
+    for k in children:
+        children[k].sort()
+    # A fork **below the root** is a deviation from the grid. The root branching many
+    # ways is the grid itself -- that is what ``branch_count`` counts -- so it is not
+    # reported as a split, and omitting that exception would have called every
+    # correctly-shaped world "inexact" (it did, in the first version of this function).
+    splits = sorted(nid for nid, kids in children.items()
+                    if len(kids) > 1 and nid != ROOT_ID)
+
+    found = []
+    # An explicit stack, so a fork raises the branch count rather than being lost.
+    stack = [(c, [c]) for c in children.get(ROOT_ID, [])]
+    while stack:
+        nid, path = stack.pop()
+        kids = [c for c in children.get(nid, [])]
+        if len(kids) > 1:
+            for extra in kids:
+                stack.append((extra, [extra]))
+        elif len(kids) == 1:
+            stack.append((kids[0], path + [kids[0]]))
+        else:
+            found.append(path)
+    found.sort()
+    out = []
+    for i, path in enumerate(found):
+        attempts = [n for n in path if nodes[n]["kind"] == "exec"]
+        scored = [nodes[n]["score"] for n in path
+                  if nodes[n]["kind"] == "claim" and not nodes[n].get("unscored")]
+        out.append({"branch": i, "cells": path, "attempts": attempts,
+                    "attempt_count": len(attempts),
+                    "best": max(scored) if scored else None})
+    counts = [b["attempt_count"] for b in out]
+    return {
+        "run": tree.get("run"),
+        "grid": {"branch_count": len(out),
+                 "refine_count": max(counts) if counts else 0},
+        "branches": out,
+        "branch_attempts": counts,
+        "splits": splits,
+        "branch_count_is_exact": not splits,
+        "note": ("branch_count is a lower bound when `splits` is non-empty: the engine's "
+                 "parent chain can fork, which the paper's grid cannot"),
+    }
+
+
 # --------------------------------------------------------------------- live record
 
 #: Version of the recorded-tree line format. Bumped when a node's meaning changes,

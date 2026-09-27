@@ -441,6 +441,262 @@ try:
 finally:
     shutil.rmtree(_tmp, ignore_errors=True)
 
-print()
-print("all replay tests passed" if not fails else f"{len(fails)} FAILED: {fails}")
-sys.exit(1 if fails else 0)
+    # ------------------------------------------------------- the paper's own algorithms
+    #
+    # Everything from here on is Appendix B.2's mechanism rather than Eq. (1)'s: the
+    # root transition, the parallelism penalty with its ceil(k/W), the pareto reward,
+    # the beta knob, the mandatory grid planner, and the failure/recovery rules. Each
+    # tooth is handed the real function and a weakened one of the same contract.
+
+    cal2 = {"run": "cal2", "nodes": [
+        node("r0", None, "root"),
+        node("d1", "r0", "dispatch"), node("x1", "d1", "exec"),
+        node("c:A", "x1", "claim", score=3),
+        node("d2", "r0", "dispatch"), node("x2", "d2", "exec"),
+        node("c:B", "x2", "claim", score=5)]}
+
+    def tooth_root_open(fn):
+        """The paper's root rule: one branch per selection, not all of them."""
+        return fn(cal2, "one") == ["d1"] and fn(cal2, "all") == ["d1", "d2"]
+
+    def weakened_root_open(_tree, _mode):
+        return ["d1", "d2"]          # never distinguishes the two rules
+
+    check("K12 paper: the root opens ONE branch per selection (quiet on the true rule)",
+          tooth_root_open(lambda t, m: R.evaluate(R.policy_fanout, t, b1=1, b2=2, W=4,
+                                                  root_open=m)["trace"][0]["revealed"]))
+    check("K12 paper: the root rule's tooth fires on the rule that opens every branch",
+          not tooth_root_open(weakened_root_open))
+
+    def tooth_parallel_penalty(fn):
+        """ceil(k/W): serial -> 1, two full batches of W=4 -> 1/4, not 4."""
+        serial = fn([{"batch": 1}] * 4, 4)
+        full = fn([{"batch": 4}] * 2, 4)
+        return serial == Fraction(1) and full == Fraction(1, 4)
+
+    def weakened_parallel_penalty(trace, W):
+        # the kbar reading: *attempts per round* (Eq. 1's volume term, a bonus) used
+        # where B.2's penalty belongs. Serial looks the same (1), but a full batch of
+        # W looks W times as expensive instead of 1/W -- the sign of the term is
+        # inverted, which is the confusion this tooth exists to catch.
+        return Fraction(sum(t["batch"] for t in trace) or 0,
+                        len(trace) or 1)
+
+    def penalty_of(trace, W):
+        return R.parallel_penalty({"N": sum(t["batch"] for t in trace), "trace": trace}, W)
+
+    check("K13 paper: parallel_penalty is ceil(k/W) per round (serial 1, full 1/W)",
+          tooth_parallel_penalty(penalty_of))
+    check("K13 paper: that tooth fires on a penalty that counts decision rounds",
+          not tooth_parallel_penalty(weakened_parallel_penalty))
+    # the declared consequence, asserted rather than assumed: under the paper's own
+    # cap |C| <= W the ceil is inert and the penalty is exactly rounds/probes.
+    capped = [{"batch": 2}, {"batch": 3}, {"batch": 1}]
+    check("K13 paper: under |C| <= W the ceil is inert -- esr == number of nonempty rounds",
+          R.effective_sequential_rounds(capped, 4) == 3
+          and penalty_of(capped, 4) == Fraction(3, 6),
+          f"esr={R.effective_sequential_rounds(capped, 4)} penalty={penalty_of(capped, 4)}")
+    check("K13 paper: the ceil DOES bite once a batch may exceed W (the reason to keep it)",
+          R.effective_sequential_rounds([{"batch": 8}], 4) == 2)
+    # the denominator: B.2 charges one probe per revealed *cell*, not per attempt. On a
+    # walk of five cells and one attempt the two denominators differ by 5x, and only the
+    # cell-based one stays inside the paper's own stated range for the penalty.
+    cells_trace = [{"batch": 1}] * 5
+    check("K13 paper: the penalty divides by revealed CELLS, not by attempts",
+          R.parallel_penalty({"cells": 5, "N": 1, "trace": cells_trace}, 4) == Fraction(1)
+          and R.parallel_penalty({"N": 1, "trace": cells_trace}, 4) == Fraction(5),
+          f"cells={R.parallel_penalty({'cells': 5, 'N': 1, 'trace': cells_trace}, 4)} "
+          f"attempts={R.parallel_penalty({'N': 1, 'trace': cells_trace}, 4)}")
+
+    def tooth_pareto_auc(fn):
+        """Ideal 1 (final attainment on the first probe), and < 1 when late."""
+        ideal = fn({"N": 2, "trace": [{"batch": 1, "probes_after": 1, "best_after": 5},
+                                      {"batch": 1, "probes_after": 2, "best_after": 5}]})
+        late = fn({"N": 2, "trace": [{"batch": 1, "probes_after": 1, "best_after": None},
+                                     {"batch": 1, "probes_after": 2, "best_after": 5}]})
+        return ideal == Fraction(1) and late == Fraction(1, 2)
+
+    def weakened_pareto_auc(_result):
+        return Fraction(1)           # "it attained something, so full marks"
+
+    check("K14 paper: pareto_auc is 1 for early attainment and 1/2 for late",
+          tooth_pareto_auc(lambda r: R.pareto_auc(r)["auc"]))
+    check("K14 paper: that tooth fires on an auc that ignores when attainment arrived",
+          not tooth_pareto_auc(weakened_pareto_auc))
+
+    def tooth_beta_schedule(fn):
+        lo, mid, hi = fn(0), fn(0.5), fn(1)
+        return (lo["fanout_target"] <= mid["fanout_target"] <= hi["fanout_target"]
+                and lo["stagnation_rounds"] <= mid["stagnation_rounds"] <= hi["stagnation_rounds"]
+                and lo["prune_floor"] >= mid["prune_floor"] >= hi["prune_floor"]
+                and fn(0.5)["beta"] == Fraction(1, 2))
+
+    def weakened_beta_schedule(_beta):
+        return {"beta": Fraction(0), "fanout_target": 2, "stagnation_rounds": 3,
+                "prune_floor": Fraction(1, 2)}   # beta never reaches the thresholds
+
+    check("K15 paper: beta moves width/patience/pruning monotonically, and is carried",
+          tooth_beta_schedule(R.beta_schedule))
+    check("K15 paper: that tooth fires on a schedule that ignores beta",
+          not tooth_beta_schedule(weakened_beta_schedule))
+
+    def tooth_default_beta(fn):
+        boot = fn([])
+        improving = fn([{"live_best": 1.0, "beta": 0.4, "sweep": []},
+                        {"live_best": 1.4, "beta": 0.4, "sweep": []}])
+        plateau_raise = fn([
+            {"live_best": 1.0, "beta": 0.4, "work": 100, "sweep": []},
+            {"live_best": 1.0, "beta": 0.4, "work": 100,
+             "sweep": [{"beta": 0.8, "attainment": 1.4, "work": 150, "parallel_penalty": 0.3}]}])
+        high_tried = fn([
+            {"live_best": 1.0, "beta": 0.9, "work": 100, "sweep": []},
+            {"live_best": 1.0, "beta": 0.9, "work": 100,
+             "sweep": [{"beta": 0.8, "attainment": 0.9, "work": 180, "parallel_penalty": 0.9}]}])
+        return (boot["rule"] == 4 and boot["beta"] == 0.6
+                and improving["rule"] == 1 and improving["beta"] == 0.4
+                and plateau_raise["rule"] == 2 and 0.4 < plateau_raise["beta"] <= 0.6
+                and high_tried["rule"] == 3 and high_tried["beta"] < 0.9)
+
+    def weakened_default_beta(_history):
+        return {"beta": 1.0, "rule": 2, "reason": "always more"}   # never keeps or lowers
+
+    check("K16 paper: default_beta implements all four cross-cycle rules",
+          tooth_default_beta(R.default_beta))
+    check("K16 paper: that tooth fires on a rule that only ever raises beta",
+          not tooth_default_beta(weakened_default_beta))
+
+    ctx = {"history": [], "fallback_branch_count": 2, "fallback_refine_count": 3,
+           "hard_max_branch_count": 10, "hard_max_refine_count": 8, "worker_cap": 6,
+           "trace_branch_count": 5, "trace_refine_count": 6}
+
+    def tooth_plan_grid(fn):
+        boot = fn(ctx)
+        over = fn({**ctx, "history": [{"planned_branch_count": 4, "planned_refine_count": 2,
+                                       "all_directions_plateaued": True,
+                                       "uncovered_direction_classes": 2}]})
+        return (boot["branch_count"] == 2 and boot["refine_count"] == 3
+                and boot["reason"] and boot["in_support"] is True
+                and over["branch_count"] == 5 and over["rule"] == "all_plateau_while_classes_uncovered"
+                # a plan beyond the frozen trace cannot earn replay reward
+                and fn({**ctx, "hard_max_branch_count": 99, "worker_cap": 99,
+                        "history": [{"planned_branch_count": 99, "planned_refine_count": 99,
+                                     "roots_that_improved_early": 1}]})["in_support"] is False)
+
+    def weakened_plan_grid(c):
+        p = dict(c)
+        return {"branch_count": p["hard_max_branch_count"], "refine_count": p["hard_max_refine_count"],
+                "rule": "x", "reason": None, "in_support": True}   # caps only, no evidence
+
+    check("K17 paper: plan_grid always returns an explicit plan with a reason, and the "
+          "out-of-support rule refuses a plan the trace cannot support",
+          tooth_plan_grid(R.plan_grid))
+    check("K17 paper: that tooth fires on a planner that ignores evidence and support",
+          not tooth_plan_grid(weakened_plan_grid))
+
+    def tooth_reopen(fn):
+        # branch 7: an environment failure -> hard. branch 8: a code error -> repairable,
+        # never closed. branch 9: an environment failure FOLLOWED BY a success -> the
+        # success cancels the closure, so 9 must come back out of `closed`.
+        obs = {7: [{"error": "boom", "fail_class": "env_dependency"}],
+               8: [{"error": "boom", "fail_class": "variable_code_error"}],
+               9: [{"error": "boom", "fail_class": "env_dependency"},
+                   {"error": None, "fail_class": "ok", "valid": False}]}
+        closed, reopened, newly = fn({7, 9}, obs)
+        cls8 = R.classify_branch(obs[8], sufficient_valid_evidence=False)["class"]
+        cls9 = R.classify_branch(obs[9])["class"]
+        return (7 in closed and 8 not in closed and 9 not in closed
+                and reopened == [9] and newly == []
+                and cls8 == "repairable" and cls9 is None)
+
+    def weakened_reopen(closed, *_a, **_k):
+        # closure is sticky and env-dependency is the only class it knows: a later
+        # success never reopens, and a repairable failure is never distinguished.
+        return (set(closed) | {8}, [], [])
+
+    check("K18 paper: success reopens a closed branch, and a repairable failure is not closed",
+          tooth_reopen(lambda c, o: R.update_closed(c, o, sufficient_valid_evidence=False)))
+    check("K18 paper: that tooth fires on a closure rule that never reopens",
+          not tooth_reopen(weakened_reopen))
+
+    def tooth_portfolio(fn):
+        got = fn(["e1", "e2"], ["n1"], ["r1"], frontier={"e1", "e2", "n1", "r1", "r2"},
+                 W=3, parents={"e1": "r0", "e2": "e1", "n1": "r0", "r1": "r0", "r2": "r0"})
+        return (len(got["batch"]) <= 3 and got["no_duplicates"] and got["no_parent_and_child"]
+                and got["at_most_one_recovery"] and "exploration" in got["roles_represented"]
+                and not got["random_sampling"] and not got["singleton_by_default"])
+
+    def weakened_portfolio(exploitation, exploration, recovery, *, frontier, W,
+                           closed=frozenset(), parents=None):
+        # fills by priority only: the child wins a slot next to its own parent, and the
+        # exploration/recovery representation rule is not honoured.
+        return {"batch": sorted(list(exploitation) + list(recovery))[:W],
+                "reasons": [], "refusals": [], "roles_represented": [],
+                "at_most_one_recovery": True, "within_W": True, "no_duplicates": True,
+                "no_parent_and_child": False, "random_sampling": False,
+                "singleton_by_default": False}
+
+    check("K19 paper: one portfolio batch, legal, roles represented, never parent+child",
+          tooth_portfolio(R.portfolio_batch))
+    check("K19 paper: that tooth fires on a batch that fills by priority and pairs a "
+          "parent with its own child",
+          not tooth_portfolio(weakened_portfolio))
+
+    # the branch x attempt reading, which is the coordinate system plan_grid plans in
+    grid3 = {"run": "grid3", "nodes": [
+        node("r0", None, "root"),
+        node("d1", "r0", "dispatch"), node("x1", "d1", "exec"), node("x2", "x1", "exec"),
+        node("c:A", "x2", "claim", score=2),
+        node("d2", "r0", "dispatch"), node("x3", "d2", "exec"),
+        node("d3", "r0", "dispatch"), node("x4", "d3", "exec")]}
+    bv = T.branches(grid3)
+    check("K12 paper: the branch x attempt grid reads back exactly (3 branches, depth 2)",
+          bv["grid"] == {"branch_count": 3, "refine_count": 2} and bv["splits"] == []
+          and bv["branch_count_is_exact"] is True,
+          str(bv["grid"]) + " splits=" + str(bv["splits"]))
+    fork = {"run": "fork", "nodes": [
+        node("r0", None, "root"),
+        node("d1", "r0", "dispatch"), node("x1", "d1", "exec"),
+        node("d2", "x1", "dispatch"), node("d3", "x1", "dispatch")]}
+    bv2 = T.branches(fork)
+    check("K12 paper: a fork is reported, not smoothed, and the branch count is called a "
+          "lower bound",
+          bv2["splits"] == ["x1"] and bv2["branch_count_is_exact"] is False,
+          str(bv2["splits"]))
+
+    # the two objectives must be means over the SAME pool. Wiring them to different
+    # pools (one excluded, one not) produced two numbers from two populations shown as a
+    # comparison; that happened here, and this is the tooth that would have caught it.
+    scored_tree = {"run": "scored", "nodes": [
+        node("r0", None, "root"), node("d1", "r0", "dispatch"),
+        node("x1", "d1", "exec"), node("c:A", "x1", "claim", score=4)]}
+    unscoreable = claim_less_tree("unscoreable")
+    cands = [("serial", R.policy_serial), ("fanout", R.policy_fanout)]
+    want = R.sweep_paper_reward([("serial", R.policy_serial)], [scored_tree],
+                                W=4, lam=1)["serial"]["mean_reward"]
+    mixed = R.sweep_paper_reward([("serial", R.policy_serial)],
+                                 [scored_tree, unscoreable], W=4, lam=1)["serial"]["mean_reward"]
+
+    def tooth_one_pool(fn):
+        out = fn(cands, [scored_tree, unscoreable], b1=1, b2=2, W=4, incumbent="serial")
+        return out["pool_size"] == 1 and out["paper"]["serial"]["mean_reward"] == want
+
+    def weakened_one_pool(candidates, pool, **kw):
+        # applies the pool rule to the Eq(1) table only, leaving the paper table over the
+        # raw pool: two populations, one comparison.
+        res = R.compare(candidates, pool, b1=kw["b1"], b2=kw["b2"], W=kw["W"],
+                        incumbent=kw["incumbent"])
+        sweep = R.sweep_paper_reward(candidates, pool, W=kw["W"], lam=1)
+        return {"eq1": res, "paper": sweep,
+                "pool_size": res["pool_size"], "pool_excluded_count": res["pool_excluded_count"],
+                "pool_excluded": res["pool_excluded"], "same_pool": False}
+
+    check("K20 both objectives are means over ONE pool (excluding the unscoreable run "
+          "from both tables, which moves the paper mean)",
+          tooth_one_pool(R.compare_both) and want != mixed,
+          f"kept={want} mixed={mixed}")
+    check("K20 that tooth fires when the paper table is left over the raw pool",
+          not tooth_one_pool(weakened_one_pool))
+
+    print()
+    print("all replay tests passed" if not fails else f"{len(fails)} FAILED: {fails}")
+    sys.exit(1 if fails else 0)
