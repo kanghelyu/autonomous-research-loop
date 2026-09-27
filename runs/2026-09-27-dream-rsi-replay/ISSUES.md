@@ -7,4 +7,91 @@ clusters and the two cannot be allowed to disagree.
 An entry without a *false verdict* is an observation; an entry with one is a reason to
 change the workflow. Both belong here -- but only the second can be landed.
 
-_No issues recorded for this run._
+## ISSUE-1: the criterion's tree-size bound carries a count in the wrong unit (<= 31 nodes)
+
+- **severity**: high
+- **layer**: question
+- **evidence**: Q3.md:229 as frozen, copied into R.md:684 and references/replay.md:203; measured now: scripts/replay.py corpus prints max 43 (ar-run-masa-certificate-attack) and 7 runs over 31
+- **recorded**: 2026-09-27T20:18:12+08:00 by unknown
+
+**What happened.** The bound sentence in the criterion was written from an attempt-count maximum and used as a node bound. Both the producer and the attacker copied it into their documents before anyone measured the node counts. The attacker retracted his own earlier 对 verdict on it once he measured. Measured here: 43, with seven runs over 31, member set identical to ERRATUM-Q3-BOUNDARY.md.
+
+**The false verdict it would have produced.** that the engine's reconstructed trees are at most 31 nodes, so the scale gap to the paper is stated correctly
+
+**Proposed change.** Before a boundary sentence is frozen, re-derive every numeral in it with the command that prints it, and paste that command beside the sentence.
+
+---
+
+## ISSUE-2: the objective's volume coefficient was stated as b2 - b1/kbar
+
+- **severity**: medium
+- **layer**: question
+- **evidence**: Q2.md (retained unedited); V = best - b1*N + b2*N/max(1,kbar) implies the coefficient is b2/max(1,kbar) - b1; printed by scripts/replay.py sweep, which now prints both forms
+- **recorded**: 2026-09-27T20:18:12+08:00 by unknown
+
+**What happened.** The named form does not follow from the stated objective and agrees with it only at kbar = 1. It survived two freezes; the independent attacker proved the algebra by hand at (b1,b2,kbar) = (10,100,2).
+
+**The false verdict it would have produced.** that the objective prefers more attempts below kbar = b1/b2 rather than below kbar = b2/b1, i.e. the reciprocal of the true flip
+
+**Proposed change.** Any coefficient derived from a formula is re-derived symbolically at freeze time, and the derived and named forms are printed side by side wherever the coefficient is used.
+
+---
+
+## ISSUE-3: a claim declaring no channel scored zero, and a run with no scored claim left best = max empty
+
+- **severity**: high
+- **layer**: question
+- **evidence**: measured: 5 runs carry a declared == 0 claim, 3 of them have NO scored claim; scripts/replay.py predicts prints the member set and the pool 372 of 382
+- **recorded**: 2026-09-27T20:18:13+08:00 by unknown
+
+**What happened.** An unscored claim is indistinguishable from a claim that declared five channels and passed none, so the pool reported it as a genuine zero. In three of the five runs every claim is unscored, so best = max over an empty set is undefined. Q.md left both undefined; Q3.md repairs them.
+
+**The false verdict it would have produced.** that the policy was evaluated on the whole corpus, and that a policy which avoids low-scoring work is being rewarded, when the work it selected was never scored
+
+**Proposed change.** Every count that feeds a comparison carries its member set, and any aggregate over a possibly empty set prints what it does when the set is empty.
+
+---
+
+## ISSUE-4: the recorded tree agrees with the reconstruction by construction
+
+- **severity**: medium
+- **layer**: engine
+- **evidence**: record_tree serialises what reconstruct returns; references/replay.md:68 states the agreement is tautological and carries nothing; the criterion permits the clause only with that sentence
+- **recorded**: 2026-09-27T20:18:13+08:00 by unknown
+
+**What happened.** The K2 clause asked for the recorded and reconstructed trees of the same run to agree. As implemented the recording path writes the reconstructor's own output, so the check cannot fail. The criterion was repaired to require the tautology to be said in one sentence, and it now is.
+
+**The false verdict it would have produced.** that the live recording independently validates the reconstruction, when it can only echo it
+
+**Proposed change.** A check whose two sides are produced by one code path is declared tautological at the point of use, and the declaration is itself checked.
+
+---
+
+## ISSUE-5: the unit's own ledger open left runs/README.md stale, a third gate red the criterion did not name
+
+- **severity**: low
+- **layer**: ledger
+- **evidence**: attacker A.md D5/D6; ledger.py check reported runs/README.md is stale while the registry had already been appended to; now rc 0 after ledger.py index
+- **recorded**: 2026-09-27T20:18:13+08:00 by unknown
+
+**What happened.** ledger.py open appends to runs/registry.jsonl without regenerating the index. The criterion listed two reds; there were three, and the third was caused by this unit.
+
+**The false verdict it would have produced.** that the gate had two reds, so the gate could be reported green while the generated index disagreed with the registry it is generated from
+
+**Proposed change.** Any tool that appends to a registry regenerates the views generated from it, or the gate checks the generated views against the registry as one item.
+
+---
+
+## ISSUE-6: the guard suite aborts at its stale case, so the guard suite is otherwise green was never a measured state
+
+- **severity**: low
+- **layer**: engine
+- **evidence**: check_guards.py aborting after demonstrating one guard (attacker A.md D6); now rc 0 with 17 guards fired and the tree restored
+- **recorded**: 2026-09-27T20:18:13+08:00 by unknown
+
+**What happened.** The stale case stopped the suite rather than being reported and skipped, so any statement about the remaining guards was an assumption. The stale case was repaired at its cause -- SKILL.md now names the file the guard looks for -- and the guard was not deleted.
+
+**The false verdict it would have produced.** that the guard suite was green except for one stale case, when the run aborted in it and the rest was never executed
+
+**Proposed change.** A suite that aborts names the count it reached, and a green verdict is only reported for items the run actually executed.
+

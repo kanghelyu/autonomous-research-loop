@@ -417,3 +417,71 @@ QUESTION dream-rsi-replay | CRITERION-SHA 5ef8eb8623e82c50 (Q3.md; superseded: Q
 #   stamp.  The erratum is NOT edited, because the attacker verified it at its pinned sha and editing it
 #   would invalidate that verification for a cosmetic defect; the correction lives here instead.  The same
 #   applies to ERRATUM-Q3.md's "2026-09-27T15:3x" and to the phase-2 block headers in this file.
+
+# ============================================================================
+# 20:2x  TERMINAL: **SOLVED**.  Recorded by the lead of this session, against the criterion IN FORCE
+#   `Q3.md` sha256 5ef8eb8623e82c504b75d1551d04fecf187425f82c5bbf8f0f124e817b2879cf, together with
+#   `ERRATUM-Q3.md` and `ERRATUM-Q3-BOUNDARY.md`.  The verdict against `Q.md` (the first freeze) is
+#   recorded separately, as §0.1 of `Q3.md` required: against `Q.md` the terminal would be PARTIAL on
+#   K3's pool rule, which `Q.md` leaves undefined (measured: three runs have NO scored claim).
+#
+#   WHY THE TERMINAL COULD NOT SIMPLY BE COPIED FROM R.md.  Both reports predate the code: `R.md` was
+#   written 15:39 and `A.md` 15:38, and the last commit touching this unit's material is `bb2925c` at
+#   16:17 (`scripts/arlib/replay.py`, `scripts/arlib/tree.py`, `scripts/arlib/cli.py`,
+#   `scripts/arlib/state.py`, `scripts/tests/test_replay.py`, `references/replay.md`, `WORKFLOW.md`).
+#   So every sha in `R.md` §3 and `A.md` §9.7 is stale, and the clause that closes the loop -- the one
+#   still-false sentence the attacker named in his §10 -- had never been re-measured after the fix.
+#   Everything below was run at this sitting, on the tree as it now stands.
+#
+#   THE LOOP'S LAST CONDITION, VERIFIED.  A.md §10 read: "1 repaired (`references/replay.md`), 1 still
+#   false (`R.md:694`) ... the loop ends when that one line carries the erratum's `372 ... <= 43`."
+#   Measured now: `grep -c "<= 31"` is 0 in `references/replay.md`; in `R.md` the string survives ONLY
+#   as (a) the revision note quoting the criterion it corrects (line 19) and (b) item 13 of the run's own
+#   error list (line 788).  `R.md:700` now reads "**372** trees of **<= 43** nodes -- seven exceed 31;
+#   the largest is `ar-run-masa-certificate-attack` at 43 (measured; printed by `ar replay corpus`)", and
+#   `references/replay.md:460` the same.  The dangling pointer is gone (`grep -c "per-run sizes"` = 0;
+#   the sentence now names `ar replay corpus`, which does print the per-run node counts).
+#
+#   THE CORE MEASUREMENTS, RE-RUN HERE (`python3 scripts/replay.py corpus | predicts | compare | sweep`):
+#     run directories 382 ; non-empty trees 376 (K1 asks >= 370) ; total nodes 6776 (P1 asks >= 6000)
+#     empty trees 6, NAMED as a member set (not skipped silently)
+#     K7 claim-key collisions resolved: 4 across 2 runs (`*-independent-lean-audit`,
+#       `*-pair-locus-finer-axis-grid`) -- the two runs the criterion names, one key ordinal each
+#     POOL RULE: 372 of 382 runs have a scored claim; the 10 excluded are printed by name
+#     node counts: max 43 (`ar-run-masa-certificate-attack`), 7 runs over 31, member set printed and
+#       IDENTICAL to ERRATUM-Q3-BOUNDARY.md's -- the erratum is reproduced, not trusted
+#     P1 HELD | P2 HELD (a real-pool ranking reversal at b2 = 7/4) | P3 HELD (3 thin, all vacuous)
+#     compare --corpus: incumbent `serial` mean 1859/186, winner `serial`, `adopted: False`,
+#       6 policies refused as strictly worse, the POOL BIAS line printed (K8), and the unscored node
+#       `c0004:C5` named in words as excluded from `best` and NOT a quality of zero (K3 (c))
+#     sweep: the true coefficient `b2/max(1,kbar) - b1` printed, the criterion-named form beside it
+#       and labelled a defect; the crossover printed as an exact rational
+#
+#   THE GATE (K11), RE-RUN HERE -- every item green, nothing raised:
+#     check_docs.py rc 0 (budgets 125/130 and 817/820) ; write_agents.py --check rc 0
+#     ledger.py check rc 0 (392 runs, 7 open, 511 issues, all records complete)
+#     check_shared.py rc 0 ; check_guards.py rc 0 (17 guards fired, tree restored after each)
+#     the five suites rc 0 each (64 PASS in test_replay.py, covering K1,K2,K3,K3',K3'',K4,K5,K6,K7,K8,
+#       K10 and K12-K24) ; `py_compile` over scripts/** rc 0
+#     the three fixtures rc 0: exhausted, fabrication, and **solved -- which on this host is NOT the
+#       declared SKIP**: the Lean kernel ran inside it and it reached terminal SOLVED in 16 s.  There is
+#       no `solved` SKIP to declare here, and none is claimed.
+#     P4 HELD: `git diff e9ab974..HEAD -- scripts/check_docs.py` is EMPTY and the three constants still
+#       read 130 / 820 / 1700 -- the reds were resolved by moving content, not by raising a budget.
+#
+#   WHAT THE TERMINAL DOES NOT MEAN.  Unchanged from S4 and from R.md §6: no policy is better in general;
+#   the pool contains only outcomes the incumbent's trajectories reached, so "no worse on the recorded
+#   pool" is NOT "no worse in the future"; the engine's magnitudes are not comparable to the paper's;
+#   no engine verdict, channel or gate changed; `papers/**` and the masa-selection campaign are untouched.
+#
+#   ARTEFACT SHAS AT THIS TERMINAL (sha256, `sha256sum`, printed at the sitting):
+#     references/replay.md            d1512c09c5fd5c6698ebd7564f30e50aaa69aaa41ae373a72eb138212683995e
+#     scripts/arlib/replay.py         ff90c8669f83dfe4feae3f1b9341ec7bdc801740892d0617b90e9ddf0dadae10
+#     scripts/arlib/tree.py           5e2942b94f0a5fd096a293ef1f485d5e67c4f03842d0bcaf3cc4ef2d3f92142a
+#     scripts/replay.py               43a7c753b305bc8327d263f440a1ed016c8d6d108c640d99543baba02322a2f4
+#     scripts/tests/test_replay.py    780988d421457300ce433f1898ddd3625c9ea4f321166bc9cb929a478db0bd5b
+#     scripts/arlib/cli.py            835dbf8c3d9cd249a76a23d823d3be4c6979b2716c0738f9c7e8f6142799be79
+#     scripts/arlib/state.py          95f461d8b0df3728dd36b5c598ea5fddd14d6c37fd2550f6d305a68364d1ebad
+#     WORKFLOW.md                     ca1051b631979410b693a75010540500b0cf1e3cf21d304cead0de2dcadbf3a7
+#   The ledger record (`RECORD.md`, `OUTPUTS.md`, `ISSUES.md`, `retro/`) is closed with this terminal.
+# ============================================================================

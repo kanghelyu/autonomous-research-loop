@@ -39,6 +39,12 @@ for the bar.
 | ISSUE-8 | `2026-09-26-masa-tierb-mechanism-core` | medium | workflow | set_option linter.unusedVariables is disabled in the producer's files and R.md does not disclose it |
 | ISSUE-9 | `2026-09-26-masa-tierb-mechanism-core` | high | workflow | field_repair_eq proves a converse that is not in the registered claim and needs an unregistered hypothesis |
 | ISSUE-1 | `2026-09-26-masa-window-instruments` | medium | workflow | tick.sh hardcodes the row/DONE offset as 44; night15h.py declares 42 and the measured value is 42 |
+| ISSUE-1 | `2026-09-27-dream-rsi-replay` | high | question | the criterion's tree-size bound carries a count in the wrong unit (<= 31 nodes) |
+| ISSUE-2 | `2026-09-27-dream-rsi-replay` | medium | question | the objective's volume coefficient was stated as b2 - b1/kbar |
+| ISSUE-3 | `2026-09-27-dream-rsi-replay` | high | question | a claim declaring no channel scored zero, and a run with no scored claim left best = max empty |
+| ISSUE-4 | `2026-09-27-dream-rsi-replay` | medium | engine | the recorded tree agrees with the reconstruction by construction |
+| ISSUE-5 | `2026-09-27-dream-rsi-replay` | low | ledger | the unit's own ledger open left runs/README.md stale, a third gate red the criterion did not name |
+| ISSUE-6 | `2026-09-27-dream-rsi-replay` | low | engine | the guard suite aborts at its stale case, so the guard suite is otherwise green was never a measured state |
 | ISSUE-1 | `2026-09-30-masa-maxrelation` | medium | engine | Lean channels SKIP (not FAIL) when mathlib is not discovered, so the battery still reports the claim verified at a reduced scope |
 | ISSUE-2 | `2026-09-30-masa-maxrelation` | medium | workflow | ar finish freezes the terminal state, so discharging the anchor after finish records PARTIAL on a run that has since discharged |
 | ISSUE-3 | `2026-09-30-masa-maxrelation` | medium | engine | archive_to_obsidian.py hardcodes the pre-migration repo path, so after the workspace moved to ~/TRAE the vault archive silently reads the stale duplicate (engine) |
