@@ -29,6 +29,9 @@ about outputs, this file wins.
 **Nothing else is an output.** Not a companion volume, not a process record, not a split index, not a
 per-run summary. If a result belongs in none of the four, it belongs in `tbd` (§4).
 
+**One standing exception.** A report's directory may also hold its instrument and its saved output — the
+report's evidence, not a fifth output; "`.md` only" does not bar them, and they must not be moved or deleted.
+
 **No new products.** A component serves a deliverable; it is not itself a deliverable. A hook written to
 support a Letter is part of that Letter's evidence — it is not a fifth paper and it gets no volume of its
 own. Before creating anything, name which of the four it is. If the answer is "none", do not create it.
@@ -91,6 +94,8 @@ One recurring tick per hour, and it **measures first**:
 - **ALIVE** → a session is live. **Write no file, not even a memory line.** Stop. This is the cheap path.
 - **YIELD / STALE-DEAD** → take over: work the first unfinished item of the plan in the records folder,
   re-claim liveness with a beat, and re-beat at least every 20 minutes.
+- **The step, not the age, decides.** A beacon can print `age ALIVE` with `step YIELD`: the age is when the
+  file was written, the step is what the writer did. Take over on `YIELD` regardless — measured 2026-09-27.
 - On stopping, beat with `YIELD` in the note so the next firing takes over at once rather than waiting out
   a staleness window.
 
