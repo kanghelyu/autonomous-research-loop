@@ -24,6 +24,7 @@ plus `retro/<run-id>.md`. What each one is for: `workflow/ledgers.md`.
 | `2026-09-26-masa-tierb-mechanism-core` | 2026-09-26 | unknown | PARTIAL | closed | 9 | yes | Of the tier-B formalisation candidates (universal statements, no de... |
 | `2026-09-26-masa-vertex-uniform` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the constant-field Ising chain V = J sum_{i=1}^{n-1} sigma_z^(i... |
 | `2026-09-26-masa-window-instruments` | 2026-09-26 | unknown | PARTIAL | closed | 1 | yes | Do the window's two invariant-checking instruments, tooling/tick.sh... |
+| `2026-09-27-dream-rsi-replay` | 2026-09-27 | lead | - | open | 0 | **no** | Port Dream-RSI's replay-simulator loop into the engine: a recorded ... |
 | `2026-09-27-masa-signsum` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the rank-one zz interaction V = sum_{(ij) in E} J_ij sigma_z^(i... |
 | `2026-09-28-masa-projalg` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the product maximal commutative subalgebra C with unit axes n_i... |
 | `2026-09-29-masa-maxclass` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the constant-field Ising chain on n qubits with nonzero real co... |

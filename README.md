@@ -574,6 +574,7 @@ python3 scripts/tests/test_anchor.py            # the question anchor, G7, the d
 python3 scripts/tests/test_delegation_gate.py   # the gate prerequisites
 python3 scripts/tests/test_gate_guards.py       # the library-level refusal, claim kind vs text
 python3 scripts/tests/test_lean_path.py        # the Lean compile cache, against a stub lake
+python3 scripts/tests/test_replay.py           # the replay teeth: each fires on a weakened input, quiet on the true one
 ```
 
 `test_anchor.py` is the one to run after touching anything about the anchor: it asserts

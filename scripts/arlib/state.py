@@ -178,8 +178,16 @@ class Run:
         )
         for f in ("claims.jsonl", "archive/failures.jsonl",
                   "artifacts/provenance.jsonl", "review/rounds.jsonl",
-                  "dispatch.jsonl", "literature.jsonl", "progress.log"):
+                  "dispatch.jsonl", "literature.jsonl", "progress.log",
+                  "tree.jsonl"):
             (run.root / f).write_text("", encoding="utf-8")
+        # The discovery tree is written *by the engine*, not reconstructed later: the
+        # root node now, one node appended per `exec` / `dispatch --record` /
+        # `add-claim`. `tree.jsonl` is in the run layout (WORKFLOW.md) and therefore
+        # has to exist from `init` -- `check_docs.py` refuses a documented run file
+        # that `init` does not create, and it is right to.
+        from . import tree as _tree
+        _tree.record_tree(run.root)
         return run
 
     def _save(self):

@@ -55,6 +55,7 @@ remove -- v3.0.0 shipped one such leftover.
     python3 scripts/tests/test_delegation_gate.py
     python3 scripts/tests/test_gate_guards.py
     python3 scripts/tests/test_lean_path.py   # needs no toolchain: the stub records invocations
+    python3 scripts/tests/test_replay.py      # the replay teeth: each fires on a weakened input and is quiet on the true one
     sh scripts/ar run --run /tmp/x --fixture exhausted      # seconds
     sh scripts/ar run --run /tmp/x --fixture fabrication    # seconds
     sh scripts/ar run --run /tmp/x --fixture solved         # needs Mathlib, ~3-8 minutes, run it in the background

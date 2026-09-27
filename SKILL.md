@@ -1,6 +1,6 @@
 ---
 name: autonomous-research-loop
-description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics, under a strict OUTPUT SHAPE. A run's outputs are exactly three kinds of thing — the full-record notes, the Lean formalisation, and the journal-submittable papers — plus ONE folder of `.md` records; anything else is not an output. The author's own sentence is the standard and is not to be re-derived or widened. An unproved hypothesis is stated as a named conjecture and carried by NO theorem. Plans, handoffs, briefs, runbooks and retrospectives are consolidated into that one records folder, never scattered one-per-session. Off-goal but meaningful results are PARKED in a `tbd` folder outside the workspace, never deleted; pure redundancy goes to the platform trash, never `rm`. Includes the five measured failure modes of a restructure (nested mv, hardcoded generator paths, destroyed generated cross-reference files, orphaned state files, renamed label paths) and the rule that every restructure ends by rebuilding every product and reprinting its numbers. Evidence rules: every count printed at write time, a classification prints its member SET, Lean counters from Lean's own diagnostics plus a per-declaration `#print axioms` probe, and grep the RENDERED artefact rather than only the source. Eight role-scoped sub-agents live under `agents/` (counted 2026-09-26 — `ls agents/*.md | wc -l`; re-count rather than trusting this number); the engine keeps every verdict, never a sub-agent's report. This file carries the output contract and the evidence rules; the engine mechanics live in `$ARL_WORKSPACE/WORKFLOW.md`. Use for unattended question-to-paper pipelines, a Lean formalisation stalled on a Mathlib lemma, a long run that risks answering a question nobody asked, or tidying a research workspace to a publishable shape. Triggers (English): autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, output shape, park not delete, consolidate records. Triggers (Chinese, kept as match aliases, not prose): 全自动科研, 自动出论文, 子agent, 只留notes和Lean和文章, 计划只放一个文件夹, 跑偏的移出去, 不要问我, 一直做别停, 别偏离我的问题, 跑偏.
+description: Fully autonomous, non-interactive research loop for mathematics and mathematical physics, under a strict OUTPUT SHAPE. A run's outputs are exactly three kinds of thing — full-record notes, Lean formalisation, journal-submittable papers — plus ONE `.md` records folder; nothing else is an output. The author's own sentence is the standard; do not re-derive or widen it. An unproved hypothesis is stated as a named conjecture and carried by NO theorem. Plans and retrospectives go into that one records folder (`$ARL_WORKSPACE/workflow/ledgers.md`), never one-per-session. Off-goal but meaningful results are PARKED in a `tbd` folder outside the workspace; redundancy goes to the trash, never `rm`. The five failure modes of a restructure, and its acceptance test, are in `references/restructure-failure-modes.md`. The evidence rules are in `references/evidence-rules.md`. Eight role-scoped sub-agents live under `agents/`; every verdict stays with the engine. This file carries the output contract and the evidence rules; the engine mechanics are in `$ARL_WORKSPACE/WORKFLOW.md`. Use for unattended question-to-paper pipelines, a Lean formalisation stalled on a Mathlib lemma, a long run that risks answering a question nobody asked, or tidying a research workspace to a publishable shape. Triggers (English): autonomous research, automated paper, unattended pipeline, never ask me, run until solved, autoformalization, Lean formalization loop, statement fidelity, Mathlib gap, sub-agents for research, output shape, park not delete, consolidate records. Triggers (Chinese, match aliases): 全自动科研, 自动出论文, 子agent, 只留notes和Lean和文章, 计划只放一个文件夹, 跑偏的移出去, 不要问我, 一直做别停.
 agent_created: true
 version: 4.0.0
 ---
@@ -13,8 +13,9 @@ the machine:
 
     WS="${ARL_WORKSPACE:-$HOME/ARL}"      # then read $WS/WORKFLOW.md
 
-Read `$WS/WORKFLOW.md` for *how a run is executed*. Read **this** file for *what it may leave behind*.
-Where they disagree about outputs, this file wins.
+Read `$WS/WORKFLOW.md` for *how a run is executed*, `$WS/workflow/ledgers.md` for *what the run
+must record and where*, and **this** file for *what it may leave behind*. Where they disagree
+about outputs, this file wins.
 
 ---
 
@@ -65,53 +66,21 @@ strong evidence and not proof.
 
 ## 5. The five measured failure modes of a restructure
 
-All five were hit in a single afternoon. Each one compiles and reports success while the artefact is
-broken.
-
-1. **Nested `mv`.** `mkdir -p lean; mv verification-repo lean` does **not** rename — it moves the
-   directory *inside* `lean/`, giving `lean/verification-repo/`. Use `mkdir` and move the **contents**,
-   or test whether the destination exists first. Symptom: paths one level deeper than expected.
-2. **Hardcoded generator paths.** Scripts assemble paths from components, e.g. `PROJ / "workspaces" / name`.
-   **Renaming a directory breaks them at run time, not at compile time**, and grepping for the literal
-   path finds nothing. Grep for the **component**, not the path.
-3. **A generated inter-file artefact is a forward dependency, not a leftover.** A `.aux` snapshot that
-   another document cross-references (`xr` / `\externaldocument`) is generated *and* required. A blanket
-   `*.aux` sweep destroys the cross-references while **every individual compile still reports success** —
-   it surfaces only as hundreds of `Reference ... undefined`. Regenerate via the generator's own entry
-   point (`sh build.sh`), never by hand.
-4. **An orphaned state file.** A liveness beacon, a lock, a cache may live inside a folder being emptied.
-   Re-point it *before* emptying, or the keep-alive dies silently reporting `NO-BEACON`.
-5. **Renamed label and prose paths.** If an identifier appears in `\label`, `\ref` or prose, renaming it
-   breaks every reference to it — 452 undefined references in one case here. Grep the **rendered**
-   artefact afterwards.
-
-**A restructure is not finished until every product is rebuilt and its numbers re-printed:**
-
-    pages / LaTeX errors / undefined references      (per paper, two passes of pdflatex)
-
-The same numbers coming back is the acceptance test. A restructure that "looks right" and was not
-rebuilt has verified nothing.
+All five -- nested `mv`, hardcoded generator paths, a destroyed generated cross-reference
+file, an orphaned state file, and renamed label/prose paths -- are tabled with their
+symptoms and the acceptance test in `references/restructure-failure-modes.md`. The rule
+that survives here in one line: **a restructure is not finished until every product is
+rebuilt and its numbers re-printed.**
 
 ## 6. Evidence, not assertion
 
-- Every count printed in prose comes from a command run **at the moment of writing**. Never recall one.
-- A classification claim prints its **member set**, not only its size. Measured: two independent routes
-  agreed on the number `12` while the sets differed by one element each way. A count is a lossy summary of
-  a set, and a lossy summary that agrees is not agreement.
-- **Lean counters come from Lean, not from a token scan.** Use its own `declaration uses 'sorry'` warning
-  and a per-declaration `#print axioms` probe. Measured against a truth of 2: a naive grep said 6, a
-  comment-stripping scanner said 3 — and the engine's own scan is a raw regex that fails a clean file for
-  *stating* that it contains none of the forbidden tokens. Worse, `native_decide` introduces an axiom
-  carrying no token to count, so the token scan misses it in the dangerous direction: a **false PASS**.
-- **Grep the rendered artefact, not only the source.** A phrase deleted from the `.tex` survived a line
-  break and stayed visible to the reader while the source grep returned zero.
-- A criterion must be **satisfiable before it is frozen**: take one object of each kind, ask which verdict
-  the criterion demands, and if any answer is "none" it is not yet a criterion. A criterion with a closed
-  verdict set that *also* forbids leaving an object without a verdict makes the honest answer illegal —
-  and therefore rewards inflating a headline number.
-- Write the substance test `S1`–`S4` (non-triviality, depth, completeness, consequence) at the same
-  sitting as the criterion, before any claim exists. An apparatus that asks only *"is it true?"* will
-  verify a trivial question to the end.
+Four rules stand between a claim and a reader: every count is printed by a command run at
+the moment of writing; a classification prints its member **set**, not only its size; Lean
+counters come from Lean's own `declaration uses 'sorry'` warning plus a per-declaration
+`#print axioms` probe, never a token scan; and you grep the **rendered** artefact, not only
+the source. The rules and the measurements behind each -- including that a criterion must be
+satisfiable before it is frozen, and that `S1`-`S4` are written at the same sitting as the
+criterion -- are in `references/evidence-rules.md`. **None of them is optional.**
 
 ## 7. The loop
 
@@ -149,28 +118,8 @@ evidence rules, not the engine's channels or gates.
 
 ## AUTHOR RELAXATION, 2026-09-26 (binding, from the author's own words)
 
-The author's instruction, verbatim:
+Four relaxations of the placement and scope restrictions above -- the wider output set of a
+computation campaign, the one campaign-level computation record, the 10-page Letter cap, and
+widest-first -- are recorded, with the author's verbatim sentences, in
+`references/author-relaxation.md`. The evidence rules were not relaxed.
 
-    “目前阶段没有什么不能放的，位置合适上下文有逻辑就直接放，有不让你放的规则直接删掉规则，letter随便动，10页以内都能接受。”
-    “那开始算呀，没什么不能算的，和我的结果相关的都可以算，别那么死板，如果skill很死板稍微放容一些。”
-
-Relaxed here (the evidence rules stay; only the placement/scope restrictions go):
-
-1. **A COMPUTATION CAMPAIGN'S OUTPUT SET IS WIDER THAN THE THREE KINDS.** The shapes above were
-   written for a question-to-paper run. A run whose deliverable is a *decided number* additionally
-   produces scripts and raw transcripts, and those are OUTPUT, not droppings: a printed number that
-   cannot be traced to the exact command that printed it is not evidence. They live in ONE designated
-   evidence directory at the workspace root (`evidence/`), one script and one `.out.txt` per artefact,
-   never edited after the fact. This does not license per-session notes, ledgers or retrospectives.
-2. **THE RECORDS FOLDER MAY CARRY ONE CAMPAIGN-LEVEL COMPUTATION RECORD.** In addition to a unit's
-   four files, the campaign's single records folder may hold one rolling computation record
-   (`records/COMPUTATIONS-<items>-<date>.md`) appending one section per computation, in the order they
-   were run. Still one folder, still `.md` only, still no per-round summaries.
-3. **THE LETTER IS THE AUTHOR'S, AND THE CAP IS 10 PAGES.** The `<= 6` page predicate is deleted (it
-   was a blocker, not a standard). A result whose placement is appropriate may be written into the
-   Letter directly; whether the Letter carries a scope qualifier stays the author's decision to state,
-   not this process's to take.
-4. **WIDEST-FIRST STILL BINDS.** Relaxing placement does not relax the standing instruction: attack the
-   widest version, descend only when the widest is refuted or unavailable AND the conclusion does not
-   use the missing strength, and when you descend name the clause given up and print the forcing
-   object in the same sentence.

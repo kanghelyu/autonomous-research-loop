@@ -1,0 +1,39 @@
+reading back /home/kanghelyu/TRAE/arl-linux-bundle/ARL/runs/2026-09-27-dream-rsi-replay/Q3.md
+  file: 20439 bytes, 256 lines
+
+  [OK ] header names the third freeze
+  [OK ] the delta lists six repairs
+  [OK ] K2 forbids the tautology
+  [OK ] K2 requires the sentence
+  [OK ] K3 keeps the unscored field
+  [OK ] K3 names five runs
+  [OK ] K3 excludes the all-unscored runs
+  [OK ] K4 states the true coefficient
+  [OK ] K4 forbids quoting a proxy count
+  [OK ] K7 requires collision-free keys
+  [BAD] K9's tooth condition is COMPLETE -- the erratum's target
+        MISSING: 'each tooth must be shown to FAIL on the weakened input and to be QUIET on the true one.'
+        PRESENT AND FORBIDDEN: 'QUIET on the At minimum:'
+  [OK ] K9 gains K3' and K3''
+  [OK ] K10 requires attribution
+  [OK ] K11 says aborts, not "one stale case"
+  [OK ] K11 adds the unit's own ledger red
+  [OK ] K11 adds the undocumented subcommand
+  [OK ] Q3 keeps the fraction prohibition
+  [OK ] Q3 keeps SKIP-is-not-a-pass
+
+--- K9 as it now reads (the region the erratum is about) ---
+   - **K9 · teeth, each with its non-firing sibling, at both `maxErrors`-style caps where Lean is involved
+     (not involved here) — so: each tooth must be shown to FAIL on the weakened input and to be QUIET on the
+     At minimum: the thin-declaration tooth (K3), the **unscored-node** tooth (K3'), the
+     prefix-only tooth (K5), the volume-crossover tooth (K4), the refused-challenger tooth (K7), the
+     boundary-branch tooth (K8), the acceptance-gate tooth (K10, both halves), and the
+     **all-unscored-run** tooth (K3''). The unscored-node tooth (K3'): a tree holding one `declared == 0`
+     claim and one `declared == 5, passed == 0` claim must **not** report the same `best` for the two, and
+     the report must name the unscored node in words. The all-unscored-run tooth (K3''): a run whose every
+     claim is unscored must be **excluded and named**, not evaluated with an empty `best`.
+   - **K10 · the policy-improvement path is landed but gated, and the gate must not be vacuous.** A proposal
+     may be produced from the replay traces; **adoption requires (a) no-worse on the recorded pool and
+     (b) a ratification record naming its actor**. *Why gated*: the paper's own loop lets a machine rewrite
+
+1 check(s) FAILED -- the criterion is not what the delta says it is.

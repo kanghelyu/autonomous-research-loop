@@ -25,6 +25,22 @@ def _run(path) -> st.Run:
     return st.Run(path).load()
 
 
+def _record_tree(run) -> None:
+    """Append discovery-tree nodes for whatever the last step just recorded.
+
+    Called after `exec`, `dispatch --record` and `add-claim`, so `tree.jsonl` is the
+    tree the engine wrote *as it ran* -- not a reconstruction. Best-effort by design:
+    a node is a view of the logs, so a failure here must never abort a step that has
+    already done its real work; but it is printed rather than swallowed, because a
+    silently missing node is exactly what `ar replay tree --check` exists to find.
+    """
+    from . import tree as _tree
+    try:
+        _tree.record_tree(run.root)
+    except Exception as exc:  # noqa: BLE001
+        print(f"tree: could not record a node ({exc})", file=sys.stderr)
+
+
 def cmd_init(a) -> int:
     run = st.Run.create(a.run, a.question, subject=a.subject,
                         budgets={"max_iterations": a.max_iterations,
@@ -87,6 +103,7 @@ def cmd_next(a) -> int:
 def cmd_exec(a) -> int:
     run = _run(a.run)
     rec = ex.run_script(run, pathlib.Path(a.script), a.artifact, probe=a.probe)
+    _record_tree(run)
     print(json.dumps({k: rec[k] for k in ("artifact", "exit", "out", "out_sha", "duration_s")}, indent=2))
     if rec["exit"] != 0:
         print("stderr tail:\n" + rec["stderr_tail"], file=sys.stderr)
@@ -125,6 +142,7 @@ def cmd_add_claim(a) -> int:
                   f"the difference.", file=sys.stderr)
             return 2
     run.add_claim(claim)
+    _record_tree(run)
     print(f"claim {claim.get('id')} registered")
     return 0
 
@@ -584,7 +602,32 @@ def build() -> argparse.ArgumentParser:
     # than a phase inside one: it is offline, read-only, and contributes to no
     # claim verdict, so it must not be reachable from the battery.
     mb.add_parser(sub)
+
+    # `replay` scores a candidate exploration policy on a run's *recorded* tree --
+    # no execution, no re-evaluation. It is the decision the Dream-RSI port changes:
+    # which outstanding obligations to execute next, how many at once, when to stop.
+    # Everything it prints is exact arithmetic; the pool-bias line is printed with
+    # every comparison, because a replay score cannot see a branch nobody recorded.
+    q = sub.add_parser("replay", add_help=False,
+                       help="score an exploration policy on recorded history")
+    q.add_argument("rest", nargs=argparse.REMAINDER)
+    q.set_defaults(fn=cmd_replay)
     return p
+
+
+def cmd_replay(a) -> int:
+    """Delegate to `scripts/replay.py`, the one source of the replay CLI.
+
+    Loaded by path rather than imported: `scripts/replay.py` is a script beside the
+    package, not a module inside it, and importing it by name would collide with
+    `arlib.replay`. Loading it from its file keeps one implementation.
+    """
+    import importlib.util
+    p = pathlib.Path(__file__).resolve().parent.parent / "replay.py"
+    spec = importlib.util.spec_from_file_location("ar_replay_cli", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.main(list(getattr(a, "rest", []) or []))
 
 
 def main(argv=None) -> int:

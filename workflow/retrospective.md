@@ -79,6 +79,18 @@ A workflow-layer amendment is different: it costs nothing to be wrong, it is
 immediately visible in a diff, and the run that demonstrated it is the best possible
 evidence for it. That is why the retrospective lands those itself.
 
+**A proposed change to how the engine allocates exploration now has a pre-adoption
+test.** `ar replay compare --corpus` scores a candidate policy on the discovery trees
+the recorded runs already carry -- which nodes to execute next, how many at once, when
+to stop -- at zero execution cost, with the incumbent always in the candidate set, and
+it refuses a challenger that is strictly worse on that pool. Read the pool-bias line it
+prints with every comparison: the pool holds only outcomes the incumbent's trajectories
+reached, so *no worse on the recorded pool* is **not** *no worse in the future*. The
+finding still goes to the weekly job (the last row above); what changed is that an
+exploration-policy finding can now arrive with a measurement instead of an argument.
+The mechanism is `references/replay.md`; `ar replay predicts` resolves its own claims
+against the corpus.
+
 ## The steps
 
 1. `$AL issue ...` for every finding, as it is found, with severity and layer. An issue

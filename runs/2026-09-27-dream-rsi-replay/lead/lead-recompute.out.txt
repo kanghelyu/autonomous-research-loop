@@ -1,0 +1,67 @@
+====================================================================================================
+LEAD INSTRUMENT — unit dream-rsi-replay
+====================================================================================================
+  run directories under /home/kanghelyu/TRAE/arl-linux-bundle/workspace-*/ar-run-* : 382
+
+CALIBRATION (must pass before any number below is used)
+  CAL-1  channel names discovered == the frozen eleven : True
+  CAL-2  hand count {'PASS': 4, 'FAIL': 0, 'SKIP': 4} == instrument 4/0/4 : True
+  CAL-3  crossover closed form: V_A-V_B at b2=1 -> 5 (want 5); at b2=3 -> -5 (want -5); at the flip b2=2 -> 0 (want 0); flip at b2/b1 = 2 (want 2) : True
+  calibration PASSED
+
+====================================================================================================
+P1 -- does the corpus yield >= 370 non-empty trees and >= 6000 nodes?
+====================================================================================================
+  trees with >=1 node      : 376      (P1 wants >= 370)
+  provenance rows          : 1753
+  dispatch rows            : 3173
+  claim rows               : 1468
+  NODES (sum of the three) : 6394   (P1 wants >= 6000)
+  and the runs that yield NOTHING, named as a member set (6):
+      ar-run-masa-cubic-half-field-canonical
+      ar-run-masa-formal-pilot-small-inequalities
+      ar-run-masa-gap-algebra
+      ar-run-masa-onebond-all-axes
+      ar-run-masa-per-site-domination
+      ar-run-masa-twosite-general-coupling
+  P1 HOLDS
+
+====================================================================================================
+P3 -- is there a run whose BEST-scoring claim is a thin declaration (declared <= 2)?
+====================================================================================================
+  REVERSAL in ar-run-masa-casus-irreducibilis-real-form:
+     by PASS  : passed=6 declared=7 fraction=6/7
+     by FRACT.: passed=6 declared=6 fraction=1
+  REVERSAL in ar-run-masa-elim-multiplicity-along-locus:
+     by PASS  : passed=5 declared=6 fraction=5/6
+     by FRACT.: passed=5 declared=5 fraction=1
+  REVERSAL in ar-run-masa-numeric-route-excess-diagnosis:
+     by PASS  : passed=6 declared=7 fraction=6/7
+     by FRACT.: passed=6 declared=6 fraction=1
+  claims examined                         : 1468
+  runs whose best claim has declared <= 2 : 3
+  runs where the PASS-ranking and the FRACTION-ranking pick DIFFERENT claims : 3
+      ar-run-masa-math-klocal-per-term-charge: best passed=0 declared=0 skipped=0
+      ar-run-masa-pair-locus-finer-axis-grid: best passed=0 declared=0 skipped=0
+      ar-run-masa-region-certificate-reimplementation-exact: best passed=0 declared=0 skipped=0
+  P3 HOLDS
+
+====================================================================================================
+P2 -- the volume-crossover algebra, on node counts drawn from the real pool
+====================================================================================================
+  the real pool's per-tree attempt counts run from 1 to 31
+  policy A: N=31 kbar=2   policy B: N=1 kbar=1  (equal best)
+  V_A - V_B = b1*(1-31) + b2*(31/2 - 1/1)
+  the objective prefers A over B exactly when b2/b1 > 60/29   (a rational, printed)
+     at b1=1, b2=1: V_A-V_B = -31/2   -> B (careful)
+     at b1=1, b2=10: V_A-V_B = 115   -> A (fan out)
+     at b1=1, b2=100: V_A-V_B = 1420   -> A (fan out)
+  a crossover therefore EXISTS in the algebra for these shapes, and its location is a
+  RATIONAL function of the two policies' (N, kbar) -- so a sweep that reports an optimum
+  which is not this crossover is reporting the objective's bias, not the policies' merit.
+  P2 (algebraic half) HOLDS;  the empirical half (a crossover measured on the real pool
+     through the producer's evaluator) is resolved after the artefact lands.
+
+====================================================================================================
+END — every number above was printed by this run, from the files, with exact rationals.
+====================================================================================================
