@@ -1,25 +1,38 @@
-# 院校配置与模块边界
+# Institution configuration and module boundaries
 
-核心代码共享；院校差异由领域资源和运行配置表达。NUU 与南科大不各复制一套检索／模型／评测实现。
+The core code is shared; institutional differences are expressed through domain resources and runtime
+configuration. NUU and SUSTech do not each keep a copy of the retrieval / model / evaluation
+implementation.
 
-| 层 | 当前模块 | 院校差异 |
+| layer | current modules | what differs per institution |
 |---|---|---|
-| 语料与索引 | CorpusEngine、source_parity | 独立的有来源卡片、全文、索引与许可记录 |
-| 数学路由 | read_domains、router_prompt | 可替换的数学 taxonomy；仅问题驱动 |
-| 检索／重排 | retrieval_engine、注入 callbacks | 检索预算与模型配置；不输入用户姓名或身份 |
-| 生成 | model_transport、run_generation | 本地 endpoint、模型摘要、预算与 runtime |
-| 评审／分析 | blind_packet、safe_judge、join、analysis_core | 独立实验数据、授权范围和预注册方案 |
-| 院校与身份 | institutions profiles | 声明性事实／ACL边界，非数学评分特征 |
+| corpus and index | CorpusEngine, source_parity | separately sourced cards, full text, index and licence records |
+| mathematical routing | read_domains, router_prompt | a replaceable mathematical taxonomy; question-driven only |
+| retrieval / reranking | retrieval_engine, injected callbacks | retrieval budget and model configuration; no user name or identity as input |
+| generation | model_transport, run_generation | local endpoint, model digest, budget and runtime |
+| review / analysis | blind_packet, safe_judge, join, analysis_core | separate experimental data, authorisation scope and pre-registered design |
+| institution and identity | institution profiles | declarative facts and ACL boundaries, not mathematical scoring features |
 
-现有院校profile是声明性合同，**生成器不读取profile，也没有`--institution-profile`参数**。
-当前实际接口为：`--root`、`--encoder-dir`、`--config`、`--tasks`、`--taxonomy`、`--selection-view`、`--output-dir`。
-各院校使用独立数据与输出根；不能把切换profile文件说成已切换语料。
+The existing institution profiles are declarative contracts, and **the generator does not read a profile
+and has no `--institution-profile` argument**. The actual interface today is: `--root`, `--encoder-dir`,
+`--config`, `--tasks`, `--taxonomy`, `--selection-view`, `--output-dir`. Each institution uses its own
+data and output roots; switching a profile file must not be described as having switched the corpus.
 
-NUU已有本地实验语料，但未随GitHub共享。南科大新增profile为空态：无人员信息、无继承NUU的祖先绑定、无已接受领域、硬件或运行事实。尚未调研或采集南科大来源，不声称覆盖已完成。
+NUU has a local experimental corpus, but it was not shared through GitHub. The new SUSTech profile is an
+empty state: no personnel information, no ancestor binding inherited from NUU, no accepted domain,
+hardware or runtime facts. No SUSTech sources have been surveyed or collected, and no claim is made that
+coverage has been completed.
 
-恢复科研后，南科大适配顺序为：公开领域范围→来源与许可→独立卡片/全文资源→可替换taxonomy→索引→独立开发评测。
-数学路由只看问题；身份只承担ACL/隐私隔离/配额。不要将NUU taxonomy复制后改名并声称南科大已覆盖。
+Once research resumes, the SUSTech adaptation order is: public domain scope -> sources and licences ->
+separate card/full-text resources -> replaceable taxonomy -> index -> a separate development evaluation.
+Mathematical routing looks only at the question; identity carries only ACL / privacy isolation / quota.
+Do not copy the NUU taxonomy, rename it, and claim SUSTech coverage.
 
-`test_institution_portability_v0_1.py`验证三个profile、南科大空态以及改变院校标识不影响相同数学taxonomy的投影。该测试不证明南科大真实领域覆盖、完整taxonomy语义校验或生产准入。
+`test_institution_portability_v0_1.py` verifies the three profiles, the SUSTech empty state, and that
+changing the institution identifier does not affect the projection of an identical mathematical
+taxonomy. That test does not prove SUSTech's real domain coverage, full taxonomy semantic validation, or
+production admission.
 
-通用profile校验使用`validate_bytes/validate_profile`；旧validator固定CLI仅是历史两个文件的核验入口。正式runtime、联网权限、身份ACL和部署验收仍是后续事项。
+General profile validation uses `validate_bytes/validate_profile`; the old validator's fixed CLI is only
+a verification entry point for the two historical files. The production runtime, network permissions,
+identity ACLs and deployment acceptance remain outstanding.

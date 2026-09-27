@@ -1,32 +1,67 @@
-# 私有资料交付 — 2026-09-07 / P0299
+# Private material release -- 2026-09-07 / P0299
 
-用户已明确批准在私有项目中与Leo共享真实资料。科研仍停在P0298，没有恢复推理、训练、评审或数学来源采集。本次只做离线归档及GitHub上传。
+The user has explicitly approved sharing real material with Leo inside the private project. The research
+itself is still paused at P0298: no inference, training, review or mathematical-source collection was
+resumed. This delivery is offline archiving plus a GitHub upload, nothing else.
 
-资料放在[私有Release](https://github.com/haozhengding1628/mathatlas-university/releases/tag/checkpoint-p0298-private-data-20260907)，不加入Git源码树。下载需要具有该私有仓库访问权限；Leo须先接受协作者邀请。只有仓库拥有者与已接受邀请的协作者可以通过其GitHub权限访问，不应据此保证无人能再复制资料。
+The material sits in a [private Release](https://github.com/haozhengding1628/mathatlas-university/releases/tag/checkpoint-p0298-private-data-20260907)
+and does not enter the Git source tree. Downloading requires access to that private repository; Leo has
+first to accept the collaborator invitation. Only the repository owner and collaborators who have
+accepted the invitation can reach it through their GitHub permissions, and that must not be taken as a
+guarantee that nobody can copy the material further.
 
-## 分包与用途
+## Packages and their purpose
 
-- `evaluation_records_P0298.zip`：487个真实评测目录文件，以及64个决策/进展/结果Markdown记录、两个历史配置文件和资料说明。含题目、gold、模型答案和控制映射；只用于私有复核，不能作为卡片/embedding来源。逐文件SHA256在包内`BUNDLE_MANIFEST.json`。
-- `corpus_ccby_v1_20260907.zip`：432卡、5,252块、13来源，CC BY 4.0；IACR来源额外核实冻结PDF摘要与采集manifest绑定。仅导出既有文本记录，不包含第三方原始PDF、图片或完整archive。
-- `stacks_gfdl_legacy_2078_v1.zip`：2,078张Stacks卡，独立GFDL包，包含许可全文、归属和修改说明。旧卡上游revision未知；归属核对的固定版本不能冒充卡片来源版本。两个语料包合计2,510卡、5,252块，不覆盖历史全库；原始行字节保留，索引未提供。
-- `weights_recovery.zip`：记录BGE-M3、两套Qwen及GenCDSR实验checkpoint的90项资产标识与哈希，含7个小型原始Ollama对象及只读校验器。没有数GB的主权重；GenCDSR本地训练结果尤其不能由上游下载代替。
+- `evaluation_records_P0298.zip`: 487 real evaluation-directory files, plus 64 decision/progress/result
+  Markdown records, two historical configuration files and a material note. It contains questions, gold,
+  model answers and control mappings; it is for private review only and must not be used as a source for
+  cards or embeddings. Per-file SHA256 values are in `BUNDLE_MANIFEST.json` inside the package.
+- `corpus_ccby_v1_20260907.zip`: 432 cards, 5,252 blocks, 13 sources, CC BY 4.0; for the IACR sources
+  the frozen PDF abstracts were additionally verified and bound to the collection manifest. It exports
+  existing text records only -- no third-party source PDFs, images or complete archives.
+- `stacks_gfdl_legacy_2078_v1.zip`: 2,078 Stacks cards as a separate GFDL package, including the full
+  licence text, attribution and modification notes. The upstream revision of the old cards is unknown;
+  a pinned version used for attribution verification must not be passed off as the card's source
+  version. The two corpus packages total 2,510 cards and 5,252 blocks and do not cover the historical
+  full library; original row bytes are preserved and no index is provided.
+- `weights_recovery.zip`: records 90 asset identifiers and hashes for BGE-M3, the two Qwen sets and the
+  GenCDSR experimental checkpoints, including 7 small original Ollama objects and a read-only verifier.
+  It contains none of the multi-GB main weights; in particular the GenCDSR local training result cannot
+  be replaced by downloading from upstream.
 
-`release_assets_manifest.json`和`SHA256SUMS.txt`列出附件大小和SHA256。四个ZIP合计3,111,992字节；以发布的实际附件为准。没有上传密钥、Python环境、旧全池向量索引或整台机器备份。
+`release_assets_manifest.json` and `SHA256SUMS.txt` list the attachment sizes and SHA256 values. The four
+ZIPs total 3,111,992 bytes; the actually published attachments are authoritative. No keys, Python
+environment, old full-pool vector index or whole-machine backup was uploaded.
 
-## 下载与恢复边界
+## Download and recovery boundary
 
-可以在一个新的空目录中使用GitHub网页下载，或使用已登录的GitHub CLI：
+Download in a new empty directory, either through the GitHub web page or with a logged-in GitHub CLI:
 
 ```text
 gh release download checkpoint-p0298-private-data-20260907 --repo haozhengding1628/mathatlas-university --dir mathatlas-private-staging
 ```
 
-先核对总清单中的附件SHA256，再核对包内文件清单；只向新的暂存目录解压，检查后再配置项目路径。不要覆盖已有原始实验目录，不要自动运行旧脚本，也不要反序列化不可信的`.pt/.pth`文件。
+Verify the attachment SHA256 values from the top-level manifest first, then the in-package file list;
+unpack only into a new staging directory and inspect before configuring project paths. Do not overwrite
+an existing original experiment directory, do not run the old scripts automatically, and do not
+deserialise untrusted `.pt`/`.pth` files.
 
-旧P0298任务、答案、配置与封存记录用于审计。历史同源池是467卡/7,741块，全池2,545卡；许可筛选后输入不同。不能用新卡行直接配旧向量矩阵，也不能修改旧封存目录来冒充成功恢复。重新索引或实验须在用户恢复科研后另建目录并记录新输入哈希。
+The old P0298 tasks, answers, configuration and sealed records are for audit. The historical same-source
+pool is 467 cards / 7,741 blocks against a full pool of 2,545 cards; the licence-filtered input is
+different. New card rows cannot be paired directly with the old vector matrix, and an old sealed
+directory must not be edited to pass as a successful recovery. Re-indexing or further experiments
+require the user to resume the research first, in a new directory, with the new input hashes recorded.
 
-读取gold或条件映射后，对这些条目已不再盲。旧45题/90检索行本来就属于开发集，不能据此宣布独立确认的科研能力增益。已有golden set无需为了分享重复做人审；未来确认集需要独立题目家族和评审权限。
+Anyone who has read the gold or the condition mappings is no longer blind to those items. The old
+45-question / 90-retrieval-row set was a development set from the start, so it cannot be used to
+announce an independently confirmed gain in research capability. An existing golden set does not need
+repeated human review merely because it is shared; a future confirmatory set needs independent question
+families and review permissions.
 
-## 尚未迁移
+## Not yet migrated
 
-尚未打包主模型权重、训练checkpoint本体、旧索引和运行环境。GTM9的32卡/2,175块与BP1的3卡/314块缺少明确的底层内容再分发证据，继续保留本地；来源许可与模型资产许可分别处理。密钥不写入Git或Release；未来需要时单独安全交付。这不是完整可运行的数据镜像。
+The main model weights, the training checkpoints themselves, the old indexes and the runtime environment
+are not yet packaged. The 32 cards / 2,175 blocks of GTM9 and the 3 cards / 314 blocks of BP1 lack clear
+evidence for redistributing the underlying content, so they remain local; source licences and model-asset
+licences are handled separately. Keys are not written into Git or a Release; when needed they will be
+delivered separately and securely. This is not a complete, runnable data image.

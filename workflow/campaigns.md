@@ -204,3 +204,55 @@ frozen for the reasons in `references/protocol.md`; shrinking a claim is legal a
 but it is recorded as a shrink, with the issue that names what was not answered. And a
 campaign does not make a theorem unconditional: the target's hypothesis disappears only
 when the runs that discharge it have closed, not when the campaign around them has.
+
+## 9. Two clauses of the battery a lane reads wrong (landed from `2027-10-12-masa-pnorm-band`)
+
+**The falsification channel cannot make a claim verified.** `counterexample_search` is
+deliberately outside the set of channels that satisfy the battery's independent requirement: it
+is read only to force `failed`. So a claim whose whole evidence is a search stays `open` however
+many points the search checked and however many teeth fired — the search is what would refute it,
+and one of the listed independent channels (or a `lean` block) is what must establish it. A lane
+that finds itself there has a **missing channel**, not a false claim, and the repair is to give
+the claim a channel the battery counts. Measured: this run's first battery was
+`verified=2 failed=1 open=2`, and the two `open` claims had every structural channel `PASS` and a
+search with three firing teeth each.
+
+**A claim whose evidence is a *pair of routes* states the resolution at which they are compared.**
+When a claim is that two computations agree, the agreement is only as strong as the coarsest grid
+in either route, and the lane chooses both grids. Name the resolution in the claim, and make it
+finer than any displacement the lane's own grids can produce — otherwise the reported agreement
+measures the grid, not the mathematics. Measured: this run's two routes first disagreed by `2e-7`
+at `p = 4` because the definition route's interior grid contained the corner at which the two
+coincide, and the coarse argmax landed on the corner; the grid was corrected and the routes then
+agreed to below `1e-45`.
+
+
+## 10. What makes a wave worth running: substance, not residue
+
+A campaign's own success measure is a trap. `SOLVED` counts verified claims, and a verified claim is
+cheap when the question is small -- so a queue left to itself fills with questions that are cheap
+*because* they are small, and every one of them is individually honest. The drift is invisible at the
+level of any single run, which is why the counter-pressure has to live here rather than in a channel.
+
+**The measurement that produced this section.** One campaign reached 377 run directories, 1447
+registered claims and 341 machine-checked rows in its deliverable. At the end of that: the headline
+theorem was still conditional on a single unproved hypothesis, and the class in its central negative
+claim had never been defined. The rows were not wrong. The *question* had drifted into the space where
+rows are cheap.
+
+Two rules.
+
+1. **Aim at a sentence of the target.** A question is worth freezing only if its answer, if true, would
+   make a reader stop believing or stop computing something, and the freeze file names *which* sentence
+   of which artefact it moves. "It closes a residue of an earlier table" is a reason to **stop**, not a
+   reason to freeze -- closing residues is what an instrument does, not what a question does.
+2. **The four substance sentences go in the freeze, not in the paper.** Non-triviality, depth,
+   completeness and consequence (`WORKFLOW.md`, *The substance test*) are written at `SCOPE`. Written
+   then they constrain the work; written at `PAPER` they only describe it, and a description produced
+   after the fact always fits.
+
+The pressure to watch is **the queue's own momentum**: a fast, well-instrumented lane produces markers
+faster than it produces results, so an empty `CLAIMED/` feels like failure and a full table feels like
+progress. Neither is evidence. The only thing that distinguishes a substance-bearing wave from a
+residue-closing one at launch time is the `Moves:` line, which is why the freeze template requires it
+and why a wave that cannot fill it should not be launched.

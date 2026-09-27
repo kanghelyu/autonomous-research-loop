@@ -632,7 +632,7 @@ must not be reported as a verified identity.
 
 The drift this addresses is not a defect in any claim. Each round can be correct, every
 channel can pass, and the *set* of claims can still have become a neighbouring problem --
-invisible to every guard that is local to a claim. Four pieces, one file:
+invisible to every guard that is local to a claim. Five pieces, one file:
 
 - **`ar init` copies the question verbatim into `anchor.json`.** Nothing downstream retypes
   it and `ar anchor` will not overwrite it; if the copy and `run.json` diverge, `ar status`
@@ -657,6 +657,17 @@ invisible to every guard that is local to a claim. Four pieces, one file:
   must reach the declared scope. `G7` is derived from the file on every read and
   `ar gate --gate G7` is refused, so the gate that ties the claims back to the question is
   not closable by the run it audits.
+
+- **`S1`--`S4` belong in the same file, and they are the one piece the engine cannot yet
+  carry.** The substance test above requires the four sentences in `anchor.json`; `ar anchor`
+  has no flag for them, `arlib/anchor.py` writes only the sharpened question, the criterion,
+  its scope and the discharge, and `state.py` decides `SOLVED` from channel verdicts alone ---
+  so a run that follows the CLI exactly records **none** of them (measured: **0 of 381**
+  `anchor.json` in one campaign, 2026-09-26). Until the engine has the slots, **the freeze file
+  is the carrier** and the campaign checks them there. Filed as an engine issue. The guard
+  belongs on the anchor object rather than on the CLI, for the same reason `G7` is derived from
+  the file instead of settable: a guard a caller can step around by importing the library is
+  not a guard.
 
 What this buys, and what it does not: the engine checks that the cited claims passed the
 battery, that at least one reaches the declared strength, that the criterion has not moved,

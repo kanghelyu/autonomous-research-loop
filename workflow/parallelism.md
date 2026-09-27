@@ -4,6 +4,10 @@ A run that leaves the machine idle is a run that is slower than it has to be —
 **cores are not the budget on this class of machine: memory is.** The measurements below
 are the reason this file exists, and the policy is a consequence of them, not a taste.
 
+**This file sizes workers inside a run.** For how many *agents* to run at once — and why a
+serial queue of pre-frozen questions beats a fan-out of delegates over dependent work — see
+`workflow/campaigns.md`.
+
 ## The measurements that set the budget
 
 Taken on this host (20 cores, 16 GB RAM, 15.5 GB swap of which 11.1 GB is zram; the machine's

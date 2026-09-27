@@ -11,7 +11,7 @@ command, it is idempotent, and it is part of closing the run rather than a forma
 ```sh
 python3 "$WS/scripts/archive_to_obsidian.py"
 # vault location (default shown; override with ARL_OBSIDIAN)
-#   ~/Documents/Obsidian Vault/ARL-科研运行记录/
+#   ~/Documents/Obsidian Vault/ARL-research-run-log/
 ```
 
 The script reads the ledger (`runs/<id>/RECORD.md`, `retro/<id>.md`, `registry.jsonl`,
@@ -22,10 +22,10 @@ never changes a verdict: it is a mirror, not a channel.
 
 | file | contents | who reads it |
 |---|---|---|
-| `ARL 科研运行记录.md` | index: run x terminal state x verified count x link | the human |
+| `ARL-run-log-index.md` | index: run x terminal state x verified count x link | the human |
 | `runs/<run-id>.md` | one note per run, carrying its retrospective | the human, and the next scoping agent |
-| `教训与库事实.md` | cross-run lessons: library facts, engine conventions, methodology | **every run, before writing Lean** |
-| `引擎问题台账.md` | the issue ledger, for the weekly job | the weekly job |
+| `lessons-and-library-facts.md` | cross-run lessons: library facts, engine conventions, methodology | **every run, before writing Lean** |
+| `engine-issue-ledger.md` | the issue ledger, for the weekly job | the weekly job |
 
 ## Where a lesson goes
 

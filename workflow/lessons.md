@@ -2,7 +2,7 @@
 
 Every item below cost at least one run a compile cycle or one **false fidelity FAIL**. A run reads
 this file before writing Lean (the archive script renders it into the Obsidian vault as
-`教训与库事实.md`). It is the repository's single source of truth for these facts; do not keep a
+`lessons-and-library-facts.md`). It is the repository's single source of truth for these facts; do not keep a
 second copy.
 
 ## The library (Mathlib, pinned by the workspace)
@@ -32,7 +32,8 @@ second copy.
 | a driver that `cd`s and then calls `ar` by a relative path | whole stretches of the phase chain silently do not run | call `sh "$WS/scripts/ar"` by absolute path |
 | the HYPOTHESIS phase without its `ar lit` pass | G2 refuses | record every phase's `ar lit` before closing its gate |
 | `ar finish` **fixes** the terminal state at the moment it runs, and G7 is derived from `anchor.json` | a run whose claims all pass but whose discharge (`ar anchor --met`) is recorded *after* `ar finish` is written down as `PARTIAL` and stays that way until `ar finish` is run again (demonstrated by run `2026-09-30-masa-maxrelation`: PARTIAL -> `--met` -> re-`finish` -> SOLVED) | order: `ar anchor --met` -> `ar finish` -> `ar render`; if the order was already broken, re-run `ar finish` (it recomputes via `decide_terminal`) |
-| the Lean channels return **SKIP**, not FAIL, when mathlib is not discovered — and `find_mathlib()` does not look in `~/lean-mathlib4` | a battery run reports every claim `verified` at a *reduced* scope (`finite`), with nothing red; `G7` is the only guard | set `AR_MATHLIB`/`AR_LAKE` explicitly — a non-interactive shell does not source `~/.bashrc`, where this host keeps them (concrete values in `$WS/LOCAL.md`): `export AR_MATHLIB="$HOME/lean-mathlib4" AR_LAKE="$HOME/.elan/bin/lake"`. Re-run `ar verify` and check that `lean_kernel=PASS`, not `SKIP` |
+| the Lean channels return **SKIP**, not FAIL, when mathlib is not discovered — and `find_mathlib()` does not look in `~/lean-mathlib4` | a battery run reports every claim `verified` at a *reduced* scope (`finite`), with nothing red; `G7` is the only guard | set `AR_MATHLIB`/`AR_LAKE` explicitly, or invoke the engine through the bundle's `ar-linux`, which now resolves all four and prints each substitution on stderr: `export AR_MATHLIB="$HOME/lean-mathlib4" AR_LAKE="$HOME/.elan/bin/lake"`. **The cause is not merely "a non-interactive shell does not source `~/.bashrc`"** — it is that `~/.bashrc` *returns* at its own head (`case $- in *i*) ... *) return`), so this host's exports at its line 118, and `setup-linux.sh`'s step 5 which writes them below that return, are both unreachable from any shell an agent runs. Re-run `ar verify` and check that `lean_kernel=PASS`, not `SKIP`
+| `AR_PYTHON` unset silently disables **every symbolic channel** | the engine takes whichever `python3` is first on `PATH`; here that is `~/.workbuddy/binaries/python/versions/3.13.12/bin/python3`, which has no `sympy`, so `ar` warns once and every identity claim stays `open` — and a run with an `open` claim cannot reach a terminal state, so an end-to-end fixture reads as broken engine code rather than as an unset variable (measured 2026-09-25: `install-check.sh` 13 passed / 4 failed with nothing exported, 20 passed / 1 failed with the four supplied; two of those four failures were this one cause) | export `AR_PYTHON=/usr/bin/python3` (3.14, sympy 1.14.0 and numpy present), or invoke through `ar-linux`, which probes for sympy instead of trusting `PATH` |
 | `ar exec --script` resolves the path against the **caller's** cwd, not the run root | `exit=2`, `wrote_output=False`, and then a `FileNotFoundError` from the provenance layer | pass an absolute script path |
 | dispatch lines are keyed to the phase the run is **in** when they are recorded, and a phase's gate checks its own key | roles recorded "early" (while still in the previous phase) leave the gate refusing with "the roles the plan asks for in the X phase were neither dispatched nor declared inline", although they were recorded minutes earlier (cost two gate refusals across runs `2026-09-30-masa-maxrelation` and `2026-10-01-masa-critical-tie`) | record each phase's roles **after** `ar phase --to <that phase>`; if the gate already refused, move back with `ar phase --to <that phase>`, re-record, close the gate, and advance again |
 
@@ -374,3 +375,329 @@ second copy.
   [MvPolynomial.eval_zero]` handles it. And a sum of zeros is `Finset.sum_eq_zero (fun k _ => by simp)`
   rather than `by simp`, which reports "`simp` made no progress" when nothing in the goal is a `simp`
   lemma's shape.
+
+## Runs 33–37 (2026-09-23) — the "last gap" was a framing error, and a family name can hide a refutation
+
+**1. Verify that the named "last gap" is a gap before attacking it.** Two rounds recorded the
+"semialgebraic dimension statement" as the shared last obstruction of `(RH)` and `dim L < dim V`. What
+the genericity argument actually consumes is the *weakest* consequence of it — the complement of the
+tie set is dense — and that follows from an elementary multivariate fact (a nonzero real polynomial has
+empty-interior zero set and dense complement), which is kernel in one run. **Write the weakest form of
+each obstruction down first; the strongest form may be neither needed nor reachable.**
+
+**2. A family name in the prose can be out of step with the Lean file, for rounds.** Run
+2026-10-16's `two_body_vertex_bound` is about the **sum-of-squares** functional
+`Fval = Σ h²u + Σ J²uu`; three sentences of the paper called it "the general two-body corner
+reduction". For a general `J_ij` it is **false** (an explicit witness gives 4 against 1, with the gap
+equal to the cross term of the square). **Check, for every kernel attribution, the family the Lean
+statement quantifies over** — a word like "general" is where a refutation hides.
+
+**3. An assembly run's conclusion can be weaker than the paper's wording.** Run
+`2026-10-23-masa-tie-unique`'s Z4 gives the inclusion of the exceptional set in the tie union **without**
+restricting the pairs to the active labels; the theorem needed the restricted form, which is a three-line
+argument on top of Z2 and V3, not a kernel claim. The run recorded the gap as its ISSUE-2, which is what
+made the paper's proof honest. **An assembly claim that is *slightly* weaker than the target is the norm;
+name the difference in the claim's gaps.**
+
+**4. Path errors produce silent false passes.** Two of them in one round: (a) the weak-tactic probe run
+with a **relative** path under `cwd=$AR_MATHLIB` compiled a file that does not exist and reported
+"every weak tactic closes every statement" — three FAILs (the fix: absolute paths, and attribute the
+compiler's errors by line range); (b) `ar init` was called with a run directory **inside the shared
+engine repository** instead of the sibling artifacts tree `$WSW`, which splits a run's state across two
+trees. Both are recorded in the ledgers.
+
+**5. A review artifact must freeze the revision it reviewed.** The note was edited three times while the
+audit ran (2511 → 2733 lines), so its line numbers describe a revision that no longer exists; the audit
+kept them and said which. **Record the sha256 of the reviewed revision in the report.**
+
+## Round 41 (2026-09-23, second wave) — five lessons
+
+**1. A declaration in term mode silently disables the engine's statement-fidelity channel.** Both
+`arlib/roundtrip.py` (it splits the target at `:= by`, and reports "target theorem not found" otherwise)
+and every `weak_probe.py` derived from the template locate a statement by searching for `:= by`. A
+declaration proved as `:= ⟨…⟩` compiles perfectly and passes the kernel channel, while the roundtrip and
+the weak-tactic probe report `!! <name> not found`. **Check the form of every registered declaration before
+the freeze; the fix (rewrite as `:= by` + `refine`/`exact`) leaves the statement byte-identical.**
+
+**2. A placeholder in a claim template manufactures a false FAIL.** The template value
+`roundtrip.informal` was a fixed sentence containing no digits, while `roundtrip_compare` requires every
+numeral of `roundtrip.original_nl` to appear in `roundtrip.informal`
+(`lost = sorted(_numbers(original) - _numbers(informal))`). Any claim whose statement mentions a site index
+(`n1`, `n2`) therefore failed with "back-translation dropped numbers from the original: [2]" while the
+kernel had already PASSed. **Record the back-translation with `ar roundtrip` as a real sentence; never
+leave the template's placeholder in a claim.**
+
+**3. A tooth whose polarity is wrong can never fire.** In the delivered `cubeproj_check.py` two teeth had
+`false` and `refuted` inverted relative to the script's own `all(refuted and not false)`, so
+`checks.all_teeth_refuted` could never be true and the artifact reported `pass = false`. The data,
+arithmetic and statement texts were all correct — only the two boolean fields were inconsistent. **Either
+generate the pair mechanically as `refuted = not false`, or self-check that the conjunction is satisfiable
+before the artifact is written.**
+
+**4. A count sentence read by a script is an interface, not prose.** The audit's resolver reads the note's
+count with a regular expression over English number words and fails the channel when the parse is `None`;
+inserting an explanatory clause between the numbers, or wrapping the line, silently breaks it while the
+paper reads better. **Keep sentences that a checker parses in the shape that checker is known to read.**
+
+**5. A packaging rule can silently drop whole files.** `make-supplementary.sh` globbed only `scripts/*.py`
+per run, so every channel script kept under `artifacts/scripts/` (the note-audit's two resolvers, and the
+`*_recompute.py` of a dozen runs) was missing from the bundle and the repository — while the bundle's own
+README claimed the numeric layer "one directory per engine run: the run's numeric script". **A bundle
+self-check should assert that every row of the machine-check table has its script inside the bundle.**
+
+## Round 43 (2026-09-23, third wave) — five lessons
+
+**1. `ar exec`'s artifact id *is* the output path, so the runbook's line order can manufacture a false
+FAIL.** `ar exec --probe` keeps the artifact id the caller passes and writes
+`artifacts/out/<artifact>.json`; following "base exec, then `--probe` with the same id" therefore makes
+the probe overwrite the recorded baseline, and `probe_sensitivity` then compares the probe against itself
+and reports *"byte-identical under perturbation; suspected hardcoding"* for a script that computes
+honestly. **Use `--artifact <NAME>.probe` for the probe run** (ids ending `.probe` / `.rerun_a` /
+`.rerun_b` are ephemeral by design). Fixed in the runbook; recorded as ISSUE-3 of
+`2026-10-31-masa-two-qubit-coupled`.
+
+**2. The template's `roundtrip.informal` placeholder produces a false FAIL for the second wave in a
+row.** `roundtrip_compare` requires every numeral of `roundtrip.original_nl` to appear in
+`roundtrip.informal` (`lost = _numbers(original) - _numbers(informal)`); a claim whose prose mentions
+`E3` therefore fails on the digit `3` while the kernel had already PASSed. Both runs of this wave hit it
+and both recorded it. **Write a genuine back-translation with `ar roundtrip`; the placeholder is a trap.**
+
+**3. A defect fixed once in a delivered script can be reintroduced by copying the script.** The
+`weak_probe.py` copied into a run again carried the relative-path defect (compiling a file that is not
+there, under a different working directory) and reported "all fourteen weak tactics closed both
+statements" — the same false verdict the earlier round had recorded. **A copied checker needs its own
+first-run sanity check: if every probe "passes", something is wrong with the probe, not with the
+mathematics.**
+
+**4. A hypothesis that *implies* the target but is stronger can be false, and then it is not a gap.**
+The literature pass proposed a rank condition (transversality of the 1-jet evaluation map over
+`𝒱 × X`) as "the missing lemma", noting that it implies `(RH)`. It is in fact **false**: at `K = 1` a
+one-body `V` has a positive-dimensional set of degenerate critical points, so the all-critical-points
+statement cannot hold — and a maximiser-only version does not follow from the fixed-manifold
+jet-bundle argument, because the maximiser locus depends on `V`. **Before adopting a condition as the
+target of a round, check that it is satisfiable — ideally by trying to refute it first.**
+
+**5. When the parameter enters nonlinearly, the transversality route needs a manifold it does not
+have.** The mismatch in the cited generic-Morse theorem is not "the manifold" nor "Morse versus strict
+maximum": it is that the theorem buys surjectivity from *linearity in the coefficients*, while
+`V ↦ Φ_V` is quadratic. That does not make the quadratic case harder in the same way; it makes the
+standard route inapplicable, and the paper's own variational route (the open condition `eq:drop` at one
+maximiser) the one that is actually being pursued. **Say which mechanism is being used, not just which
+theorem is missing.**
+
+## Round 45 (2026-09-23, fourth wave) — three lessons
+
+**1. A folded signature lets the anchor check pass on a fragment.** The engine's `extract_statement`
+truncates a declaration at its first continuation line, so a signature split over two lines is read only
+in part — and the anchor check can then "pass" while verifying a fragment of the statement. **One-line
+signatures are an interface, not a style.** Filed at layer `engine` by
+`2026-11-03-masa-density-pullback` (its ISSUE-5); both runs of the wave were rewritten to single lines.
+
+**2. An "in both directions" claim has an exhaustive leg that needs the uniqueness hypothesis.** For the
+graph family the forward leg (a cube maximiser lifts to a projective maximiser) holds unconditionally,
+while the reverse *exhaustiveness* holds only under strict uniqueness of the vertex maximiser — otherwise
+a tie face lifts to projective maximisers that are not sign-orbits of vertices. The run put that
+hypothesis **inside the claim**, not in a comment. **State the hypothesis of the leg that needs it where
+the leg is stated.**
+
+**3. A tooth can be structurally unable to fire under the probe branch.** One run's `AR_PROBE=1` branch
+swapped a tilted grid vector for another, dropping the off-axis point, which made
+`shell_has_off_axis_points` impossible to satisfy under the probe — the check looked like a failure of the
+script rather than of the probe design. **Self-check the probe branch: every check that must hold in the
+baseline must still be able to hold under `AR_PROBE=1`.**
+
+## Round 59/60 (2026-09-24, ninth wave) — one lesson, and it is about process, not mathematics
+
+**Two firings of the same automation can start in the same minute, and `ar init` is destructive on an
+existing run directory: a second session's `ar init --run <dir>` resets an in-flight run to SCOPE.**
+`state.Run.create` (`ARL/scripts/arlib/state.py:114`) builds the layout with
+`mkdir(parents=True, exist_ok=True)` and then writes `run.json` with `phase: "SCOPE"`, `iteration: 0`,
+`terminal: null` — there is no guard on an existing directory, and `ledger.py open` is an append that a
+second session can repeat for the same id. So nothing in the engine keeps two concurrent firings apart;
+the only protection is that each firing *looks before it writes*.
+
+The ninth wave hit this twice. On R59 (`2026-11-16-masa-assembly-regime-thin`) two sessions drove the same
+run directory concurrently and each overwrote the other's `mkclaims.py` and numeric script (that run's
+ISSUE-2, severity high). On the next firing, the other session had already opened R60
+(`2026-11-17-masa-rh-n3-search`, `open` + `ar init` at 04:11:11, `review/SCOPE.md` 04:11:36,
+`review/LITERATURE.md` 04:12:29, phase HYPOTHESIS at 04:12:35) and was writing it, so the later firing
+**yielded**: it wrote nothing into that directory, took no lock it did not hold, and reported instead.
+
+**The rule, which the launch recipe should carry:** before a run, `grep <id> runs/registry.jsonl`, read the
+run dir's `run.json` phase and the age of the last beat in `progress.log`, and take an exclusive lock on
+the run id (`flock -n /tmp/masa-run-<id>.lock -c '<launch recipe>'`, the same device the Lean compiles
+already use) — then, if the id is already recorded, or the last beat is younger than ~30 minutes, or the
+lock is taken, **move to the next unclaimed run, or yield and report**. Never call `ar init` on a directory
+that exists. Never let two firings reach the landing cascade at once: the note has exactly one writer, and
+a double cascade means two note rows, two version bumps and a bundle whose counts describe neither.
+
+## Round 63+ (2026-09-24, tenth wave) — five lessons, and they are about the orchestration shape
+
+**Orchestration shape is chosen by the task's decomposability, not by how many hands are available.**
+Same project, same afternoon, same questions: one lead with four parallel delegates (12:28–13:35) landed
+**no** run and the IDE host crashed **six** times (`Crash-Log/crash-report-main-*.json`,
+`childProcess.name=extensionHost-N`, `exitCode=132`/SIGILL, every 5–16 minutes); three independent agents
+each driving a serial queue of pre-frozen questions (13:48–14:14) landed **six** runs (5 SOLVED /
+1 PARTIAL, 26 claims) with **zero** crashes. A crash is not a lost step: it destroys the in-flight turn,
+and a delegate whose turn died goes silent — its session survives and it does not resume itself.
+Containment: commands ≤60 s, no critical path behind a long-lived connection, one file landed per
+≤20 minutes per agent, and position reconstructed from disk (`ar status --run`, `ls review/`,
+`tail progress.log`, the launch table) rather than from messages.
+
+**Size a package in runs, not in hours.** `--budget-min` is a ceiling, not an estimate. Frozen
+verification questions cost **3–16 minutes** each here (median ≈ 9), so "ten hours per agent" bought three
+runs and both queues stopped a third of the way in. The real bottleneck is the **frozen-question
+inventory**: freeze 30–50 of them before the campaign starts.
+
+**A route table without a stop condition is read as a checklist.** The brief must say, in words, "run N
+questions or exhaust the budget, whichever comes first; when one run closes, launch the next; do not stop
+to report, and do not wait for me". Both queues in this round stopped early because their brief described a
+journey rather than a quota.
+
+**A delegate spawned from a read-only agent type fails at its first action and reports nothing.** The
+`code-explorer` type carries no shell and no write tool; four writers were lost for thirty minutes before
+the type was replaced with a purpose-built `run-writer`. Spawn delegates only from a type with shell and
+file-write access, and verify progress by reading the run directory — never by waiting for a message.
+
+**Never `ar init` a directory that exists, and never write outside the single-writer lock.**
+`tooling/launch-run.sh <slug>` plus `tooling/run-lock.sh <slug>` are the reference implementation: the
+launcher refuses (rc=3) on an existing directory and holds the lock across `ledger.py open` and
+`ar init`. In this round that lock is what let six runs land from three agents with no writer collision —
+including a run that had to be re-launched as `-b` after its parked predecessor burned its wall clock
+(`EXHAUSTED`, no deliverable, recorded as such rather than silently reused).
+
+## The 8-hour window (2026-09-24, eleventh wave) — the host crash is survivable, not avoidable
+
+Eight hours, one campaign, **98 runs landed**, the note grown by 98 machine-verified rows (115 → 128
+pages), the ledger going 76 → 174 runs with all records complete at close. Four SIGILL crashes inside the
+window; **zero work lost**. The lessons are about what the crash ledger actually shows, which is not what
+the previous wave assumed.
+
+**The crash ledger does not support a process-count theory, and this file's own earlier reading was
+too strong.** `tooling/crash-ledger.py` records, per crash, the number of live utility processes at the
+moment. Ranked: `exitCode=132` (SIGILL) events occurred at live counts **2, 13, 14, 16, 17, 19, 22, 25** —
+including at 2. Inside this window the four crashes (15:51, 16:07, 19:13, 20:04 local) sat at 25, 13, 16,
+19. What the data *does* show is **bursting**: seven 132-crashes in 110 minutes (03:46–05:35 UTC), then a
+five-hour quiet stretch, then two more, then **3.5 hours with none** while two lanes ran flat out. So:
+do not buy throughput with a causal theory of the crash — buy it with disk state. The honest causal
+statement is "bursty and unexplained"; the honest engineering statement is the next lesson.
+
+**Crash immunity is three layers, and only the first two are outside the agent.** (1) `setsid nohup sh
+tooling/watchdog.sh &` — a detached heartbeat that keeps writing when the extension host dies (it is not
+in that process tree), one line every 300 s plus an alert when `claimed>0 & 25 min no writes`. (2) A
+scheduled tick (IDE automation, `FREQ=HOURLY;INTERVAL=1` with `validUntil`) that re-derives its
+recommendation from disk and re-spawns only when the claimed markers say nothing is in flight — **one
+working directory per schedule entry**, or the trigger fires once per registered directory and you get a
+sixth writer (the ninth wave's accident). (3) A **stateless orchestrator** whose every command is ≤60 s:
+a crash then costs one poll, not the window. Across four crashes this window lost zero runs, and the
+difference from the tenth wave is entirely this and the fleet size.
+
+**Never put the schedule inside one long command.** The window's first stoppage had a single cause: the
+orchestrator drove it with `sleep 880` inside one tool call, so the whole 8-hour schedule lived in one
+crash-exposed turn. The engine was fine — five runs were advancing at that moment. Long command = one
+crash destroys the command; short command = one crash costs one step.
+
+**`ledger.py check` FAILs while an open run has no outputs yet — that is the normal in-flight state, not
+a problem.** The window's own monitoring first reported it as a fault and nearly triggered a false alarm.
+Read "in flight" from `tooling/queue/CLAIMED/`, which is authoritative, and treat the check's exit status
+as advisory only.
+
+**`ar status --run` dies on a non-JSON line in `progress.log`.** A lane appending human-readable step
+lines to `progress.log` makes the engine's own status command raise. Per-step prose belongs in
+`progress-lane.log`; the JSON file stays machine-only. Also `touch $RUN/review/.keep` after each step so
+the staleness detector sees activity.
+
+**`ar verify` exits 0 even when the battery reports failures.** Read the battery's `verified=N failed=M`
+line, never the exit code — this file said so before, and the window re-confirmed it at cost: a run
+reported green by exit status while its battery had failed.
+
+**A stale `OPEN` marker is worse than an empty queue.** Slugs already in `DONE/` that still sit in
+`OPEN/` make a lane claim them, then `launch-run.sh` refuses (the run directory exists) and the lane
+stalls instead of taking the next question. Three such markers had to be cleared by hand before the last
+two lanes were spawned. **Reconcile `OPEN` against `DONE` before every spawn wave.**
+
+**The cascade's self-check is a single invariant: `rows == DONE`.** Every machine-verified row in the
+note corresponds to exactly one landed run. It held at 98/98 for the whole window, was checked after
+every insertion, and caught two mistakes immediately (a row inserted without its run, and a run landed
+without its row). Cheaper and stronger than any audit for this class of error.
+
+**Two LaTeX costs that arrive only when the table grows.** Past ~70 rows the machine-verification table
+spills off the page: it must be a `longtable`, not a `longtable`-less `table`/`tabular`. And an
+identifier written in backticks with an underscore (`eTerm_mono`) inside text mode produces a
+`Missing $ inserted` cascade — 100+ errors from one phrase; wrap it in `\texttt{}` and escape the
+underscores. Compile **twice** and require `!` count 0 *and* `undefined` count 0: a single compile's
+"undefined references" are the previous aux file, not a defect.
+
+**Any number in the prose must be regenerated from the ledger, never carried by hand.** The note's
+count sentence ("one hundred fifty-four runs, five hundred thirty-one registered claims…") drifted for
+six hours with no attributable event, and by close it was wrong in all four numbers. It is now produced
+by a script that reads `runs/registry.jsonl` and the per-run `claims.jsonl` and writes the English words
+itself. A hand-maintained count is a claim with no evidence behind it.
+
+**Cascade packaging has three traps, all of which fired.** (1) Rebuilding `supplementary/` must not
+begin with `rm -rf` of the old tree: the host's delete guard stops at 500 files per batch, so `mv` the
+old tree aside and rebuild. (2) `cp -a supplementary/. verification-repo/` **overwrites the repository's
+`README.md`** with the bundle's copy — restore the header, re-pin the sha256, bump `CITATION.cff`, then
+confirm `git status -sb` reads `## main...origin/main` with no ahead/behind. (3) The bundle's sha is the
+paper's pin, so it must be taken *after* the last note edit, not before.
+
+**A lane can burn a run by declaring the wrong anchor scope, and the anchor is hash-frozen.** One run
+closed `PARTIAL` with 3/3 claims verified because its lane wrote `ar anchor --scope kernel` on a
+finite-census question — a census can only ever reach `symbolic`, so the criterion was unreachable from
+declaration. The claims were fine; the *declaration* was not, and the engine rightly refused to repair
+it after the fact. Freeze the scope at the same moment as the question, and pick the scope the channels
+can actually reach.
+
+
+## What the loop was missing: the question "is it worth being true?"
+
+Recorded 2026-09-25 by an orchestrator session, on the direct instruction of the project's author, after
+`scripts/check_docs.py` failed on the contract itself: *`WORKFLOW.md` is 839 lines, over its 820-line
+budget: move rationale into `references/` or `workflow/` rather than extending the contract.* The
+overrun was entirely process. Searching those 839 lines for a criterion on the **result** returned five
+hits, all of them the phrase "the core non-trivial proof or computation" -- a pointer to *which part of
+the work is hard*, never a question about whether the answer was worth having. `workflow/` held zero
+occurrences of *non-trivial*, *novel*, *significant*, *depth* or *referee*.
+
+**What the omission cost, measured.** One campaign ended at 377 run directories, 1447 registered
+claims and 341 machine-checked rows -- with its headline theorem still conditional on a single unproved
+hypothesis and the class in its central *negative* claim never defined. Every row was `verified`. The
+engine could not distinguish 341 results from 341 verifications of eleven results, because the only
+question it asked was whether each claim held.
+
+**Why it is structural.** The battery's gradient points at the cheap thing: a declared `sympy` identity
+is easy to make true, a general theorem is expensive, and `SOLVED` counts claims. Left alone the loop
+maximises verifications per unit budget -- a textbook Goodhart failure in which *verified* became the
+target. The queue compounded it: an empty `CLAIMED/` reads as failure, so a fast lane stays busy by
+freezing cheap questions, every one of them individually honest.
+
+**Landed, in three places.**
+
+| where | what |
+|---|---|
+| `WORKFLOW.md`, **The substance test** (read first) | four sentences -- `S1` non-triviality, `S2` depth, `S3` completeness, `S4` consequence -- recorded in `anchor.json` at `SCOPE`, hashed with the freeze, printed beside the result; the `SOLVED` row of the terminal table now requires them; four substance rows added to the laziness audit |
+| `workflow/campaigns.md` §10 | the campaign-level half: aim at a *named sentence of the target*; "it closes a residue of an earlier table" is a reason to stop, not to freeze |
+| this entry | the record, and the provenance of the contract text compressed to make room inside the 820-line budget |
+
+**The enforcement is engine work and is deliberately not patched here.** `arlib/state.py`
+`decide_terminal` and the `G7` discharge would have to require the four sentences; that goes to the
+issue ledger with `--layer engine`, per the layer boundary in `WORKFLOW.md`.
+
+**Provenance of the text removed from the contract.** Each paragraph below was compressed to one line in
+`WORKFLOW.md` because it is an incident rather than contract; the detail lives here.
+
+- *The `PARTIAL` divergence.* `Run.decide_terminal` returns `None` while *any* claim is `open`, so the
+  "some verified and some open" half of the `PARTIAL` row is unreachable from the CLI; a run with an
+  unrepairable open claim stays in flight until the wall clock forces `EXHAUSTED`. A run that reaches
+  that state says which of the two it is in and files it (`--layer engine`) -- do not let a positive
+  result be rendered as a negative one. Demonstrated by run `2027-10-11-masa-exception-orbit` (ISSUE-1).
+- *The weak-tactic probe.* `roundtrip.too_weak_probe` replicates the **last** declaration in the file,
+  so every other registered statement gets no probe and its "no weak tactic closes it" is unbacked.
+  Build one replica per weak tactic per registered name locally, and attribute compiler errors to
+  replicas by line range rather than by searching the message for the declaration name -- run 20's first
+  probe reported every tactic as having closed every statement.
+- *The unbounded script.* Two scripts of a closed run held 2 cores and 6.3 GB for another hour and the
+  kernel's `earlyoom` killed one of them with the host at 8.46 % memory free.
+- *The first literature sweep.* `ar gate --ok true` refuses (exit 2) without a recorded pass for the
+  phase, because the initial LITERATURE sweep was broad and did not yet know the concrete sub-questions
+  the proof would raise.

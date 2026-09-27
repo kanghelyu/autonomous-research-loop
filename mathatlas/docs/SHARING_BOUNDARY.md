@@ -1,23 +1,57 @@
-# 私有共享边界
+# The private sharing boundary
 
-本仓库为私有协作项目，不是整台电脑或全部科研数据备份。2026-09-07用户追加授权真实题库、答案、语料、权重与密钥可私有共享；本次实际交付范围见[资料说明](PRIVATE_DATA_RELEASE.md)。以下区分源码树与Release资产，而非继续把所有真实数据视为未授权。
-`share_manifest.json`逐文件列出共享范围；`.gitignore`默认拒绝其余文件。
+This repository is a private collaboration project; it is not a backup of the whole machine or of all
+research data. On 2026-09-07 the user granted an additional authorisation for real question banks,
+answers, corpora, weights and keys to be shared privately; the material actually delivered under that
+authorisation is set out in [the material note](PRIVATE_DATA_RELEASE.md). The distinction drawn below is
+between the source tree and the Release assets -- it is not a claim that all real data remains
+unauthorised.
+`share_manifest.json` lists the shared scope file by file; `.gitignore` rejects everything else by
+default.
 
-包括：当前检索/路由/重排/生成/安全盲评/分析代码、纯合成测试、依赖清单、院校声明性配置与简明状态文档。
+**Included:** the current retrieval/routing/reranking/generation/safe-judging/analysis code, pure
+synthetic tests, the dependency manifests, the declarative institutional configuration, and the concise
+status documents.
 
-Git源码树不包括：API密钥或凭据、隐藏任务/gold、私有研究笔记、真实答案和评分、模型权重、嵌入索引、运行缓存、来源/卡片/全文，以及把真实题目或gold编码在源码中的旧任务生成器。已授权的真实资料使用单独私有Release资产，不扩大Git默认白名单。
-旧API入口和旧身份驱动数学路由方案也不作为当前可执行入口发布。
+**Not in the Git source tree:** API keys or credentials, hidden tasks/gold, private research notes, real
+answers and scorings, model weights, embedding indexes, run caches, sources/cards/full text, and the old
+task generators that encode real questions or gold in source. Authorised real material uses separate
+private Release assets and does not widen the Git default whitelist.
+The old API entry points and the old identity-driven mathematical-routing schemes are likewise not
+published as current executable entry points.
 
-少量代码/文档引用本地数据目录，不表示这些数据已上传。NUU空态profile的祖先hash是历史来源定位元数据，仓库不含对应人员名册；南科大空态无该继承关系。
+A small amount of code or documentation refers to local data directories; that does not mean those data
+have been uploaded. The ancestor hash of the empty-state NUU profile is historical provenance-location
+metadata, and the repository contains no corresponding personnel roster; the SUSTech empty state has no
+such inheritance relationship.
 
-源码中的测试题、预期值及`FAKE_TEST_ONLY`等是合成契约测试数据，不是私有确认题或可用凭据。评分格式回归改用独立纯fixture，不导入旧评分器或任务生成器。
+The test questions, expected values and `FAKE_TEST_ONLY` markers in the source are synthetic contract
+test data -- they are not privately confirmed questions and not usable credentials. The scoring-format
+regression now uses independent pure fixtures and imports neither the old scorer nor the old task
+generator.
 
-本次对staged实际字节执行白名单、扩展名/体积/链接、常见凭据模式检查；这不是绝对无泄漏保证。提交前仍需人工检查新增文件，禁止直接扩大通配符范围。
+This time the checks (whitelist, extension/size/link, common credential patterns) were run against the
+actually staged bytes; that is not an absolute guarantee of no leakage. New files still need a human
+check before commit, and widening the wildcard scope directly is forbidden.
 
-本仓库不创设第三方论文、教材或模型权重的再分发许可。来源按现存许可证据分包，保留作者、版本、许可及修改说明；本仓库的访问设置不改变接收者对CC BY/GFDL内容的既有许可权利。无法核实的来源仍留本地。过滤池不能替代冻结实验全池，旧索引不能直接与新卡行拼接。
+This repository does not create redistribution licences for third-party papers, textbooks or model
+weights. Sources are packaged according to the licence evidence that exists, preserving author, version,
+licence and modification notes; the repository's access settings do not change a recipient's existing
+licence rights to CC BY or GFDL content. Sources that cannot be verified stay local. A filtered pool
+cannot stand in for the frozen experimental full pool, and an old index cannot be spliced directly onto
+new card rows.
 
-题库/参考答案/条件映射即使允许Leo下载，也只用于评测和项目复核，不进入卡片提取、训练查询构造或来源embedding。看过gold或映射的人对相应项目已解盲；共享并不令历史实验重新成为双盲，也不要求把已有golden set重复审核。确认性评审仍需独立访问安排和新题家族。
+Question banks, reference answers and condition mappings, even when Leo is permitted to download them,
+are used only for evaluation and project review -- they do not enter card extraction, training-query
+construction or source embedding. Anyone who has seen the gold or the mapping is already unblinded with
+respect to the corresponding items; sharing does not make historical experiments double-blind again, and
+it does not require re-reviewing an existing golden set. Confirmatory review still needs an independent
+access arrangement and new question families.
 
-本次不读取或上传apikeys.txt，不将任何可用凭据写入Git/Release。密钥与科研资料分开交付；这是一项执行选择，并非声称用户没有授权。模型恢复清单也不是模型权重文件，仍保留完整备份待办。
+This time `apikeys.txt` is neither read nor uploaded, and no usable credential is written into Git or a
+Release. Keys and research material are delivered separately; that is an execution choice, not a claim
+that the user gave no authorisation. A model recovery manifest is not a model weights file either, and a
+full backup remains an open item.
 
-Leo按协作者写权限参与，不授予管理员或账号级权限。私有仓库访问权限与机构生产ACL是两个不同边界。
+Leo participates with collaborator write access and is not granted administrator or account-level
+permissions. Private-repository access and institutional production ACLs are two different boundaries.
