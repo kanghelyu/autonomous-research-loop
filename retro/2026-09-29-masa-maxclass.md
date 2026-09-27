@@ -64,4 +64,4 @@ library and the tactic, not of this question.
 
 - **Brief maintenance (layer `brief`), now six items.** The new one: integrality-only inequalities
   go through `Nat` + `omega` + one cast. The list is also mirrored in the Obsidian archive
-  (`教训与库事实.md`) so runs can read it before starting.
+  (`lessons-and-library-facts.md`) so runs can read it before starting.

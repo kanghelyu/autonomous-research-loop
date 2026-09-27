@@ -15,7 +15,15 @@ plus `retro/<run-id>.md`. What each one is for: `workflow/ledgers.md`.
 | `2026-09-23-masa-tracefactor-graph` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the two-local Hermitian interaction V = sum_{(ij) in E} J_ij si... |
 | `2026-09-24-masa-vertex-graph` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For a rank-one zz two-local interaction V = sum_{(ij) in E} J_ij si... |
 | `2026-09-25-masa-vertex-chain` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the variable-field Ising chain V = J sum_{i=1}^{n-1} sigma_z^(i... |
+| `2026-09-26-masa-census-kernel` | 2026-09-26 | unknown | PARTIAL | closed | 1 | yes | Caveat 1 of the hook's SOLVED (UG-FINAL-DELIVERY section 12.3) says... |
+| `2026-09-26-masa-census-kernel-correction` | 2026-09-26 | unknown | SOLVED | closed | 2 | yes | Withdrawal and correction of ISSUE-1 filed by 2026-09-26-masa-censu... |
+| `2026-09-26-masa-formal-pilot-small-inequalities` | 2026-09-26 | unknown | SOLVED | closed | 0 | yes | Raise a hand-picked subset of the 81 tier-B formalisation candidate... |
+| `2026-09-26-masa-s8a-whole-manifold` | 2026-09-26 | unknown | SOLVED | closed | 1 | yes | Decide, for the constant-field transverse-field Ising chain of the ... |
+| `2026-09-26-masa-s8b-hidden-constraint` | 2026-09-26 | unknown | PARTIAL | closed | 2 | yes | Decide whether any constraint that the programme's own setting alre... |
+| `2026-09-26-masa-substance-anchor` | 2026-09-26 | unknown | PARTIAL | closed | 1 | yes | The campaign's runs must record the four substance sentences S1--S4... |
+| `2026-09-26-masa-tierb-mechanism-core` | 2026-09-26 | unknown | PARTIAL | closed | 9 | yes | Of the tier-B formalisation candidates (universal statements, no de... |
 | `2026-09-26-masa-vertex-uniform` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the constant-field Ising chain V = J sum_{i=1}^{n-1} sigma_z^(i... |
+| `2026-09-26-masa-window-instruments` | 2026-09-26 | unknown | PARTIAL | closed | 1 | yes | Do the window's two invariant-checking instruments, tooling/tick.sh... |
 | `2026-09-27-masa-signsum` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the rank-one zz interaction V = sum_{(ij) in E} J_ij sigma_z^(i... |
 | `2026-09-28-masa-projalg` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the product maximal commutative subalgebra C with unit axes n_i... |
 | `2026-09-29-masa-maxclass` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the constant-field Ising chain on n qubits with nonzero real co... |
@@ -41,4 +49,515 @@ plus `retro/<run-id>.md`. What each one is for: `workflow/ledgers.md`.
 | `2026-10-19-masa-generic` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | The corner reduction closed in run 27 leaves the equality case, whi... |
 | `2026-10-20-masa-thin` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | Run 30 closed the equality case of the corner reduction and showed ... |
 | `2026-10-21-masa-poly` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | Run 31 closed the counting half of the thinness of the tie set: it ... |
+| `2026-10-22-masa-zero-set` | 2026-09-23 | unknown | SOLVED | closed | 4 | yes | Run 32 kernel-proved that a nonzero univariate real polynomial has ... |
+| `2026-10-23-masa-tie-unique` | 2026-09-23 | unknown | SOLVED | closed | 7 | yes | In the axis model -- single-axis fields m_i along alpha_i, one Paul... |
+| `2026-10-24-masa-nonaxis` | 2026-09-23 | unknown | SOLVED | closed | 2 | yes | Is run 27's general two-body corner reduction false for a general t... |
+| `2026-10-25-masa-note-audit` | 2026-09-23 | unknown | SOLVED | closed | 7 | yes | Audit the note's machine-verification material against the ledger: ... |
+| `2026-10-26-masa-chain-kernel` | 2026-09-23 | unknown | SOLVED | closed | 3 | yes | Assemble the paper's best-known solvable family -- the uniform anis... |
+| `2026-10-27-masa-varfield-kernel` | 2026-09-23 | unknown | SOLVED | closed | 4 | yes | Assemble the paper's variable-field chain theorem of thm:varfield e... |
+| `2026-10-28-masa-qudit-witness` | 2026-09-23 | unknown | SOLVED | closed | 3 | yes | At local dimension d=3, does the corner reduction of the note's Isi... |
+| `2026-10-29-masa-two-qubit` | 2026-09-23 | unknown | SOLVED | closed | 2 | yes | Is the general two-qubit case of the reduced maximisation unconditi... |
+| `2026-10-30-masa-cube-projective` | 2026-09-23 | arl-linux-subagent | SOLVED | closed | 3 | yes | Formalise the passage from the reduced (cube) maximiser set of the ... |
+| `2026-10-31-masa-two-qubit-coupled` | 2026-09-23 | unknown | SOLVED | closed | 3 | yes | Does the coupled two-qubit case (alpha, beta nonzero) admit a kerne... |
+| `2026-11-01-masa-chain-identification` | 2026-09-23 | unknown | SOLVED | closed | 5 | yes | Assemble in one file the uniform anisotropic Ising chain's trace fa... |
+| `2026-11-02-masa-anygraph-kernel` | 2026-09-23 | unknown | SOLVED | closed | 7 | yes | Does the passage from the reduced (cube) maximiser set to the maxim... |
+| `2026-11-03-masa-density-pullback` | 2026-09-23 | unknown | SOLVED | closed | 5 | yes | does the thinness/density statement about the exceptional set survi... |
+| `2026-11-04-masa-onebond` | 2026-09-23 | unknown | SOLVED | closed | 7 | yes | For the one-bond family V = Σ_{i=1}^n h_i·σ^{(i)} + c·σ_a^z⊗σ_b^z w... |
+| `2026-11-05-masa-rh-n3-probe` | 2026-09-23 | unknown | SOLVED | closed | 3 | yes | At n = 3, does there exist a K-local traceless Hermitian V whose ma... |
+| `2026-11-06-masa-onebond-drop` | 2026-09-23 | unknown | SOLVED | closed | 5 | yes | On the certified symmetric slice of the one-bond family that run `2... |
+| `2026-11-07-masa-varfield-cube` | 2026-09-23 | unknown | SOLVED | closed | 5 | yes | For the variable-field anisotropic Ising chain (`V = Σ_i h_i·σ_i^x ... |
+| `2026-11-08-masa-d3-closed` | 2026-09-23 | unknown | SOLVED | closed | 3 | yes | Is there a one-parameter family of `d = 3` instances, with rational... |
+| `2026-11-09-masa-d3-locus` | 2026-09-23 | unknown | SOLVED | closed | 3 | yes | At local dimension d = 3, on what set of instances does the corner ... |
+| `2026-11-10-masa-twobond-drop` | 2026-09-23 | unknown | SOLVED | closed | 6 | yes | For the two-bond anisotropic chain `V = Σ_{i=1}^{3} h_i·σ^{(i)} + c... |
+| `2026-11-11-masa-anygraph-tilt` | 2026-09-23 | unknown | SOLVED | closed | 7 | yes | For the rank-one zz graph family `V = Σ_{i=1}^{n} h_i·σ^{(i)} + Σ_{... |
+| `2026-11-12-masa-onebond-twovar` | 2026-09-23 | unknown | SOLVED | closed | 6 | yes | For the one-bond family `V = Σ_{i=1}^{2} h_i·σ^{(i)} + c·σ_1^z⊗σ_2^... |
+| `2026-11-13-masa-maximiser-degree-law` | 2026-09-23 | unknown | SOLVED | closed | 6 | yes | For the rank-one zz graph family V = sum_{i=1}^{N} h_i·sigma^(i) + ... |
+| `2026-11-14-masa-maximiser-two-degree` | 2026-09-24 | unknown | SOLVED | closed | 6 | yes | For the rank-one zz graph family on the certified uniform slice (co... |
+| `2026-11-15-masa-isolated-site-free` | 2026-09-24 | unknown | SOLVED | closed | 5 | yes | For the rank-one zz graph family on the certified uniform slice, wi... |
+| `2026-11-16-masa-assembly-regime-thin` | 2026-09-24 | unknown | SOLVED | closed | 6 | yes | For the assembly regime of Problem op:RH (the coupling part psi van... |
+| `2026-11-16-masa-diagonal-dominated` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | For the two-degree members of the certified uniform slice of the ra... |
+| `2026-11-17-masa-rh-n3-search` | 2026-09-24 | unknown | SOLVED | closed | 4 | yes | At n = 3, over a declared exact box of rank-one zz graph data with ... |
+| `2026-11-18-masa-failure-set-thin` | 2026-09-24 | unknown | SOLVED | closed | 4 | yes | For each of the six certified families, is the set of data at which... |
+| `2026-11-19-masa-certificate-attack` | 2026-09-24 | unknown | EXHAUSTED | closed | 4 | yes | From the definition (matrices, projections, traces) and independent... |
+| `2026-11-20-masa-onebond-all-axes` | 2026-09-24 | unknown | EXHAUSTED | closed | 0 | yes | For the one-bond family at `N = 2` on the certified slice at the ti... |
+| `2026-11-20-masa-onebond-all-axes-b` | 2026-09-24 | unknown | SOLVED | closed | 4 | yes | For the one-bond family at `N = 2` on the certified slice at the ti... |
+| `2026-11-21-masa-per-site-domination` | 2026-09-24 | unknown | EXHAUSTED | closed | 0 | yes | For the rank-one `zz` graph family `V = Σ_i h_i·σ^{(i)} + Σ_{e∈E} c... |
+| `2026-11-21-masa-per-site-domination-b` | 2026-09-24 | unknown | PARTIAL | closed | 3 | yes | For the rank-one `zz` graph family `V = Σ_i h_i·σ^{(i)} + Σ_{e∈E} c... |
+| `2026-11-22-masa-gap-algebra` | 2026-09-24 | unknown | EXHAUSTED | closed | 0 | yes | Compute, in exact rational arithmetic and then symbolically on the ... |
+| `2026-11-22-masa-gap-algebra-b` | 2026-09-24 | unknown | SOLVED | closed | 5 | yes | Compute, in exact rational arithmetic and then symbolically on the ... |
+| `2026-11-23-masa-twosite-general-coupling` | 2026-09-24 | unknown | EXHAUSTED | closed | 0 | yes | For a two-site system (`n = 2`) with `V = h_1·σ^{(1)} + h_2·σ^{(2)}... |
+| `2026-11-23-masa-twosite-general-coupling-b` | 2026-09-24 | unknown | SOLVED | closed | 6 | yes | For a two-site system (`n = 2`) with `V = h_1·σ^{(1)} + h_2·σ^{(2)}... |
+| `2026-11-24-masa-per-site-uniform-n` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Does the per-site domination of `2026-11-21-masa-per-site-dominatio... |
+| `2026-11-24-masa-per-site-uniform-n-b` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | For the rank-one `zz` graph family, whose per-site domination is `2... |
+| `2026-11-25-masa-twosite-thinness` | 2026-09-24 | unknown | SOLVED | closed | 4 | yes | For the two-site system of `2026-11-23-masa-twosite-general-couplin... |
+| `2026-11-26-masa-gap-failure-search` | 2026-09-24 | unknown | SOLVED | closed | 4 | yes | Declare the box first: `n = 3` sites, general traceless coupling ma... |
+| `2026-11-29-masa-per-site-klocal` | 2026-09-24 | unknown | SOLVED | closed | 4 | yes | Does the per-site domination hold for a general `K`-local traceless... |
+| `2026-11-30-masa-failure-locus-both-ways` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | On the declared classes, does `min_i ρ_i ≤ 0` hold at a point if an... |
+| `2026-12-01-masa-multicoupling-ladder` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Widen the ladder: for the two-site system with a general coupling, ... |
+| `2026-12-02-masa-margin-true-maximiser` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | For the non-regular certified families (the chain and the star at t... |
+| `2026-12-03-masa-klocal-charge` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (BP) L3 shows that a general two-site term has no product of pe... |
+| `2026-12-04-masa-drop-unconditional` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Rows (BI)-(BR) certify the drop half on the declared ladder: the co... |
+| `2026-12-05-masa-thinness-corrected` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Row (BR) shows the failure set `{min_i ρ_i ≤ 0} = {P > 0}` is open ... |
+| `2026-12-06-masa-vline-audit-r2` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Independent recomputation from the definition, importing none of th... |
+| `2026-12-07-masa-adversary-drop-failure` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Declare the box first, then search for one thing only: a drop-failu... |
+| `2026-12-08-masa-klocal-product-drop` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | On the K-local class on which the per-site factorisation is a THEOR... |
+| `2026-12-09-masa-gap-regularity` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | On the certified slice of the rank-one `zz` graph family, is the co... |
+| `2026-12-10-masa-per-site-n4-ladder` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Extend the multi-coupling ladder (row (BN): the `n = 3` path with t... |
+| `2026-12-11-masa-margin-inhomogeneous` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Row (BQ) proves `rho(d) = c* - (c_2/2)(d - 2\|E\|/N)` for every rea... |
+| `2026-12-12-masa-modulus-optimality` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (BM) proves, for the all-axes one-bond family, that `c*` is the... |
+| `2026-12-13-masa-drop-char-quant` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | The single-site drop characterisation (`ar-run-masa-drop-char` Q1-Q... |
+| `2026-12-14-masa-elim-generic-twosite` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | For a general two-site system (`n = 2`) with a general traceless co... |
+| `2026-12-15-masa-failure-open-generic` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Is the failure set `{ min_i rho_i <= 0 }` OPEN in the interaction d... |
+| `2026-12-16-masa-degeneracy-two-degree` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | On the two-degree classes of `maximiser-two-degree` (rows (BJ)/(BQ)... |
+| `2026-12-17-masa-thinness-reading` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | `thm:generic`'s thinness hypothesis is used as the phrase 'the fail... |
+| `2026-12-18-masa-rho-rational` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Is `min_i rho_i` a rational function of the interaction data on eac... |
+| `2026-12-19-masa-assembly-empty` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Row `assembly-regime-thin` proves the assembly regime is EMPTY on t... |
+| `2026-12-20-masa-adversary-drop-n4` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Declare the box first, then search for one thing only: a drop-failu... |
+| `2026-12-21-masa-adversary-oop` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Declare the box first, then search for a datum on which the maximis... |
+| `2026-12-22-masa-adversary-klocal-k3` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Declare the box first, then search for a datum on which the general... |
+| `2026-12-23-masa-adversary-three-degree` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Declare the box first, then search for a drop failure on the graph ... |
+| `2026-12-24-masa-vline-audit-r3` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Independent recomputation (V line, third instalment; NO script of a... |
+| `2026-12-25-masa-independent-maximiser` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Independent recomputation of the maximiser census that rows (BL) an... |
+| `2026-12-26-masa-klocal-assembly-k3` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (BZ) (run `ar-run-masa-drop-half-unconditional`, claim U3) prov... |
+| `2026-12-27-masa-sqrt-vs-linear` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Sharpen claim U3 of row (BZ) (run `ar-run-masa-drop-half-unconditio... |
+| `2026-12-28-masa-per-site-n5-ladder` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Extend the ladder past row (BN) (`n = 3` path, two independent coup... |
+| `2026-12-29-masa-kappa-half-sharpness` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (BX) (run `ar-run-masa-klocal-product-class-drop`, claims D3/D4... |
+| `2027-01-01-masa-elim-degree-table` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (BT) (run `ar-run-masa-elimination-generic-twosite`) exhibits t... |
+| `2027-01-02-masa-boundary-components` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (BT) proves that the root locus of the eliminant `Phi` is `Phi ... |
+| `2027-01-03-masa-locus-relation` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (BV) (run `ar-run-masa-failure-region-open-generic`) records th... |
+| `2027-01-04-masa-zp-rational-points` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Row (BY) (run `ar-run-masa-thinness-exact-reading`) proves that `Z(... |
+| `2027-01-05-masa-thinness-general-j` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Assemble the corrected thinness statement for the GENERAL traceless... |
+| `2027-01-06-masa-rho-rational-offtilt` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (CA) (run `ar-run-masa-rho-rational-in-data`) proves that on th... |
+| `2027-01-07-masa-adversary-strict` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Declare the box first, then search for the SHARPEST possible refuta... |
+| `2027-01-08-masa-adversary-boxc-n4` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Attack row (BU)'s sharp separation formula `c_adm(x) >= delta/3`, `... |
+| `2027-01-09-masa-adversary-zp-rational` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Attack row (BY)'s rational-point statement on a DIFFERENT locus: fo... |
+| `2027-01-10-masa-vline-audit-r4` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Independent recomputation (V line, fourth instalment; NO script of ... |
+| `2027-01-11-masa-independent-boxa` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Independent recomputation of row (BU)'s census, by a method that do... |
+| `2027-01-12-masa-independent-lean-audit` | 2026-09-24 | unknown | PARTIAL | closed | 2 | yes | Audit the two KERNEL runs of this window by reading, not by trustin... |
+| `2027-01-13-masa-assembly-offproduct` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (CP) (run `ar-run-masa-klocal-assembly-k3`) supplies row (BZ)'s... |
+| `2027-01-14-masa-ratio-r-general` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (CR) (run `ar-run-masa-kappa-half-sharpness`) proves that again... |
+| `2027-01-15-masa-ladder-general-n` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (CE) (run `ar-run-masa-per-site-n4-ladder`) proves the `n = 4`,... |
+| `2027-01-16-masa-klocal-k4` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Extend rows (CK) and (CP) one rung: on a declared box with a FOUR-s... |
+| `2027-01-17-masa-drop-char-radius` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | The single-site drop characterisation is qualitative. Make it quant... |
+| `2027-01-18-masa-elim-degree-kernel` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (CO) (run `ar-run-masa-elim-degree-table`) enumerates the per-e... |
+| `2027-01-19-masa-phi-locality` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Rows (BT) and (CO) exploit `P(u)P(-u) = (T u^2 + E)^2 - u^2(u^2 + D... |
+| `2027-01-20-masa-oprh-thinness-minimal` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (CL) (run `ar-run-masa-thinness-general-J`) concludes that `op:... |
+| `2027-01-21-masa-failure-measure` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (BY) proves the failure set `{P > 0}` has non-empty interior, g... |
+| `2027-01-22-masa-adversary-nonvertex` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (CQ) (run `ar-run-masa-adversary-strict-increase`) proves a str... |
+| `2027-01-23-masa-adversary-k4-margin` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Attack row (CK)'s cross-tabulation on a wider box: `K = 3` with a t... |
+| `2027-01-24-masa-vline-audit-r5` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Independent recomputation (V line, fifth instalment; NO script of a... |
+| `2027-01-26-masa-window-row-audit` | 2026-09-24 | unknown | SOLVED | closed | 4 | yes | Audit the NOTE, not a run. This window's orchestrator added machine... |
+| `2027-01-27-masa-assembly-offproduct-opt` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (DG) (run `ar-run-masa-assembly-off-product-class`) declares th... |
+| `2027-01-28-masa-sigma-half-opt` | 2026-09-24 | unknown | EXHAUSTED | closed | 2 | yes | Row (DJ) (run `ar-run-masa-ratio-R-general`) proves the optimal con... |
+| `2027-01-29-masa-ladder-n-general` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (DK) (run `ar-run-masa-ladder-general-n-closed`) closes the uni... |
+| `2027-01-30-masa-drop-char-multisite` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Extend row (DE) (run `ar-run-masa-drop-char-quantitative`), which p... |
+| `2027-01-31-masa-elim-factorisation` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (BT)'s eliminant is `Phi = prod_i(gamma^2 - 8 s_i^2)`, whose ro... |
+| `2027-02-01-masa-crossing-topology` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (DB) (run `ar-run-masa-failure-boundary-components`) identifies... |
+| `2027-02-02-masa-oprh-density` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (CW) (run `ar-run-masa-opRH-thinness-minimal`) establishes that... |
+| `2027-02-03-masa-failure-measure-gen` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (CZ) (run `ar-run-masa-failure-set-measure`) computes the exact... |
+| `2027-02-04-masa-zphi-measure` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Rows (CL) and (DB) make the thin object the degeneracy locus `Z(Phi... |
+| `2027-02-05-masa-adversary-density` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Attack row (CW)'s hypothesis `(RH)` = density. Declare a box of `V`... |
+| `2027-02-06-masa-adversary-chamber` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Attack the chamber hypothesis `\|g_3\|` a strict maximum used by ro... |
+| `2027-02-07-masa-multi-max-census` | 2026-09-24 | unknown | EXHAUSTED | closed | 2 | yes | Extend the multiplicity census of row (BU) to a new box: `n = 3`, r... |
+| `2027-02-08-masa-vline-audit-r6` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Independent recomputation (V line, sixth instalment; NO script of a... |
+| `2027-02-09-masa-cascade-audit-2` | 2026-09-24 | unknown | SOLVED | closed | 3 | yes | Audit the NOTE, not a run (second instalment; the first was row (DG... |
+| `2027-02-10-masa-lean-batch-recheck` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Batch re-check of this window's KERNEL runs, by reading rather than... |
+| `2027-02-11-masa-binding-general-graph` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (DT) (run `ar-run-masa-ladder-n-general-couplings`) gives the e... |
+| `2027-02-12-masa-assembly-tie` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (DU) (run `ar-run-masa-assembly-offproduct-optimal`) proves the... |
+| `2027-02-13-masa-measure-degree8` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (DV) (run `ar-run-masa-failure-measure-general-coupling`) prove... |
+| `2027-02-14-masa-common-n4` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (DS) (run `ar-run-masa-adversary-drop-n4`) finds that on the `n... |
+| `2027-02-15-masa-margin-sign-measure` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Quantify row (DS)'s split on a declared box: compute the exact meas... |
+| `2027-02-16-masa-multimax-graphs` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Extend row (DS)'s census to general graphs: declare a box over thre... |
+| `2027-02-17-masa-elim-multiplicity` | 2026-09-24 | unknown | PARTIAL | closed | 1 | yes | The eliminant `Phi = g^3 - 8(T^2 - 2D)g^2 + 64(D^2 - 2TE)g - 512E^2... |
+| `2027-02-18-masa-oprh-density-graph` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (CW) (run `ar-run-masa-opRH-thinness-minimal`) establishes that... |
+| `2027-02-19-masa-drop-char-k-site` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (DE) (run `ar-run-masa-drop-char-quantitative`) proves `c_opt(x... |
+| `2027-02-20-masa-vline-audit-r7` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Independent recomputation (V line, seventh instalment; NO script of... |
+| `2027-02-21-masa-cascade-audit-3` | 2026-09-24 | unknown | SOLVED | closed | 6 | yes | Audit the NOTE, not a run (third instalment, same method as the fir... |
+| `2027-02-22-masa-lean-batch-recheck-2` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Batch re-check of the second wave of kernel runs, by reading rather... |
+| `2027-02-23-masa-assembly-tie-dim` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (EG) (run `ar-run-masa-assembly-tie-degenerate`) proves that at... |
+| `2027-02-24-masa-multimax-fraction` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (EQ) (run `ar-run-masa-multi-max-census-general-graphs`) finds ... |
+| `2027-02-25-masa-margin-sign-2d` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (ES) (run `ar-run-masa-margin-sign-measure`) measures the `min_... |
+| `2027-02-26-masa-oprh-assembled` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Assemble the corrected hypothesis and say exactly what is left. Wri... |
+| `2027-02-27-masa-chamber-union` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (EP) (run `ar-run-masa-adversary-chamber-boundary`) proves that... |
+| `2027-02-28-masa-vline-audit-r8` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Independent recomputation (V line, eighth instalment; NO script of ... |
+| `2027-03-01-masa-cascade-audit-4` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Audit the NOTE, not a run (fourth instalment; the first three found... |
+| `2027-03-02-masa-klocal-k5` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Extend rows (CK), (CP) and (DC) one rung further: on a declared box... |
+| `2027-03-03-masa-drop-char-k-kernel` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (DE) and its successor prove the `k`-site characterisation: the... |
+| `2027-03-04-masa-cert-validity-region` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (FC) (run `ar-run-masa-per-site-uniform-n`) proves that on the ... |
+| `2027-03-05-masa-multimax-zero` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (FD) (run `ar-run-masa-multimax-fraction-regular`) finds exact ... |
+| `2027-03-06-masa-oprh-conjunct-boundary` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (FA) (run `ar-run-masa-opRH-assembled-statement`) names the sin... |
+| `2027-03-07-masa-k-site-tau-kernel` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (FB) (run `ar-run-masa-drop-char-k-site-kernel`) lifts the `k`-... |
+| `2027-03-08-masa-klocal-k6` | 2026-09-24 | unknown | SOLVED | closed | 0 | yes | Row (EW) (run `ar-run-masa-klocal-k5`) tabulates the `K`-ladder and... |
+| `2027-03-09-masa-klocal-k-laws` | 2026-09-24 | unknown | PARTIAL | closed | 1 | yes | Rows (EW) and (FE) tabulate the `K`-ladder and find two exact laws:... |
+| `2027-03-10-masa-cert-region-general` | 2026-09-24 | unknown | SOLVED | closed | 2 | yes | Row (FH) (run `ar-run-masa-certificate-validity-region`) gives the ... |
+| `2027-03-11-masa-multimax-zero-kernel` | 2026-09-24 | unknown | SOLVED | closed | 1 | yes | Row (FI) (run `ar-run-masa-multimax-zero-criterion`) proves the two... |
+| `2027-03-12-masa-offlocus-witness` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | Row (FG) (run ar-run-masa-oprh-drop-conjunct-named) located the cam... |
+| `2027-03-13-masa-offlocus-extremal` | 2026-09-25 | unknown | SOLVED | closed | 3 | yes | Row (FG) (run ar-run-masa-oprh-drop-conjunct-named) exhibits the ex... |
+| `2027-03-14-masa-offlocus-substitute` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | The factorising route's substitute constant \|\|M\|\|_F^2/2 = 1 fai... |
+| `2027-03-15-masa-offlocus-census` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Row (FG) (run ar-run-masa-oprh-drop-conjunct-named) fixed the bound... |
+| `2027-03-16-masa-offlocus-minor` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Row (FG) (run ar-run-masa-oprh-drop-conjunct-named) made the campai... |
+| `2027-03-17-masa-offlocus-reduction` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | The campaign's drop half is a theorem on the rank-one locus of the ... |
+| `2027-03-18-masa-offlocus-kernel` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | The campaign's drop half is kernel on the rank-one locus of the two... |
+| `2027-03-19-masa-offlocus-d3` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Row (FG) (run ar-run-masa-oprh-drop-conjunct-named) proved that the... |
+| `2027-03-20-masa-offlocus-adversary` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Attack the campaign's remaining input rather than confirming it. Ro... |
+| `2027-03-21-masa-offlocus-audit` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Independent recomputation, from the definitions, of the drop conjun... |
+| `2027-03-22-masa-offlocus-assembled` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | The window's capstone, in the register of row (FA). Row (FG) (run a... |
+| `2027-03-23-masa-klaws-kernel` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | Row (FH)'s question and run ar-run-masa-klocal-k-laws-proof state t... |
+| `2027-03-24-masa-klaws-general` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Both K-ladder laws of the campaign -- the number of data admitting ... |
+| `2027-03-25-masa-klaws-audit` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Independent recomputation of the K-ladder, from the definitions, fo... |
+| `2027-03-26-masa-klaws-k7` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | The K-ladder's two laws were confirmed at K = 6 by exact census (ro... |
+| `2027-03-27-masa-klaws-margin` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | The note's row (FJ) states, for the K = 6 rung of the ladder, that ... |
+| `2027-03-28-masa-thinness-general` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | The thinness half of (RH) is decided only on the zz slice of the ce... |
+| `2027-03-29-masa-eliminant-degree` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | On the zz slice of the certified graph family the eliminant is degr... |
+| `2027-03-30-masa-margin-convention` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Rows (CK) and (EW) disagree on the UNIQUE non-positive-margin cell ... |
+| `2027-04-01-masa-degeneracy-degree` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Row (CH) proved the drop half for the non-regular families at their... |
+| `2027-04-02-masa-thinness-audit` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Independent recomputation, from the definitions, of the thinness bo... |
+| `2027-04-03-masa-multimax-necessity` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | Run ar-run-masa-multimax-zero-kernel carried the sufficiency half o... |
+| `2027-04-04-masa-multimax-forced` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Run ar-run-masa-multimax-zero-kernel proved the sufficiency half of... |
+| `2027-04-05-masa-oprh-density-2` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Run ar-run-masa-oprh-assembled carries a HIGH-severity ISSUE: the d... |
+| `2027-04-06-masa-cert-cone` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Run ar-run-masa-cert-region-general proved the certificate's validi... |
+| `2027-04-08-masa-row-claimid` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | The campaign's cascade audits have twice found the same defect clas... |
+| `2027-04-09-masa-offlocus-radius` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Row (FG) (run ar-run-masa-oprh-drop-conjunct-named) made the determ... |
+| `2027-04-10-masa-offlocus-maximiser` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | The campaign's drop half is a theorem on the rank-one locus of the ... |
+| `2027-04-11-masa-offlocus-n4` | 2026-09-25 | unknown | EXHAUSTED | closed | 2 | yes | The off-locus drop has been examined at two sites (row (FG), run ar... |
+| `2027-04-12-masa-drop-witness-wide` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | The campaign has never found a drop-failure witness, and row (CQ) p... |
+| `2027-04-13-masa-eliminant-d3` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | On the two-site qubit slice the eliminant is degree one in the coup... |
+| `2027-04-14-masa-zp-general` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Row (BR) fixes the failure region of the certified graph family as ... |
+| `2027-04-15-masa-adversary-offlocus-n4` | 2026-09-25 | unknown | SOLVED | closed | 3 | yes | Attack the campaign's remaining input at the size where it has neve... |
+| `2027-04-16-masa-klaws-rational` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Both K-ladder laws of the campaign -- the number of data admitting ... |
+| `2027-04-17-masa-density-third` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | The density/finiteness half of (RH) is decided on the certified gra... |
+| `2027-04-18-masa-note-margin-audit` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | The campaign has filed the same class of defect at least five times... |
+| `2027-04-19-masa-tilt-maximiser` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Run ar-run-masa-thinness-general-coupling-statement (this window, r... |
+| `2027-04-20-masa-field-repair` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | At the campaign's off-locus datum M0 = [[0,1,0],[1,0,0],[0,0,0]] th... |
+| `2027-04-21-masa-eliminant-table` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Run ar-run-masa-eliminant-degree-general-coupling (this window, row... |
+| `2027-04-22-masa-drop-failure-set` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | THREE LANDED ROWS NOW BOUND THIS OBJECT AND THEIR EXACT RELATION IS... |
+| `2027-04-23-masa-kernel-sharp` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Run ar-run-masa-offlocus-kernel-simplest-rank2 (this window, note r... |
+| `2027-04-24-masa-threshold-surface` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Row (FX) (run ar-run-masa-offlocus-field-repair-threshold, this win... |
+| `2027-04-25-masa-density-structural` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | Row (FZ) (run ar-run-masa-oprh-density-second-family, this window) ... |
+| `2027-04-26-masa-dichotomy-n3` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | On two-site pure couplings the campaign has a dichotomy, at symboli... |
+| `2027-04-27-masa-ratio-monotone` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Row (GA) refuted monotonicity of the maximal drop modulus in the la... |
+| `2027-04-28-masa-fielded-general` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Row (FV) proved the identity F(x) - F(y) = sigma*D(x,y) + Psi(x) - ... |
+| `2027-04-29-masa-bisector-drop` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | Rows (GO) and (GP) identify ONE object behind two facts: the bisect... |
+| `2027-04-30-masa-dim-law-d3` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | Row (GP) proves a dimension law for the off-locus maximiser set on ... |
+| `2027-05-01-masa-wide-box` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | The K-ladder's two laws are now known to be a property of the BOX a... |
+| `2027-05-02-masa-census-audit` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | FROZEN QUESTION — offlocus-census-correction-audit
+id: 2027-05-02-m... |
+| `2027-05-02-masa-pointer-audit` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | The note carries IN-PLACE POINTERS of the forms "corrected by (X)",... |
+| `2027-05-03-masa-pointer-recheck` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | FROZEN QUESTION — note-pointer-repair-recheck
+id: 2027-05-03-masa-p... |
+| `2027-05-04-masa-family-spectrum` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — offlocus-family-spectrum-determinacy
+id: 2027-05-... |
+| `2027-05-05-masa-per-site-general` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — offlocus-per-site-general-coupling
+id: 2027-05-05... |
+| `2027-05-06-masa-extremal-bound` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — extremal-ratio-global-bound
+id: 2027-05-06-masa-e... |
+| `2027-05-07-masa-cstar-definition` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | FROZEN QUESTION — offlocus-kernel-c-star-definition
+id: 2027-05-07-... |
+| `2027-05-09-masa-sharp-full-box` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | FROZEN QUESTION — offlocus-sharp-modulus-full-box
+id: 2027-05-09-ma... |
+| `2027-05-10-masa-klaws-closed` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — klocal-widened-ladder-closed-forms
+id: 2027-05-10... |
+| `2027-05-11-masa-pair-axes` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — offlocus-pair-locus-axes
+id: 2027-05-11-masa-pair... |
+| `2027-05-13-masa-range-general` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — offlocus-range-general-coupling
+id: 2027-05-13-ma... |
+| `2027-05-14-masa-connected-n4` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — connected-four-site-case
+id: 2027-05-14-masa-conn... |
+| `2027-05-15-masa-nonunit-field` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — extremal-ratio-nonunit-field
+id: 2027-05-15-masa-... |
+| `2027-05-16-masa-spectrum-audit` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — spectrum-only-rows-audit
+id: 2027-05-16-masa-spec... |
+| `2027-05-17-masa-kn-closed` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — klocal-general-kn-closed-form
+id: 2027-05-17-masa... |
+| `2027-05-18-masa-outer-ellipse` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — drop-outer-ellipse-region
+id: 2027-05-18-masa-out... |
+| `2027-05-19-masa-traceless-drop` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — traceless-direction-drop
+id: 2027-05-19-masa-trac... |
+| `2027-05-20-masa-family-class` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — maximiser-family-classification
+id: 2027-05-20-ma... |
+| `2027-05-21-masa-nonunit-floor` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — nonunit-field-positive-floor
+id: 2027-05-21-masa-... |
+| `2027-05-22-masa-range-field` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — range-general-with-field
+id: 2027-05-22-masa-rang... |
+| `2027-05-23-masa-frame-audit` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — frame-using-rows-audit
+id: 2027-05-23-masa-frame-... |
+| `2027-05-24-masa-outer-general` | 2026-09-25 | unknown | PARTIAL | closed | 1 | yes | FROZEN QUESTION — outer-ellipse-general-coupling
+id: 2027-05-24-mas... |
+| `2027-05-25-masa-connected-class` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — connected-graph-class
+id: 2027-05-25-masa-connect... |
+| `2027-05-26-masa-n4-general` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — offlocus-n4-general-pair-coupling
+id: 2027-05-26-... |
+| `2027-05-27-masa-traceless-field` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — traceless-with-field
+id: 2027-05-27-masa-traceles... |
+| `2027-05-28-masa-traceless-general` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — traceless-general-coupling
+id: 2027-05-28-masa-tr... |
+| `2027-05-29-masa-census-field` | 2026-09-25 | unknown | PARTIAL | closed | 1 | yes | FROZEN QUESTION — offlocus-census-with-field
+id: 2027-05-29-masa-ce... |
+| `2027-05-30-masa-rank3-extremal` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — rank3-extremal-sharp
+id: 2027-05-30-masa-rank3-ex... |
+| `2027-05-31-masa-floor-attaining` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — floor-attainment-general-m
+id: 2027-05-31-masa-fl... |
+| `2027-06-01-masa-npm-structure` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — npm-sequence-structure
+id: 2027-06-01-masa-npm-st... |
+| `2027-06-02-masa-fielded-range` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — fielded-range-general-formula
+id: 2027-06-02-masa... |
+| `2027-06-03-masa-traceless-pattern` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — traceless-field-general-pattern
+id: 2027-06-03-ma... |
+| `2027-06-05-masa-level-crossing` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — level-crossing-general-theorem
+id: 2027-06-05-mas... |
+| `2027-06-06-masa-family-normalised` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | FROZEN QUESTION — family-normalised-census
+id: 2027-06-06-masa-fami... |
+| `2027-06-07-masa-rank-monotone` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — rank-stratum-monotonicity
+id: 2027-06-07-masa-ran... |
+| `2027-06-08-masa-vanishing-audit` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | FROZEN QUESTION — vanishing-count-vline-audit
+id: 2027-06-08-masa-v... |
+| `2027-06-09-masa-pair-census` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — pair-locus-census-arbitrary-axes
+id: 2027-06-09-m... |
+| `2027-06-10-masa-inplane-axis` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — traceless-field-inplane-axis
+id: 2027-06-10-masa-... |
+| `2027-06-11-masa-rank3-minpoly` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — rank3-minimal-polynomials
+id: 2027-06-11-masa-ran... |
+| `2027-06-12-masa-subbox-order` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — subbox-ordering-sweep
+id: 2027-06-12-masa-subbox-... |
+| `2027-06-13-masa-crossfield` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — cross-field-normalised-count
+id: 2027-06-13-masa-... |
+| `2027-06-14-masa-bottom-repeat` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — bottom-repeat-class-census
+id: 2027-06-14-masa-bo... |
+| `2027-06-15-masa-rank3-radical` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — rank3-radical-solvability
+id: 2027-06-15-masa-ran... |
+| `2027-06-16-masa-pair-convention` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — pair-criterion-zero-coupling-convention
+id: 2027-... |
+| `2027-06-17-masa-pair-grid` | 2026-09-25 | unknown | PARTIAL | closed | 1 | yes | FROZEN QUESTION — pair-locus-finer-axis-grid
+id: 2027-06-17-masa-pa... |
+| `2027-06-18-masa-n4-equal` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — n4-all-equal-spectra
+id: 2027-06-18-masa-n4-equal... |
+| `2027-06-19-masa-n4-field` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — n4-general-field-pattern
+id: 2027-06-19-masa-n4-f... |
+| `2027-06-20-masa-fielded-census` | 2026-09-25 | unknown | PARTIAL | closed | 1 | yes | FROZEN QUESTION — fielded-census-counts
+id: 2027-06-20-masa-fielded... |
+| `2027-06-21-masa-numeric-excess` | 2026-09-25 | unknown | PARTIAL | closed | 2 | yes | FROZEN QUESTION — numeric-route-excess-diagnosis
+id: 2027-06-21-mas... |
+| `2027-06-22-masa-casus-real` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — casus-irreducibilis-real-form
+id: 2027-06-22-masa... |
+| `2027-06-23-masa-repeat-overlap` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — repeat-overlap-classes
+id: 2027-06-23-masa-repeat... |
+| `2027-06-24-masa-resolvent-audit` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — resolvent-factor-selection-audit
+id: 2027-06-24-m... |
+| `2027-06-25-masa-n4-equal-field` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — n4-equal-corner-with-field
+id: 2027-06-25-masa-n4... |
+| `2027-06-26-masa-rank3-field` | 2026-09-25 | unknown | PARTIAL | closed | 0 | yes | FROZEN QUESTION — rank3-field-canonical-census
+id: 2027-06-26-masa-... |
+| `2027-06-27-masa-crossfield-test` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — cross-field-real-equality-test
+id: 2027-06-27-mas... |
+| `2027-06-28-masa-pair-grid-recheck` | 2026-09-25 | unknown | PARTIAL | closed | 1 | yes | FROZEN QUESTION — pair-locus-finer-grid-recheck
+id: 2027-06-28-masa... |
+| `2027-06-29-masa-casus-moduli-audit` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — casus-moduli-intervals-audit
+id: 2027-06-29-masa-... |
+| `2027-06-30-masa-br-header` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — bottom-repeat-header-repair
+id: 2027-06-30-masa-b... |
+| `2027-06-31-masa-n4-assembly` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — n4-assembly-law-general
+id: 2027-06-31-masa-n4-as... |
+| `2027-07-01-masa-param-audit` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — claim-param-name-audit
+id: 2027-07-01-masa-param-... |
+| `2027-07-02-masa-rank3-cubic` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — rank3-cubic-stratum-census
+id: 2027-07-02-masa-ra... |
+| `2027-07-03-masa-realeq-degree` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — real-eq-higher-degree-extension
+id: 2027-07-03-ma... |
+| `2027-07-04-masa-fielded-at-lambda` | 2026-09-25 | unknown | PARTIAL | closed | 1 | yes | FROZEN QUESTION — fielded-census-counts-at-lambda
+id: 2027-07-04-ma... |
+| `2027-07-05-masa-fielded-direction` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — fielded-range-general-direction
+id: 2027-07-05-ma... |
+| `2027-07-06-masa-inplane-locus` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — inplane-threshold-locus
+id: 2027-07-06-masa-inpla... |
+| `2027-07-07-masa-three-deform` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — three-deformation-boundary
+id: 2027-07-07-masa-th... |
+| `2027-07-08-masa-field-aware-fp` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — field-aware-fingerprint-census
+id: 2027-07-08-mas... |
+| `2027-07-14-masa-n4-fielded-pair` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — n4-fielded-pair-modulus-general
+id: 2027-07-14-ma... |
+| `2027-07-15-masa-unequal-weights` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — fielded-range-unequal-weights
+id: 2027-07-15-masa... |
+| `2027-07-16-masa-crossfield-key` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — crossfield-key-definition-repair
+id: 2027-07-16-m... |
+| `2027-07-17-masa-rescreen` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — at-risk-claim-rescreen
+id: 2027-07-17-masa-rescre... |
+| `2027-07-18-masa-sigma-sweep` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — sigma-form-sweep
+id: 2027-07-18-masa-sigma-sweep
+... |
+| `2027-07-19-masa-cubic-field` | 2026-09-25 | unknown | EXHAUSTED | closed | 0 | yes | FROZEN QUESTION — cubic-half-field-canonical
+id: 2027-07-19-masa-cu... |
+| `2027-07-20-masa-offaxis-max` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — offaxis-field-maximum
+id: 2027-07-20-masa-offaxis... |
+| `2027-07-21-masa-planar-block` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — planar-block-general-boundary
+id: 2027-07-21-masa... |
+| `2027-07-22-masa-canon-sweep` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — canonicalisation-defect-sweep
+id: 2027-07-22-masa... |
+| `2027-07-23-masa-axisgrid-rest` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — axisgrid-remaining-claims
+id: 2027-07-23-masa-axi... |
+| `2027-07-24-masa-compositum` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — biquadratic-compositum-test
+id: 2027-07-24-masa-c... |
+| `2027-07-25-masa-sigma-unequal` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — sigma-form-unequal-weights
+id: 2027-07-25-masa-si... |
+| `2027-07-26-masa-record-gap` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — record-gap-recovery
+id: 2027-07-26-masa-record-ga... |
+| `2027-07-27-masa-audited-repair` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — audited-rule-count-repair
+id: 2027-07-27-masa-aud... |
+| `2027-07-28-masa-indefinite` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — indefinite-planar-boundary
+id: 2027-07-28-masa-in... |
+| `2027-07-29-masa-repair-locate` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — repair-provenance-audit
+id: 2027-07-29-masa-repai... |
+| `2027-07-30-masa-four-keys` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — crossfield-four-keys
+id: 2027-07-30-masa-four-key... |
+| `2027-07-31-masa-convention-sweep` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — convention-degeneracy-sweep
+id: 2027-07-31-masa-c... |
+| `2027-08-01-masa-offaxis-family` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — offaxis-optimum-family
+id: 2027-08-01-masa-offaxi... |
+| `2027-08-02-masa-direction-exact` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — exact-direction-maxima
+id: 2027-08-02-masa-direct... |
+| `2027-08-03-masa-oriented-recount` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — oriented-census-recount
+id: 2027-08-03-masa-orien... |
+| `2027-08-04-masa-scalar-audit` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — scalar-name-audit
+id: 2027-08-04-masa-scalar-audi... |
+| `2027-08-05-masa-indefinite-wide` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — indefinite-box-widening
+id: 2027-08-05-masa-indef... |
+| `2027-08-06-masa-fielded-critical` | 2026-09-25 | unknown | PARTIAL | closed | 0 | yes | FROZEN QUESTION — fielded-critical-set
+id: 2027-08-06-masa-fielded-... |
+| `2027-08-07-masa-jb-reconcile` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — four-keys-jb-reconcile
+id: 2027-08-07-masa-jb-rec... |
+| `2027-08-08-masa-cause-audit` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — cause-sentence-audit
+id: 2027-08-08-masa-cause-au... |
+| `2027-08-09-masa-sigma-locus` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — sigma-discrepancy-locus
+id: 2027-08-09-masa-sigma... |
+| `2027-08-10-masa-lean-claims` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — lean-audit-claims
+id: 2027-08-10-masa-lean-claims... |
+| `2027-08-11-masa-ordering-cert` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — maxima-ordering-certificate
+id: 2027-08-11-masa-o... |
+| `2027-08-12-masa-quartic-degeneracy` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — quartic-degeneracy-locus
+id: 2027-08-12-masa-quar... |
+| `2027-08-13-masa-fingerprint-337` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — fingerprint-whole-key-337
+id: 2027-08-13-masa-fin... |
+| `2027-08-14-masa-verify-audit` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — verification-apparatus-audit
+id: 2027-08-14-masa-... |
+| `2027-08-15-masa-zero-locus` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — zero-locus-invariant-audit
+id: 2027-08-15-masa-ze... |
+| `2027-08-16-masa-fielded-critical-gen` | 2026-09-25 | unknown | PARTIAL | closed | 0 | yes | FROZEN QUESTION — fielded-critical-general-computation
+id: 2027-08-... |
+| `2027-08-17-masa-quotation-audit` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — fielded-numeral-quotation-audit
+id: 2027-08-17-ma... |
+| `2027-08-18-masa-sigma-half` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — sigma-half-optimality-claims
+id: 2027-08-18-masa-... |
+| `2027-08-19-masa-coarsening-gap` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — key-coarsening-gap
+id: 2027-08-19-masa-coarsening... |
+| `2027-08-20-masa-rh-exceptional` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — rh-exceptional-set-empty-interior
+id: 2027-08-20-... |
+| `2027-08-21-masa-drop-locus-codim` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — drop-failure-locus-codim
+id: 2027-08-21-masa-drop... |
+| `2027-08-22-masa-nondegeneracy-2nd` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — nondegeneracy-second-order-criterion
+id: 2027-08-... |
+| `2027-08-23-masa-drop-replacement` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — drop-conjunct-replacement-statement
+id: 2027-08-2... |
+| `2027-08-26-masa-english-conversion` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — english-conversion-documents
+id: 2027-08-26-masa-... |
+| `2027-08-27-masa-properness-one-bond` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — properness-proof-one-bond-box
+id: 2027-08-27-masa... |
+| `2027-08-28-masa-device-theorem` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — assembly-device-as-theorem
+id: 2027-08-28-masa-de... |
+| `2027-08-29-masa-clause-rescope` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — fielded-counts-clause-rescope
+id: 2027-08-29-masa... |
+| `2027-08-30-masa-simultaneity` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — assembly-simultaneity-obligation
+id: 2027-08-30-m... |
+| `2027-08-31-masa-device-sharpness` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — device-properness-hypothesis-sharpness
+id: 2027-0... |
+| `2027-09-01-masa-device-fifth` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — device-theorem-fifth-family
+id: 2027-09-01-masa-d... |
+| `2027-09-02-masa-zariski-dense` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — zariski-dense-null-exceptional-set
+id: 2027-09-02... |
+| `2027-09-03-masa-heuristic-counter` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — heuristic-counterexample-nonlinear-hessian
+id: 20... |
+| `2027-09-04-masa-four-site-general` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — four-site-law-general-field-directions
+id: 2027-0... |
+| `2027-09-05-masa-device-iff` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — device-hypothesis-necessity-semialgebraic
+id: 202... |
+| `2027-09-06-masa-linearity-rule` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — linearity-replaces-explicitness-rule
+id: 2027-09-... |
+| `2027-09-07-masa-dividing-line` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — dividing-line-witness-artifact
+id: 2027-09-07-mas... |
+| `2027-09-08-masa-curved-container` | 2026-09-25 | unknown | PARTIAL | closed | 0 | yes | FROZEN QUESTION — curved-locus-closed-form-container
+id: 2027-09-08... |
+| `2027-09-09-masa-drop-conjunct-off-locus` | 2026-09-25 | unknown | PARTIAL | closed | 0 | yes | FROZEN QUESTION — drop-conjunct-off-rank-one
+id: 2027-09-09-masa-dr... |
+| `2027-09-11-masa-container-criterion` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — container-criterion-weakest-hypothesis
+id: 2027-0... |
+| `2027-09-12-masa-graph-container-cost` | 2026-09-25 | unknown | PARTIAL | closed | 0 | yes | FROZEN QUESTION — graph-container-description-cost
+id: 2027-09-12-m... |
+| `2027-09-13-masa-converse-restoration` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — converse-restoration-condition
+id: 2027-09-13-mas... |
+| `2027-09-14-masa-second-variation-pencil` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — second-variation-pencil-at-maximiser
+id: 2027-09-... |
+| `2027-09-15-masa-converse-necessity` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — converse-necessity-or-weaker
+id: 2027-09-15-masa-... |
+| `2027-09-16-masa-dividing-line-dimension` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — dividing-line-higher-dimension
+id: 2027-09-16-mas... |
+| `2027-09-17-masa-obstruction-region` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — obstruction-region-decided
+id: 2027-09-17-masa-ob... |
+| `2027-09-18-masa-restoration-dimensions` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — restoration-across-dimensions
+id: 2027-09-18-masa... |
+| `2027-09-19-masa-restorers-outside-l` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — restorers-outside-declared-language
+id: 2027-09-1... |
+| `2027-09-20-masa-region-certificate-exact` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — region-certificate-exact
+id: 2027-09-20-masa-regi... |
+| `2027-09-21-masa-enriched-invariant` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — enriched-invariant-restoration
+id: 2027-09-21-mas... |
+| `2027-09-22-masa-region-reimplementation` | 2026-09-25 | unknown | PARTIAL | closed | 1 | yes | FROZEN QUESTION — region-certificate-reimplementation-exact
+id: 202... |
+| `2027-09-23-masa-root-enclosure-general` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — maximiser-root-enclosure-general
+id: 2027-09-23-m... |
+| `2027-09-24-masa-region-outside-obstruction` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | FROZEN QUESTION — region-outside-obstruction
+id: 2027-09-24-masa-re... |
+| `2027-09-25-masa-monotonicity` | 2026-09-25 | unknown | - | open | 0 | **no** | FROZEN QUESTION — monotonicity-not-claimed
+id: 2027-09-25-masa-mono... |
+| `2027-09-26-masa-ladder-closed-form` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — klocal-ladder-closed-forms
+id: 2027-09-26-masa-la... |
+| `2027-09-27-masa-cstar-stratifier` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — cstar-monotonicity-stratifier
+id: 2027-09-27-masa... |
+| `2027-09-28-masa-hook-dfs` | 2026-09-25 | unknown | - | open | 1 | **no** | FROZEN QUESTION — hook-dfs-selection-coincidence
+id: 2027-09-28-mas... |
+| `2027-09-29-masa-hook-correctable` | 2026-09-25 | unknown | - | open | 0 | **no** | FROZEN QUESTION — hook-correctable-masa
+id: 2027-09-29-masa-hook-co... |
+| `2027-09-30-masa-functional-class` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — functional-class-characterisation
+id: 2027-09-30-... |
+| `2027-10-01-masa-class-dependence` | 2026-09-25 | unknown | SOLVED | closed | 0 | yes | FROZEN QUESTION — class-selection-dependence
+id: 2027-10-01-masa-cl... |
+| `2027-10-02-masa-letter-quantifier` | 2026-09-25 | unknown | SOLVED | closed | 4 | yes | FROZEN QUESTION — letter-quantifier-audit
+id: 2027-10-02-masa-lette... |
+| `2027-10-03-masa-lemma-514e` | 2026-09-25 | unknown | SOLVED | closed | 2 | yes | FROZEN QUESTION — lemma-5-14e-repair
+id: 2027-10-03-masa-lemma-514e... |
+| `2027-10-05-masa-hook-existence` | 2026-09-26 | unknown | PARTIAL | closed | 2 | yes | For each of five declared channel families (depolarising; amplitude... |
+| `2027-10-06-masa-companion-d` | 2026-09-25 | unknown | - | open | 0 | **no** | FROZEN QUESTION — companion-d-selfcontained
+id: 2027-10-06-masa-com... |
+| `2027-10-07-masa-citation-audit` | 2026-09-25 | unknown | - | open | 0 | **no** | FROZEN QUESTION — citation-audit-independent
+id: 2027-10-07-masa-ci... |
+| `2027-10-09-masa-hook-verdict-audit` | 2026-09-26 | unknown | PARTIAL | closed | 3 | yes | FROZEN QUESTION - hook-verdict-audit, quoted verbatim from tooling/... |
+| `2027-10-10-masa-rh-finiteness` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — math-rh-finiteness
+id: 2027-10-10-masa-rh-finiten... |
+| `2027-10-11-masa-exception-orbit` | 2026-09-25 | unknown | PARTIAL | closed | 1 | yes | FROZEN QUESTION — math-exception-orbit-n
+id: 2027-10-11-masa-except... |
+| `2027-10-12-masa-pnorm-band` | 2026-09-25 | unknown | SOLVED | closed | 4 | yes | FROZEN QUESTION — math-pnorm-band
+id: 2027-10-12-masa-pnorm-band
+La... |
+| `2027-10-13-masa-thinness-general` | 2026-09-25 | unknown | SOLVED | closed | 1 | yes | FROZEN QUESTION — math-thinness-general
+id: 2027-10-13-masa-thinnes... |
+| `2027-10-14-masa-klocal-per-term` | 2026-09-25 | unknown | - | open | 0 | **no** | FROZEN QUESTION — math-klocal-per-term-charge
+id: 2027-10-14-masa-k... |
+| `2027-10-15-masa-branch-quadric` | 2026-09-25 | unknown | SOLVED | closed | 4 | yes | FROZEN QUESTION — math-branch-quadric
+id: 2027-10-15-masa-branch-qu... |
+| `2027-10-16-masa-lean-core` | 2026-09-25 | unknown | SOLVED | closed | 5 | yes | FROZEN QUESTION — math-lean-core
+id: 2027-10-16-masa-lean-core
+Lane... |
+| `2027-10-17-masa-class-forcing` | 2026-09-25 | unknown | PARTIAL | closed | 3 | yes | FROZEN QUESTION — class-forcing-audit
+id: 2027-10-17-masa-class-for... |
+| `2027-10-18-masa-f3-covariant` | 2026-09-25 | unknown | PARTIAL | closed | 2 | yes | FROZEN QUESTION — f3-covariant-replacement
+id: 2027-10-18-masa-f3-c... |
+| `2027-10-19-masa-hook-per-operator` | 2026-09-25 | unknown | SOLVED | closed | 8 | yes | FROZEN QUESTION — hook-per-operator-identity
+id: 2027-10-19-masa-ho... |
 <!-- END GENERATED -->
