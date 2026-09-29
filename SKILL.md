@@ -110,15 +110,16 @@ a subcommand:
   file was written, the step is what the writer did. Take over on `YIELD` regardless — measured 2026-09-27.
 - On stopping, beat with `YIELD` in the note so the next firing takes over at once rather than waiting out
   a staleness window.
-- **A takeover is work; it is not the supervision tick.** The word "tick" names two opposite contracts.
-  `$WS/workflow/tick.md` is a **read-only** pass — clause 5 boxes it at *"Roughly ten minutes and thirty
-  tool calls."*, and it says of itself *"It opens no question, freezes nothing, produces no claim, no
-  verdict and no artifact of mathematics."* (Installing it adds a third wording of the same box:
-  `install/TICK-PROMPT.md`, *"finish inside about ten minutes and thirty tool calls"*.) A beacon takeover
-  is the other thing: it carries the campaign's work, so the supervision tick's box is **not** its budget.
-  The only budget this doctrine states for a working session is the beat — re-beat at least every 20
-  minutes. **No file states how big a working window is**, and neither the tick's ten-minute box nor the
-  head item's first clean commit is that number by default.
+- **A takeover is work; it is not the supervision tick, and its budget is an hour.** The word "tick"
+  names two opposite contracts. `$WS/workflow/tick.md` is a **read-only** pass — clause 5 boxes it at
+  *"Roughly ten minutes and thirty tool calls."*, and it says of itself *"It opens no question, freezes
+  nothing, produces no claim, no verdict and no artifact of mathematics."* (Installing it adds a third
+  wording of the same box: `install/TICK-PROMPT.md`, *"finish inside about ten minutes and thirty tool
+  calls"*.) A beacon takeover is the other thing: it carries the campaign's work. **The author's ruling,
+  2026-09-29, verbatim: "我是想一次1小时以上。"** So a working window runs **an hour or more, not one
+  item**; it beats every 20 minutes while it runs; and its finish line is not the head item's first clean
+  commit. Stopping when one item is committed is stopping at a tenth of the budget, and `YIELD` marks a
+  window that **ended**, not one that was allowed to leave.
 
 **The tick writes no records.** It reports in its reply. A record that exists only to prove a tick ran is
 the noise this doctrine exists to prevent.
