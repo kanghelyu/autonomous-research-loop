@@ -87,9 +87,21 @@ criterion -- are in `references/evidence-rules.md`. **None of them is optional.*
 
 ## 7. The loop
 
-One recurring tick per hour, and it **measures first**:
+**WHERE THE WORKSPACE IS, WHEN NOBODY SAYS.**  `$ARL_WORKSPACE` is usually **unset** in this
+environment, and `$HOME/ARL` is the ENGINE's repository (`WORKFLOW.md`, `runs/`, `scripts/`,
+`mathatlas/`) — it is **not** the campaign.  The campaign root is its own git repository under
+`$HOME/TRAE/`, one directory per campaign (`masa-selection-2026-09-20` is the live one), holding
+`note/ lean/ papers/ records/ evidence/ tooling/`.  It is the campaign root — not the engine — that
+carries the output shape of §1 and the plan the loop works.  Its `records/HANDOFF-*.md`, newest or
+highest-numbered section first, **is** the state: read the last section before re-deriving anything.
+`lean/` inside it is a NESTED git repository with its own history and version numbers; a commit that
+touches a carrier belongs to the bundle first, then to the campaign root as a gitlink.
 
-    <workspace>/tooling/… status      # beacon age + a state token: ALIVE / YIELD / STALE-DEAD
+One recurring tick per hour, and it **measures first**.  In this environment the beacon is a FILE, not
+a subcommand:
+
+    <campaign-root>/tooling/.beacon.json      # {ts, writer, step, note}; step is ALIVE / YIELD / …
+    date                                      # compare against ts to get the age
 
 - **ALIVE** → a session is live. **Write no file, not even a memory line.** Stop. This is the cheap path.
 - **YIELD / STALE-DEAD** → take over: work the first unfinished item of the plan in the records folder,
@@ -98,14 +110,24 @@ One recurring tick per hour, and it **measures first**:
   file was written, the step is what the writer did. Take over on `YIELD` regardless — measured 2026-09-27.
 - On stopping, beat with `YIELD` in the note so the next firing takes over at once rather than waiting out
   a staleness window.
+- **A takeover is work; it is not the supervision tick.** The word "tick" names two opposite contracts.
+  `$WS/workflow/tick.md` is a **read-only** pass — clause 5 boxes it at *"Roughly ten minutes and thirty
+  tool calls."*, and it says of itself *"It opens no question, freezes nothing, produces no claim, no
+  verdict and no artifact of mathematics."* (Installing it adds a third wording of the same box:
+  `install/TICK-PROMPT.md`, *"finish inside about ten minutes and thirty tool calls"*.) A beacon takeover
+  is the other thing: it carries the campaign's work, so the supervision tick's box is **not** its budget.
+  The only budget this doctrine states for a working session is the beat — re-beat at least every 20
+  minutes. **No file states how big a working window is**, and neither the tick's ten-minute box nor the
+  head item's first clean commit is that number by default.
 
 **The tick writes no records.** It reports in its reply. A record that exists only to prove a tick ran is
 the noise this doctrine exists to prevent.
 
 ## 8. If the workspace is not there
 
-`$ARL_WORKSPACE` unset or absent: say so, create nothing, ask nothing. If the shared workflow file cannot
-be read, **do not infer the workflow from this file** — this file states the output contract and the
+`$ARL_WORKSPACE` unset is the NORMAL case, not an error — look under `$HOME/TRAE/` for the campaign
+root as §7 says, and work there. **Only if no campaign root exists at all**: say so, create nothing,
+ask nothing. If the shared workflow file cannot be read, **do not infer the workflow from this file** — this file states the output contract and the
 evidence rules, not the engine's channels or gates.
 
 ## 9. Non-negotiable
