@@ -120,6 +120,14 @@ a subcommand:
   item**; it beats every 20 minutes while it runs; and its finish line is not the head item's first clean
   commit. Stopping when one item is committed is stopping at a tenth of the budget, and `YIELD` marks a
   window that **ended**, not one that was allowed to leave.
+- **The step of record is the campaign plan's own open step, not a handoff residue.** The author's
+  second ruling, same day, verbatim: "我意思是要一直跟着最终计划走。" The campaign plan
+  (`records/PLAN-ULTIMATE.md`) carries its own dependency order and, since that ruling, a **§11
+  "下一步"** table at its end — the window reads that table and takes a step from it. The
+  `records/HANDOFF-*.md` files are **residue tables**: what a given carrier does not carry, which
+  instrument has lied. They are defect lists, not a plan; a window that works one every time is off the
+  plan. And a **carrier-engineering queue is not a step at all** — the plan itself says of it *"它是每一步的
+  收尾动作，不是独立项目"*, so it attaches to a step or it waits.
 
 **The tick writes no records.** It reports in its reply. A record that exists only to prove a tick ran is
 the noise this doctrine exists to prevent.
