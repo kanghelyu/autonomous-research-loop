@@ -124,7 +124,11 @@ a subcommand:
   `--step ALIVE` is a **receipt** — one item done *and this turn is continuing*; `--step YIELD` means **this
   reply is ending**, and is allowed only once the hour is spent or a blocker is named. The clock is carried
   by every beat and moved only by `--open`, so no beat pattern can reset it, and an early YIELD is counted as
-  a hand-back rather than honoured as a new window.
+  a hand-back rather than honoured as a new window. **And the discipline is enforced from outside the model**
+  by a `Stop` hook (`~/.codebuddy/hooks/arl-hour-gate.py`): it returns `continue:false` while the window this
+  session owns is fresh and the hour is unspent, so the reply does not go out. A contract, a warning and a
+  counter all live inside the thing that decides to answer; the hook does not. The one early exit it lets
+  through is a **named blocker** on the beacon (`--step BLOCKED --note "..."`).
 - **A takeover is work; it is not the supervision tick, and its budget is an hour.** The word "tick"
   names two opposite contracts. `$WS/workflow/tick.md` is a **read-only** pass — clause 5 boxes it at
   *"Roughly ten minutes and thirty tool calls."*, and it says of itself *"It opens no question, freezes

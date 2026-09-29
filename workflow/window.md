@@ -58,7 +58,16 @@ while its products — the paper, the note — went **38 hours** without a commi
    tick's clause 5: an unattended job that overruns its host timeout reports nothing at all.
 5. **`YIELD` is a receipt, not an exit.** It may be written when the hour is spent, when the plan's
    next-step table is empty, or on a genuine blocker — and in the last two cases the note names which.
-   Yielding at the first clean commit is the defect this file exists to prevent.
+   Yielding at the first clean commit is the defect this file exists to prevent. A genuine blocker is
+   written as a **named state**: `beat --step BLOCKED --note "<the blocker>"`, which is the one early exit
+   that is not counted as a hand-back and that the window predicate lets through.
+
+   **And a stop hook enforces it from outside the model.** `~/.codebuddy/hooks/arl-hour-gate.py` runs on
+   the `Stop` event and returns `continue:false` while the window this session owns is fresh and the hour
+   is unspent — so the reply does not go out. A contract, a warning and a counter all live inside the
+   thing that decides to answer; the hook does not. Its scope is narrow on purpose: it gates only the
+   session that owns the beacon (`session` field), and an allowed stop consumes the window so one window
+   cannot cover two replies.
 6. **What counts as the hour's work, and what does not.** Counts: a step carried into the plan's record; a
    carrier or a product rebuilt with its numbers re-printed; an instrument re-run and its failures read; a
    defect found, named and repaired; a criterion shown to still fire. Does **not** count: re-reading a state

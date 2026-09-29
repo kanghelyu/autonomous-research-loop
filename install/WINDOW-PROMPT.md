@@ -32,6 +32,10 @@ pass and is boxed at ten minutes. The contract is `workflow/window.md`; read it,
 > step is bigger than the hour, carry the highest-value part and write exactly what remains into the plan's
 > record.
 >
+> A `Stop` hook (`~/.codebuddy/hooks/arl-hour-gate.py`) **refuses the stop** while this session's window is
+> fresh and the hour is unspent, so ending early does not work; if you are genuinely blocked, put it on the
+> beacon — `beat --step BLOCKED --note "<the blocker>"` — which is the one early exit that is allowed through.
+>
 > End with `beat --step YIELD --note "<what was carried; what was named and not done; the next open step>"`,
 > and put a carried step into the plan's record in the same window.
 >
