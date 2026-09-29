@@ -92,8 +92,10 @@ environment, and `$HOME/ARL` is the ENGINE's repository (`WORKFLOW.md`, `runs/`,
 `mathatlas/`) — it is **not** the campaign.  The campaign root is its own git repository under
 `$HOME/TRAE/`, one directory per campaign (`masa-selection-2026-09-20` is the live one), holding
 `note/ lean/ papers/ records/ evidence/ tooling/`.  It is the campaign root — not the engine — that
-carries the output shape of §1 and the plan the loop works.  Its `records/HANDOFF-*.md`, newest or
-highest-numbered section first, **is** the state: read the last section before re-deriving anything.
+carries the output shape of §1 and the plan the loop works.  Its **one** handoff page
+(`records/HANDOFF.md` — **one file, overwritten, never appended**, and written only when the author asks for
+one) names the state, and the plan's own next-step table is the pointer: read the step before re-deriving
+anything.
 `lean/` inside it is a NESTED git repository with its own history and version numbers; a commit that
 touches a carrier belongs to the bundle first, then to the campaign root as a gitlink.
 
@@ -127,11 +129,11 @@ a subcommand:
 - **The step of record is the campaign plan's own open step, not a handoff residue.** The author's
   second ruling, same day, verbatim: "我意思是要一直跟着最终计划走。" The campaign plan
   (`records/PLAN-ULTIMATE.md`) carries its own dependency order and, since that ruling, a **§11
-  "下一步"** table at its end — the window reads that table and takes a step from it. The
-  `records/HANDOFF-*.md` files are **residue tables**: what a given carrier does not carry, which
-  instrument has lied. They are defect lists, not a plan; a window that works one every time is off the
-  plan. And a **carrier-engineering queue is not a step at all** — the plan itself says of it *"它是每一步的
-  收尾动作，不是独立项目"*, so it attaches to a step or it waits.
+  "下一步"** table at its end — the window reads that table and takes a step from it. The campaign's
+  **residue tables** — the closed handoff logs, the carrier table, the formalisation ledger — hold what a
+  given carrier does not carry and which instrument has lied. They are defect lists, not a plan; a window
+  that works one every time is off the plan. And a **carrier-engineering queue is not a step at all** — the
+  plan itself says of it *"它是每一步的收尾动作，不是独立项目"*, so it attaches to a step or it waits.
 
 **The tick writes no records.** It reports in its reply. A record that exists only to prove a tick ran is
 the noise this doctrine exists to prevent.
