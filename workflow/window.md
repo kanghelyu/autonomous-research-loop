@@ -28,7 +28,14 @@ while its products — the paper, the note — went **38 hours** without a commi
    `ELAPSED n / 60 min` and exits non-zero while the hour is unspent. So "I worked an hour" is a **printed
    number**, not a claim, and the honest way to raise it is to do more work, never to wait longer.
 2. **Beating.** `beat` every 20 minutes with `step ALIVE` while working. The window's first beat carries
-   the start; a beat after a `YIELD` opens a new window and re-stamps it.
+   the start; a beat after a `YIELD` opens a new window and re-stamps it. **The `step` field is what
+   says so, not the prose of the note.** Measured 2026-09-29, window 67: the re-stamp test was the
+   SUBSTRING `"YIELD" in note`, so a note that merely narrated the previous beacon — *"window 67 OPEN
+   … prior beacon was YIELD (window 66 closed …)"* — silently reset a clock that was still running and
+   made ten minutes of work unmeasurable. Since the hour is a **printed** number, that made the number
+   un-writable: there was no way to mention the previous step's name in a note without zeroing it. The
+   campaign's `tooling/night15h.py` now reads the `step` field, keeps the note only as a fallback, and
+   falls back only when the note **opens** with the token. Write such notes without the bare word.
 3. **When the step closes early, take the next one.** The hour is the unit, not the step. A window that
    closes a step in twenty minutes and yields has spent a third of its budget; it takes the next open step
    from the plan's own next-step section and keeps going.
