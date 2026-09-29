@@ -119,7 +119,11 @@ a subcommand:
   2026-09-29, verbatim: "我是想一次1小时以上。"** So a working window runs **an hour or more, not one
   item**; it beats every 20 minutes while it runs; and its finish line is not the head item's first clean
   commit. Stopping when one item is committed is stopping at a tenth of the budget, and `YIELD` marks a
-  window that **ended**, not one that was allowed to leave.
+  window that **ended**, not one that was allowed to leave. **The hour is measured, not claimed**: the
+  campaign's own instrument prints the elapsed time off the beacon's `started` field and exits non-zero
+  while the hour is unspent (`night15h.py window` on the live campaign), and the window's first beat carries
+  the start (`beat --started`; a beat after a `YIELD` opens a new window and re-stamps it). The working
+  pass's contract is `$WS/workflow/window.md`, its host prompt is `install/WINDOW-PROMPT.md`.
 - **The step of record is the campaign plan's own open step, not a handoff residue.** The author's
   second ruling, same day, verbatim: "我意思是要一直跟着最终计划走。" The campaign plan
   (`records/PLAN-ULTIMATE.md`) carries its own dependency order and, since that ruling, a **§11

@@ -790,6 +790,17 @@ changing it, is `workflow/tick.md`; the host prompt is `install/TICK-PROMPT.md`.
 retrospects itself, a week of runs is reviewed at once, and the tick is what notices in
 between that a lane died, a marker was never moved, or a citation resolves to nothing.
 
+## Campaign window
+
+The tick supervises; something has to **carry the work**. That pass is the **working window**: it takes one
+step from the campaign's own plan of record, works it for **at least an hour of real work**, beats every
+twenty minutes, and when the step closes early it takes the next open step rather than ending. Its contract
+is `workflow/window.md` and the host prompt is `install/WINDOW-PROMPT.md`. The two passes are easy to
+confuse because both are called "a tick" in speech and both are hourly; they are opposite contracts -- the
+tick is read-only and boxed at ten minutes, the window writes and its box is the hour. Measured
+2026-09-29 on `masa-selection-2026-09-20`: 33 windows in three hours, about four minutes each, and 38 hours
+with no commit to the paper or the note, entirely because the working pass had no contract of its own.
+
 ## Reference material
 
 ## Reference material
