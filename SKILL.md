@@ -107,11 +107,19 @@ a subcommand:
 
 - **ALIVE** → a session is live. **Write no file, not even a memory line.** Stop. This is the cheap path.
 - **YIELD / STALE-DEAD** → take over: work the first unfinished item of the plan in the records folder,
-  re-claim liveness with a beat, and re-beat at least every 20 minutes.
+  **then keep taking the next one until the hour is spent** (see the budget bullet below — the item is not
+  the unit), re-claim liveness with a beat, and re-beat at least every 20 minutes.
 - **The step, not the age, decides.** A beacon can print `age ALIVE` with `step YIELD`: the age is when the
   file was written, the step is what the writer did. Take over on `YIELD` regardless — measured 2026-09-27.
 - On stopping, beat with `YIELD` in the note so the next firing takes over at once rather than waiting out
-  a staleness window.
+  a staleness window. **But a beat that closes ONE ITEM is not a stop.** Three beats, and confusing the
+  first two is what turns a campaign into a run of three-minute "windows": `--open` opens the window and
+  stamps `started`; `--step ALIVE` is a **receipt** — one item is done *and this session is continuing*;
+  `--step YIELD` means **this session is ending**, and nothing else. The clock is carried by every beat
+  and moved only by `--open`, so no beat pattern can reset it. Measured on the live campaign, 2026-09-29:
+  one window ran **56 minutes** (its receipts interleaved with `--step ALIVE`), and then, once its receipts
+  were written as `--step YIELD` with no opening beat, **six consecutive windows measured 0.0 / 2.4 / 2.5 /
+  4.3 / 4.5 / 5.1 minutes** — a working session reading as a sequence of three-minute ones.
 - **A takeover is work; it is not the supervision tick, and its budget is an hour.** The word "tick"
   names two opposite contracts. `$WS/workflow/tick.md` is a **read-only** pass — clause 5 boxes it at
   *"Roughly ten minutes and thirty tool calls."*, and it says of itself *"It opens no question, freezes
