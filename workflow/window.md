@@ -27,15 +27,27 @@ while its products — the paper, the note — went **38 hours** without a commi
    own tool measures it — the beacon carries `started`, and the campaign's liveness instrument prints
    `ELAPSED n / 60 min` and exits non-zero while the hour is unspent. So "I worked an hour" is a **printed
    number**, not a claim, and the honest way to raise it is to do more work, never to wait longer.
-2. **Beating.** `beat` every 20 minutes with `step ALIVE` while working. The window's first beat carries
-   the start; a beat after a `YIELD` opens a new window and re-stamps it. **The `step` field is what
-   says so, not the prose of the note.** Measured 2026-09-29, window 67: the re-stamp test was the
-   SUBSTRING `"YIELD" in note`, so a note that merely narrated the previous beacon — *"window 67 OPEN
-   … prior beacon was YIELD (window 66 closed …)"* — silently reset a clock that was still running and
-   made ten minutes of work unmeasurable. Since the hour is a **printed** number, that made the number
-   un-writable: there was no way to mention the previous step's name in a note without zeroing it. The
-   campaign's `tooling/night15h.py` now reads the `step` field, keeps the note only as a fallback, and
-   falls back only when the note **opens** with the token. Write such notes without the bare word.
+2. **THE WINDOW IS ONE TURN, AND THE TURN DOES NOT END UNTIL THE HOUR IS SPENT.** This is the clause whose
+   absence produced the defect the whole file was written for. A working window chains its steps inside a
+   single turn — step, receipt, next step, receipt — and produces its closing reply only when
+   `night15h.py window` prints `RELEASED`, or a genuine blocker is named. **Ending the turn after one item
+   is the failure**: the author then types `continue` for the second item, and eight items become eight
+   prompts and eight three-minute impressions. Measured 2026-09-29: a window's receipts sat ~4 minutes
+   apart across 56 minutes of wall clock, and the author was typing `continue` between every one of them —
+   so **wall clock cannot be read as "the session worked for an hour"**. What he experiences is the return
+   of control, and the instrument now counts it (`early_yields`, printed by `status` and by `window`).
+
+   **The three beats, and the `step` field says it — not the prose of the note.** `beat --open --step ALIVE`
+   opens the window and stamps the clock; `beat --step ALIVE --note "ITEM DONE: …"` is a **receipt** (one
+   item done, *and this turn is continuing*); `beat --step YIELD` means **this turn is ending**, and is
+   allowed only once the hour is spent or a blocker is named. The clock is carried by every beat and moved
+   only by `--open`, so no beat pattern can reset it. Two defects lived in the old rule, and both were the
+   same mistake: the re-stamp test was the SUBSTRING `"YIELD" in note` — so a note that merely narrated the
+   previous beacon (*"window 67 OPEN … prior beacon was YIELD (window 66 closed …)"*) silently reset a clock
+   that was still running, ten minutes of work made unmeasurable; and `step == "YIELD"` re-stamped it too,
+   so a YIELD written as an **item receipt** zeroed the clock — measured 16:25–16:56: six consecutive
+   windows at 0.0 / 2.4 / 2.5 / 4.3 / 4.5 / 5.1 minutes. A YIELD before the hour is now **counted as an
+   early hand-back**, never honoured as a new window.
 3. **When the step closes early, take the next one.** The hour is the unit, not the step. A window that
    closes a step in twenty minutes and yields has spent a third of its budget; it takes the next open step
    from the plan's own next-step section and keeps going.

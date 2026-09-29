@@ -21,6 +21,12 @@ pass and is boxed at ten minutes. The contract is `workflow/window.md`; read it,
 > 是真的高效干了1h以上"*. `python3 <CAMPAIGN_DIR>/tooling/night15h.py window` prints the elapsed time and is
 > the measurement; it exits non-zero while the hour is unspent. Beat every 20 minutes.
 >
+> **THIS IS ONE TURN, AND YOU DO NOT END IT UNTIL `window` PRINTS `RELEASED`.** Chain the steps inside this
+> turn: step, `beat --step ALIVE` receipt, next step, receipt. The author must not have to type `continue`
+> to get your second item — a window that hands control back after every item is the defect this prompt
+> exists to prevent, and it is counted (`EARLY-YIELDS` in `status`). `beat --step YIELD` means **this turn
+> is ending**, and is allowed only when the hour is spent or a blocker is named in the note.
+>
 > If the step closes before the hour is spent, take the next open step from the plan and keep going. If the
 > step is bigger than the hour, carry the highest-value part and write exactly what remains into the plan's
 > record.
