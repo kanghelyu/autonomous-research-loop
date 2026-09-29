@@ -27,15 +27,17 @@ while its products — the paper, the note — went **38 hours** without a commi
    own tool measures it — the beacon carries `started`, and the campaign's liveness instrument prints
    `ELAPSED n / 60 min` and exits non-zero while the hour is unspent. So "I worked an hour" is a **printed
    number**, not a claim, and the honest way to raise it is to do more work, never to wait longer.
-2. **THE WINDOW IS ONE TURN, AND THE TURN DOES NOT END UNTIL THE HOUR IS SPENT.** This is the clause whose
-   absence produced the defect the whole file was written for. A working window chains its steps inside a
-   single turn — step, receipt, next step, receipt — and produces its closing reply only when
-   `night15h.py window` prints `RELEASED`, or a genuine blocker is named. **Ending the turn after one item
-   is the failure**: the author then types `continue` for the second item, and eight items become eight
-   prompts and eight three-minute impressions. Measured 2026-09-29: a window's receipts sat ~4 minutes
-   apart across 56 minutes of wall clock, and the author was typing `continue` between every one of them —
-   so **wall clock cannot be read as "the session worked for an hour"**. What he experiences is the return
-   of control, and the instrument now counts it (`early_yields`, printed by `status` and by `window`).
+2. **ONE REPLY IS ONE WINDOW, AND THE REPLY IS WRITTEN ONLY WHEN THE HOUR IS SPENT.** The author's second
+   ruling, same day, verbatim: *"我说的一小时不是一个session总的一小时，是每次回复一小时"* — the hour is
+   **per reply**, not per session. So each message he sends buys one hour of work: the window opens when the
+   turn begins (`beat --open`), the steps chain inside the turn — step, receipt, next step, receipt — and
+   the closing reply is produced only when `night15h.py window` prints `RELEASED`, or a genuine blocker is
+   named. **Ending the turn after one item is the failure**: the author then types `continue` for the second
+   item, and eight items become eight prompts and eight three-minute replies. Measured 2026-09-29: a
+   window's receipts sat ~4 minutes apart across 56 minutes of wall clock, and the author was typing
+   `continue` between every one of them — so **wall clock cannot be read as "the session worked for an
+   hour"**. What he experiences is the return of the reply, and the instrument now counts it
+   (`early_yields`, printed by `status` and by `window`).
 
    **The three beats, and the `step` field says it — not the prose of the note.** `beat --open --step ALIVE`
    opens the window and stamps the clock; `beat --step ALIVE --note "ITEM DONE: …"` is a **receipt** (one

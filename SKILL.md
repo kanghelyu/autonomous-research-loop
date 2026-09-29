@@ -112,17 +112,19 @@ a subcommand:
 - **The step, not the age, decides.** A beacon can print `age ALIVE` with `step YIELD`: the age is when the
   file was written, the step is what the writer did. Take over on `YIELD` regardless — measured 2026-09-27.
 - On stopping, beat with `YIELD` in the note so the next firing takes over at once rather than waiting out
-  a staleness window. **But a beat that closes ONE ITEM is not a stop, and the turn must not end there.**
-  The window is **one turn**: chain the steps inside it — step, receipt, next step, receipt — and produce
-  the closing reply only when the window's own tool says `RELEASED`. Measured on the live campaign,
-  2026-09-29: a window's receipts sat ~4 minutes apart across **56 minutes of wall clock, and the author was
-  typing `continue` between every one of them** — so wall clock cannot be read as "the session worked an
-  hour", and the thing he actually experiences is the **return of control**. Three beats, and confusing the
-  first two is what turns a campaign into a run of three-minute items: `--open` opens the window and stamps
-  `started`; `--step ALIVE` is a **receipt** — one item done *and this turn is continuing*; `--step YIELD`
-  means **this turn is ending**, and is allowed only once the hour is spent or a blocker is named. The clock
-  is carried by every beat and moved only by `--open`, so no beat pattern can reset it, and an early YIELD
-  is counted as a hand-back rather than honoured as a new window.
+  a staleness window. **But a beat that closes ONE ITEM is not a stop, and the reply must not be written
+  there.** The unit is **one reply, not one session** — the author's ruling, 2026-09-29, verbatim: *"我说的
+  一小时不是一个session总的一小时，是每次回复一小时"*. Each message he sends buys one hour of work; the
+  window opens at the start of the turn (`beat --open`), the steps chain inside it, and the reply is written
+  only when the window's own tool says `RELEASED`. Measured on the live campaign, 2026-09-29: a window's
+  receipts sat ~4 minutes apart across **56 minutes of wall clock, and the author was typing `continue`
+  between every one of them** — so wall clock cannot be read as "the session worked an hour", and what he
+  actually experiences is the **return of the reply**. Three beats, and confusing the first two is what
+  turns a campaign into a run of three-minute replies: `--open` opens the window and stamps `started`;
+  `--step ALIVE` is a **receipt** — one item done *and this turn is continuing*; `--step YIELD` means **this
+  reply is ending**, and is allowed only once the hour is spent or a blocker is named. The clock is carried
+  by every beat and moved only by `--open`, so no beat pattern can reset it, and an early YIELD is counted as
+  a hand-back rather than honoured as a new window.
 - **A takeover is work; it is not the supervision tick, and its budget is an hour.** The word "tick"
   names two opposite contracts. `$WS/workflow/tick.md` is a **read-only** pass — clause 5 boxes it at
   *"Roughly ten minutes and thirty tool calls."*, and it says of itself *"It opens no question, freezes
