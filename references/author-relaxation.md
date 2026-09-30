@@ -1,11 +1,16 @@
-# The author's relaxation of 2026-09-26 (binding)
+# Historical author relaxation of 2026-09-26
 
 Moved verbatim out of `SKILL.md` on 2026-09-27, when the pointer was over its
 130-line budget in `scripts/check_docs.py`. Nothing was deleted: `SKILL.md` keeps a
 pointer, and this file holds exactly the lines that left it. The evidence rules were
 not relaxed by this and are not relaxed here.
 
-## AUTHOR RELAXATION, 2026-09-26 (binding, from the author's own words)
+## AUTHOR RELAXATION, 2026-09-26 (original campaign context)
+
+Scope: the rulings below record their original campaign context. Apply them only where that
+campaign and authorized task still call for them. The latest user request and SKILL.md mode
+boundary take precedence; widest-first is not a universal research strategy or a planning mandate.
+The quotations and historical rulings are retained for provenance.
 
 The author's instruction, verbatim:
 
@@ -28,7 +33,7 @@ Relaxed here (the evidence rules stay; only the placement/scope restrictions go)
    was a blocker, not a standard). A result whose placement is appropriate may be written into the
    Letter directly; whether the Letter carries a scope qualifier stays the author's decision to state,
    not this process's to take.
-4. **WIDEST-FIRST STILL BINDS.** Relaxing placement does not relax the standing instruction: attack the
+4. **WIDEST-FIRST IN THAT CAMPAIGN.** Relaxing placement does not relax the standing instruction: attack the
    widest version, descend only when the widest is refuted or unavailable AND the conclusion does not
    use the missing strength, and when you descend name the clause given up and print the forcing
    object in the same sentence.

@@ -1,40 +1,32 @@
 # The autonomous research loop -- the workflow
 
-Turn one research question into a verified deliverable, unattended. The loop never asks
-the user anything and never runs forever.
+This document governs authorized **execution runs**, not every use of the skill.
+Select the task mode in `SKILL.md` first. Planning, audit and skill maintenance do not start
+this phase machine, require run records or inherit execution-window timing rules.
+The latest user scope controls; a plan-only request stops research execution.
+In execution mode, turn the stated research question into an evidence-backed deliverable.
+Machine gates do not certify mathematical statement fidelity or physical interpretation.
 
-**This is the document a run follows.** The skill file that points here is deliberately
-thin: one copy of this workflow serves every agent on the machine, so an update to it
-reaches all of them at once, and every run's record lands beside it.
+One shared execution workflow serves the agents on this machine; updates apply together.
 
 ## Read order
 
-| # | file | why |
-|---|---|---|
-| 1 | this file | the loop: guarantees, phases, commands, hard rules |
-| 2 | `workflow/ledgers.md` | what to record for this run, where, and with which command |
-| 3 | `references/protocol.md` | phases and gates in full, claim schema, strategy ladder |
-| 4 | `references/dispatch.md` | the delegation contract, in full |
+For an execution run read this file, then `workflow/ledgers.md` for records,
+`references/protocol.md` for phases, claim schema and gates, and `references/dispatch.md`
+when delegation is needed. Planning/audit instead uses `references/research-planning.md`.
 
 **On demand, at the phase that needs it** -- a rule read before it applies gets skimmed:
 `parallelism.md` when work runs wide, `retrospective.md` after `ar finish`, `pitfalls.md` when
 a guard refuses; `workspace.md` and `maintenance.md` to change the workflow itself.
 
-**The owner of a rule.** Repetition across a pointer, a contract, a role brief, an installer
-and a defect log is deliberate -- different readers. Two documents stating one rule
-*differently* is not. The owner states it in full and is amended first; the rest point at it.
+**Rule ownership.** Amend the owner first; other surfaces must agree or point to it.
 
-| rule | owner |
-|---|---|
-| what a run may edit; the engine freeze | this file, **What a run may edit** |
-| the one-copy arrangement, forks | `workflow/workspace.md` |
-| the mandatory record, `$AL check`, the layer a finding may land in | `workflow/ledgers.md`, `workflow/retrospective.md` |
-| the loaded-surface budgets | `scripts/check_docs.py` (measured) |
+Rule owners: edit/freeze rules in this file; one-copy/forks in `workflow/workspace.md`;
+records and amendment destinations in `workflow/ledgers.md` and `workflow/retrospective.md`;
+loaded-surface budgets in `scripts/check_docs.py`.
 
-**Campaigns.** `workflow/campaigns.md` sizes *agents* -- the companion to `parallelism.md`,
-which sizes workers inside a run. Read it before a wave: a queue of pre-frozen questions per
-agent, one writer per run and a written stop condition are the shape that works; a fan-out
-over dependent runs is the one that crashes an afternoon.
+**Campaigns.** Before a wave read `workflow/campaigns.md` for agent sizing and `parallelism.md`
+for workers. Keep one writer per run, a question queue and explicit stop conditions; do not fan out dependent runs.
 
 ## The three obligations of every run
 

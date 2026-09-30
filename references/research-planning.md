@@ -1,0 +1,120 @@
+# Planning mathematics and mathematical physics
+
+Use this protocol to design or improve a program. It specifies planning decisions, not permission to
+run the proposed program. Read existing evidence; propose new calculations rather than executing them.
+
+## 1. Start from a scientific question, not the inventory
+
+State what an answer would change: a mathematical classification, obstruction, quantitative bound,
+physical identifiability result or experimentally distinguishable prediction. Preserve the author's
+original goal, but distinguish aspiration, current milestone and already-established facts.
+
+For each proposed contribution state:
+
+- the exact objects, domain, quantifiers and equivalence relation;
+- what information is given, independently measured or additionally assumed;
+- the strongest defensible result and why a weaker milestone would still matter;
+- the nearest primary-source result and the actual difference in hypotheses or conclusion;
+- one failure outcome that would force revision rather than merely more computation.
+
+Prioritize by scientific consequence, plausible novelty, tractability and dependency cost. Do not
+manufacture a score from arbitrary weights. Prefer one coherent main result to several papers built
+from overlapping helpers. Journal targets guide ambition; they are not completion certificates.
+
+## 2. Build the mathematical spine
+
+Write the minimum dependency chain from model definition to the claimed result. Mark every arrow as
+proved, cited, candidate, finite evidence, refuted or open. A compiled intermediate identity does not
+close later spectral, optimisation, topology, rank/minimality or model-identification arrows.
+
+For optimisation distinguish: existence, global value, one attaining point, all optimisers, uniqueness
+modulo the correct symmetry, and local Hessian information. Obtain a full-domain upper bound and an
+attainer before treating local stationary points as a classification. Include zero parameters, ties,
+continuous equality faces and singular boundaries. Blockwise optimality need not be global optimality.
+
+For genericity specify the ambient parameter space and topology or measure. A witness with an open
+neighbourhood does not establish density. An algebraic container is not the exact exceptional locus.
+Distinguish pointwise uniqueness, finite nondegenerate maxima, local quadratic growth and a global
+single-centre drop. The latter cannot hold across another equally high distant maximum.
+
+For computations specify exact versus numerical arithmetic, tested domain, independent route,
+necessary-hypothesis control and what a negative search can conclude. For algorithms specify input
+encoding and bit complexity; dimension-polynomial is not qubit-polynomial. One optimiser and all
+optimisers are different output problems. Classification needs members, not agreeing totals.
+
+Formalisation supports the science. Plan statement fidelity and model composition around the claims
+actually used. Do not choose a new helper lemma because it is easy to compile, require Lean for every
+ordinary rigorous theorem, or mistake declaration growth for mathematical progress.
+
+## 3. Build the physical spine separately
+
+A mathematically variable functional must have a physical interpretation before its different optimum
+is advertised as physical ambiguity. Define the preparation, evolution, controls, readout, estimator
+and decision objective. A quantity being measurable does not explain why it should be maximized.
+
+Fix the information boundary: Hamiltonian alone, Hamiltonian plus state, specified tensor factors,
+identified channel/generator, monitoring record and apparatus calibration are different inputs.
+Separate structure identification from choosing a diagnostic after seeing the desired structure.
+Specify absolute versus relational uniqueness and every allowed equivalence/gauge transformation.
+
+Give the physical validity regime: finite size, temperature, weak/strong coupling, noise spectral gap,
+Markov approximation, timescale window and errors. Plan a comparison against a physically meaningful
+baseline, a symmetry/degeneracy control and sensitivity to model misspecification. Do not introduce
+an experiment solely to illustrate a mathematical theorem if it adds no discriminating prediction.
+
+For open systems distinguish noise-preserved observables, pointwise fixed observables, stationary
+states, decoherence-free subsystems and pointer observables. They need not coincide. The fixed algebra
+of the dissipator alone can differ from that of the full Hamiltonian-plus-dissipation generator.
+An invariant MASA need not be noiseless or uniquely identifiable. A Lindblad representation is not
+unique; identify a channel or calibrated physical process before interpreting its jump operators.
+
+For an asymptotic or effective claim specify the approximation parameter, observable norm, error
+bound and time window. A selector cusp is not automatically a thermodynamic phase transition; a
+long-lived approximate pointer algebra is not an exact stationary algebra.
+
+## 4. Connect the two spines
+
+Require a written bridge: physical protocol → mathematical functional → optimisation domain →
+selection/identifiability statement → predicted observable or no-go implication. Test whether changing
+an extra assumption changes the physics, only the diagnostic, or merely the notation.
+
+A useful restricted result must retain the mechanism needed for the physical claim. A full-domain
+proof of an artificial objective can be mathematically valuable while its physical role stays open;
+state that distinction instead of adding “natural” to the objective's name.
+
+Choose routes by concrete uncertainty. Examples: a q4 global bound tests a proposed higher-moment
+mechanism; a dephasing model with a non-MASA full fixed algebra tests an overstrong noise claim; an
+operational derivation tests whether a declared criterion can genuinely be forced. These are distinct
+questions, not interchangeable evidence for the same headline.
+
+## 5. Produce a usable plan
+
+Use one current plan. Include a compact status map, one primary milestone and a dependency-aware
+queue with a specific deliverable, acceptance condition, failure/stop condition and next alternative
+for each live route. Preserve the remaining project inventory as explicit secondary/long-term goals.
+
+Separate scientific tasks from accompanying literature, evidence, formalisation and manuscript work.
+Specify which tasks can run independently and which depend on a result that does not yet exist. Plan
+proof/physics attacks before large computation. Constrain the smallest meaningful pilot before scaling
+to arbitrary graphs, dimensions or parameter families.
+
+Estimate effort by uncertainty and milestones, using ranges when justified. Do not promise a proof,
+new result or high-tier journal acceptance on a schedule. Two genuinely different unsuccessful routes
+should produce a named remaining implication and route change, not a rewritten easy criterion.
+
+Stop a route when its hypothesis is falsified, its result is known without a new consequence, its
+physical bridge fails or its proposed evidence cannot decide the target. Park meaningful off-goal
+ideas in the existing backlog. Do not label the author's entire aspiration impossible merely because
+one derivation failed. Use negative results to update the plan honestly.
+
+## 6. Planning acceptance
+
+Before delivery check these substantive questions:
+
+1. Can the user identify one main scientific question and what a successful answer changes?
+2. Are all claims assigned the right mathematical evidence and physical meaning?
+3. Does each active task reduce a concrete uncertainty, with a failure outcome and no dependency cycle?
+4. Are alternative hypotheses, degeneracies and approximate regimes visible rather than hidden?
+5. Is novelty compared on the same inputs and equivalence relation, with search limits disclosed?
+6. Are original goals preserved without pretending partial results complete them?
+7. Is the requested plan actually delivered without silently running its research program?

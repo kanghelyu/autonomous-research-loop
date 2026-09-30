@@ -60,7 +60,7 @@ PY
 fi
 
 echo "bundle: $OUT"
-echo "version: $(sed -n 's/^version: //p' "$REPO/SKILL.md" | head -1)"
+echo "version: $(sed -n 's/^[[:space:]]*version: //p' "$REPO/SKILL.md" | head -1)"
 echo
 echo "accept it before you ship it:"
 echo "    sh $OUT/install-check.sh"

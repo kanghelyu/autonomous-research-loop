@@ -32,7 +32,7 @@ head_() { printf '\n== %s\n' "$1"; }
 
 printf 'autonomous-research-loop installation check\n'
 printf 'skill: %s\n' "$SKILL"
-printf 'version: %s\n' "$(sed -n 's/^version: //p' "$SKILL/SKILL.md" 2>/dev/null | head -1)"
+printf 'version: %s\n' "$(sed -n 's/^[[:space:]]*version: //p' "$SKILL/SKILL.md" 2>/dev/null | head -1)"
 
 # ---------------------------------------------------------------- python and sympy
 head_ "Python"

@@ -1,5 +1,10 @@
 # Dispatch: the orchestrator and its sub-agents
 
+This is an execution reference. Planning and skill maintenance do not start this phase machine.
+The latest user scope, an actual budget limit or an unresolved dependency may end work before
+`ar finish`; preserve the honest unfinished state. Never report the scientific target complete
+merely to close a run. SKILL.md controls this boundary.
+
 `SKILL.md` describes a single agent walking a phase machine. That works, and it has
 one measured cost: **the orchestrator's context fills with work that nobody will read
 again.** Ten thousand lines of Lean error output, twelve failed grid searches, a
@@ -18,19 +23,16 @@ they are not the same failure modes as the single-agent loop's.
 
 ## 1. The line that must not move
 
-`arlib/__init__` states it:
+The engine owns **machine verdicts**: channel aggregation, evidence bindings and recorded gate
+results. `ar verify` writes those verdicts; agents must not forge, overwrite or promote them.
 
-> reasoning (propose, derive, formalize, write) → an LLM / host agent
-> judgement (did it work, is it real, may it ship) → this package
+Mathematical correctness, statement fidelity and physical relevance still need reasoned, preferably
+independent assessments. Agents may and must report an error, counterexample, proof gap or unsupported
+interpretation even when all machine checks pass. A signed assessment cites its scope and evidence;
+it is not a replacement for a machine gate, and a machine gate is not a scientific truth oracle.
 
-Delegation adds agents to the left side and nothing to the right side. **No sub-agent
-produces a verdict.** The battery is a program (`ar verify`); the verdicts are written
-by `_aggregate`, which reads channel results and nothing else. A sub-agent that could
-report "this claim is verified" would be a sub-agent that could be persuaded, and the
-whole engine would be worth less than the paper it produced.
-
-So `VERIFY` dispatches nobody. `plan()` returns an empty dispatch list for it and says
-why.
+`VERIFY` dispatches nobody because its battery is a program. Independent semantic and physical
+assessment belongs to the authorized proof/review work; the producer cannot be its own attacker.
 
 ## 2. The dispatch table
 
@@ -150,8 +152,9 @@ The freeze is now **mandatory**, not opt-in. `ar verify` refuses (exit 3) unless
 freeze exists, because an unfrozen run has nothing anchoring its criteria and its
 verdicts are not trustworthy. The one exception is the deterministic smoke-test
 fixtures (`ar run`), which exercise the unfrozen path on purpose and pass
-`--no-require-freeze`. A real run that skips the freeze is not a faster run; it is an
-unaudited one.
+`--no-require-freeze`. This is an engine execution requirement, not a prerequisite for planning or a retrospective audit.
+An existing result without this freeze may be audited on its actual evidence; do not fabricate
+a pre-outcome record or describe such an audit as prospective preregistration.
 
 ## 6. What the sources say, and what was taken from where
 
@@ -170,7 +173,8 @@ Two things in the sources that this layer does **not** copy, deliberately:
 - **A third model as manager.** The orchestrator here is the host agent in the main
   conversation. Adding an LLM manager would put a model between the run state and the
   gates, and the gates are the only thing keeping the paper honest.
-- **Sub-agents judging.** No source does this, and neither does this layer.
+- **Sub-agents writing machine verdicts.** The engine owns those records. Independent mathematical
+  and physical judgments remain necessary and must be reported with their evidence.
 
 ## 7. Failure modes of the delegated loop
 
@@ -239,7 +243,7 @@ summarise between dispatches.
                                                    # refuses (exit 2) without the phase's literature pass
                                                    # AND a recorded dispatch for every planned role
     ar phase      --run DIR --to NEXT
-    ar finish     --run DIR                        # only stop here, never on a summary
+    ar finish     --run DIR                        # close a completed execution; preserve unfinished state on scope/budget change
 
 The freeze goes **after** the first claims are registered and before any artifact is
 built. Freezing an empty ledger hashes nothing and protects nothing; freezing after
