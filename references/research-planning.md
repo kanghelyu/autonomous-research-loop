@@ -118,3 +118,34 @@ Before delivery check these substantive questions:
 5. Is novelty compared on the same inputs and equivalence relation, with search limits disclosed?
 6. Are original goals preserved without pretending partial results complete them?
 7. Is the requested plan actually delivered without silently running its research program?
+
+## 7. From plan to execution
+
+When the user asks for predefined solutions, put them in the one current plan, not in a new plan
+per step. A route card gives exact task and evidence state, applicable primary tool, remaining
+model interface, default method, acceptance/failure conditions and a genuinely different fallback.
+For a physical claim give the proposed prose statement together with preparation, evolution,
+readout, estimator, loss, resources, information boundary, gauge and precision. Identify candidate
+formulas as targets until proved; planned applicability is not verified applicability.
+
+For all open groups preserve an explicit route or backlog disposition. A compact formalisation
+inventory must recover each original statement before choosing its method; do not infer a theorem
+from a file name. Keep the main claim's minimal dependency chain separate from optional full
+classification, geometry, generalisation and library work. A uniqueness-plus-strict-comparison
+argument can establish disjoint optimiser sets without solving the other objective completely.
+
+In authorized execution the agent instantiates one ready card in a short opening note in the
+existing theme record. Read the cited theorem and current evidence, name the first missing arrow,
+then carry out the specified next action. Do not replan the entire project each time. Apply known
+tools when their hypotheses hold, prove only the remaining interface, and retain source/version
+bindings. Basic finite probability and linear algebra need no repeated literature hunt per line.
+
+The route is revisable: a source mismatch, invalid reduction, counterexample, infeasible certificate
+size or lack of substantive progress justifies a method change. Preserve the failed implication
+and state why the alternative can decide it. New domains, losses, inputs or approximation regimes
+create explicitly limited milestones; they do not erase the old goal. Resource budgets bound a
+route, not the correctness standard. Record the smallest remaining gap when a budget is exhausted.
+
+Independent reviews distinguish source applicability, mathematical validity and physical meaning.
+The plan itself never initiates execution, publication or recurring work. Its completion is a usable,
+source-aware program with honest alternatives, not a claimed proof of all proposed results.

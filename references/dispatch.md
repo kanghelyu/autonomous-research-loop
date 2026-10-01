@@ -56,6 +56,12 @@ distinguishable from one that used none.
 
 ## 3. The delegation contract
 
+For authorized campaign execution, the brief must include the selected route card from the
+current plan, its current evidence, source tools, exact first missing implication and fallback.
+The card is the default method; a worker may change methods on a documented scientific obstacle,
+but cannot silently change the question or promote a restricted result to the original goal.
+A short step-specific instantiation replaces repeated project-wide replanning.
+
 A sub-agent starts with a **fresh context window**. It has not seen the conversation,
 the earlier phases, the assumption ledger, or the files already read. The delegation
 message is the entire brief. Five parts are required, and the last two are the ones

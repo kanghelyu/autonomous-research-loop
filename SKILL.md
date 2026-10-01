@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Plan, audit, or execute mathematical and mathematical-physics research according to the user's requested scope. Use for research-program design, project-wide review, unattended proof/computation-to-paper work, and faithful Lean support. A planning request produces a plan; it does not authorize running the research. Preserve the original scientific goal, separate mathematical correctness from physical interpretation, and distinguish evidence from completion.
 metadata:
-  version: 4.1.0
+  version: 4.2.0
   agent_created: true
 ---
 
@@ -94,6 +94,16 @@ A fresh host process or ALIVE token alone does not prove current work; YIELD mea
 not that the project is complete. Read the current plan's dependency-aware queue, not a historic health
 check or a growing helper inventory. Two substantive attempts without a new bound, counterexample,
 quantity/quantifier improvement or smaller identified gap trigger route review, not more helper files.
+
+## Follow the current plan without becoming rigid
+
+In authorized execution, use the current plan's route card as the default solution; before a step,
+record only its concrete missing implication, applicable source/tool, deliverable and failure test.
+Reuse existing literature and proofs first; translate hypotheses and prove only missing interfaces.
+Do not rewrite the whole plan before every step or substitute a new easy helper for the question.
+When a source fails, a counterexample appears or substantive attempts stall, change methods and
+record why. Keep the original task open if the replacement changes domain, input or conclusion.
+See [plan-to-execution guidance](references/research-planning.md#7-from-plan-to-execution).
 
 ## Precedence and completion
 
