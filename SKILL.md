@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Plan, audit, or execute mathematical and mathematical-physics research according to the user's requested scope. Use for research-program design, project-wide review, unattended proof/computation-to-paper work, and faithful Lean support. A planning request produces a plan; it does not authorize running the research. Preserve the original scientific goal, separate mathematical correctness from physical interpretation, and distinguish evidence from completion.
 metadata:
-  version: 4.2.1
+  version: 4.4.1
   agent_created: true
 ---
 
@@ -106,6 +106,15 @@ Do not rewrite the whole plan before every step or substitute a new easy helper 
 When a source fails, a counterexample appears or substantive attempts stall, change methods and
 record why. Keep the original task open if the replacement changes domain, input or conclusion.
 See [plan-to-execution guidance](references/research-planning.md#7-from-plan-to-execution).
+
+## Sustained autonomous execution
+
+When the user requests a day or a large unattended batch, read
+[autonomous execution](references/autonomous-execution.md). Work through dependency-ready tasks,
+checkpoint evidence and ownership, change stalled routes, and continue beyond one helper. Honor the
+recorded deadline and scope; a live GUI or accepted dispatch is not proof of continuous execution.
+Honor a no-question mandate: resolve difficulties independently, record assumptions, switch methods
+or ready tasks, and isolate irreducible blockers without asking the user or silently changing the goal.
 
 ## Precedence and completion
 
