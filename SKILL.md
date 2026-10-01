@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Plan, audit, or execute mathematical and mathematical-physics research according to the user's requested scope. Use for research-program design, project-wide review, unattended proof/computation-to-paper work, and faithful Lean support. A planning request produces a plan; it does not authorize running the research. Preserve the original scientific goal, separate mathematical correctness from physical interpretation, and distinguish evidence from completion.
 metadata:
-  version: 4.2.0
+  version: 4.2.1
   agent_created: true
 ---
 
@@ -14,7 +14,7 @@ The latest user instruction determines the mode; invoking this skill does not it
 
 | Request | Mode | Work to perform |
 |---|---|---|
-| Make/improve a plan; research strategy; 只做计划 | Planning | Read enough evidence to design the program; deliver its questions, routes, priorities and decision gates. Do not start experiments, new proofs, formalisation, manuscript builds or publication. |
+| Make/improve a plan; research strategy; plan only | Planning | Read enough evidence to design the program; deliver its questions, routes, priorities and decision gates. Do not start experiments, new proofs, formalisation, manuscript builds or publication. |
 | Audit/review a project or proof | Audit | Inspect claims and existing evidence. Use only bounded checks needed to decide an existing claim. Proposed repairs belong in the plan unless implementation was requested. |
 | Solve, run, implement, continue the research | Execution | Work the authorized scientific task, preserving its target and evidence. |
 | Fix this skill/workflow | Skill maintenance | Edit and validate the requested instruction surfaces; this does not authorize executing the research program. |
@@ -65,6 +65,8 @@ For an execution campaign, keep scientific outputs in `note/`, `lean/`, `papers/
 folder. A report may retain its instruments and evidence there. Planning produces one current plan
 and, when useful, one audit; it does not require creating empty note, Lean or paper products. Use the
 existing project layout and the host's requested delivery directory. Avoid new per-session plans.
+Honor the user's document-language requirement in current and future deliverables; record it in the
+current plan. Translate quotations with explicit attribution and preserve their historical originals.
 
 Preserve original source/evidence when correcting it; clearly mark superseded statements. Do not move,
 trash or reorganize files merely because a plan recommends doing so. For an authorized restructure,

@@ -1,8 +1,9 @@
 # Historical author relaxation of 2026-09-26
 
-Moved verbatim out of `SKILL.md` on 2026-09-27, when the pointer was over its
+Originally moved verbatim out of `SKILL.md` on 2026-09-27, when the pointer was over its
 130-line budget in `scripts/check_docs.py`. Nothing was deleted: `SKILL.md` keeps a
-pointer, and this file holds exactly the lines that left it. The evidence rules were
+pointer, and this file retains those historical rulings. The quoted instructions below are now English
+translations; their original wording remains in the repository history. The evidence rules were
 not relaxed by this and are not relaxed here.
 
 ## AUTHOR RELAXATION, 2026-09-26 (original campaign context)
@@ -10,12 +11,13 @@ not relaxed by this and are not relaxed here.
 Scope: the rulings below record their original campaign context. Apply them only where that
 campaign and authorized task still call for them. The latest user request and SKILL.md mode
 boundary take precedence; widest-first is not a universal research strategy or a planning mandate.
-The quotations and historical rulings are retained for provenance.
+The translated quotations and historical rulings retain their provenance; translations are not
+verbatim original-language quotations.
 
-The author's instruction, verbatim:
+The author's instructions, translated from Chinese:
 
-    “目前阶段没有什么不能放的，位置合适上下文有逻辑就直接放，有不让你放的规则直接删掉规则，letter随便动，10页以内都能接受。”
-    “那开始算呀，没什么不能算的，和我的结果相关的都可以算，别那么死板，如果skill很死板稍微放容一些。”
+    “At this stage nothing is excluded from inclusion. If its placement fits and the context is logical, include it directly. Delete any rule preventing that placement. The Letter may be freely revised; up to ten pages is acceptable.”
+    “Then start computing. Nothing relevant to my results is excluded from computation. Do not be so rigid; if the skill is rigid, relax it somewhat.”
 
 Relaxed here (the evidence rules stay; only the placement/scope restrictions go):
 
