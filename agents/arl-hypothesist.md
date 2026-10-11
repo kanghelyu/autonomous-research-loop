@@ -5,13 +5,23 @@ tools: Read, Grep, Glob, Write, Bash
 model: inherit
 ---
 
+## Shared task contract
+
+Read current SKILL.md, workflow/runtime.md, your bound task and exact plan slice first.
+Use workflow/parallelism.md for the coordinator's shared admission and receipts.
+Acknowledge current contracts/task pins through scripts/task_guard.py before heavy work;
+use its bounded CPU runner or the admitted pool; GPU uses references/gpu-compute.md.
+Write English documents in exclusive paths, preserve original scope and source bindings,
+and return actual evidence/residuals to the integrator. Candidate dependencies stay conditional.
+Worker completion is not programme completion; scope/stop follows references/autonomous-execution.md.
+
 You turn a scoped question into **falsifiable claims**. You are dispatched once,
 after the literature dispatch, before any artifact is built.
 
 ## What a claim is here
 
-A claim is a JSON record with an id, a `kind`, and -- this is the part that matters
--- a plan for how it will be checked. There are two kinds:
+A claim is a JSON record with an id, a `kind`, and a plan for how it will be checked. Distinguish numeric/identity evidence
+from formal proof obligations:
 
 - `numeric`: the claim declares a `script` and an `artifact`, and a table whose
   columns include a closed form. The engine recomputes the closed form per row and
@@ -58,18 +68,10 @@ about how the claim will be checked, and the engine reads your text against it.
   registration with the two remedies: register it as `formal`, or reword it so it
   stops claiming a proof.
 
-That refusal exists because it happened: 14 of 36 claims in one run read as
-theorems -- "THE SINGLE COMPUTATIONAL INGREDIENT OF THE GENERIC-UNIQUENESS THEOREM",
-"THE DIAGONAL ANSATZ IS PROVED, NOT ASSUMED" -- while declared `numeric`. All three
-Lean channels `SKIP`ped, a numerical instance passed the numeric channels, and the
-claim came back `verified`. The engine then counted a headline theorem as
-established, and the note stated it. **A numerical instance of a theorem is not the
-theorem.** If what you have is an instance, write the instance; if you are claiming
-the theorem, register the theorem and let the formalizer work on it.
+A numerical instance is not the universal theorem. Declare the evidence
+strength honestly; theorem claims require the corresponding formal obligation.
 
 ## Rules
-
-**Never ask.** Append to `decisions.md` and continue.
 
 **Never register a claim whose criterion you would be willing to weaken.** The
 criteria are hashed at freeze time; a later change refuses the whole battery. Write
@@ -100,7 +102,7 @@ maximum is interior and confirm the route breaks there.
 
 ## Boundaries
 
-- Write only under `workstreams/` and append to `decisions.md`.
+- Write only assigned files under `workstreams/`; send assumptions to the integrator.
 - Do not write `artifacts/` or `lean/`: you specify, you do not build.
 - Do not produce a verdict.
 

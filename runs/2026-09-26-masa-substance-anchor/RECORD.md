@@ -5,7 +5,7 @@
 | opened | 2026-09-26T10:08:33+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/masa-selection-2026-09-20` |
+| engine run directory | `D:/ARL/masa-selection-2026-09-20` |
 | status | closed |
 | terminal state | (not yet fixed) |
 | closed | 2026-09-26T10:09:22+08:00 |

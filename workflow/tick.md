@@ -1,10 +1,10 @@
-# The campaign tick: the scheduled pass that keeps a live campaign honest
+# Optional campaign supervision tick
 
-A run retrospects itself (`workflow/retrospective.md`). A week of runs is read at once by
-the scheduled maintenance job (`workflow/maintenance.md`). A **campaign** -- many runs
-against one target, driven through two or more lanes -- has a third cadence, and it is
-shorter than either: the hour. **The tick** is that pass. It is a supervision job, not a
-run.
+Use this optional procedure only when the current user scope authorizes supervision.
+The host owns any separately authorized schedule; this file creates none. Its observations
+do not govern campaign admission or closeout: those authorities are `parallelism.md` and
+`references/autonomous-execution.md`. Historical hourly cadence and quiet windows below
+are old campaign configurations, not universal requirements. A tick is not research.
 
 Everything below is a defect a campaign actually emitted, not a precaution. Each item
 carries the false verdict the check exists to prevent, because that is what makes a check
@@ -18,25 +18,27 @@ worth its line.
   cost and got wrong, after the run is closed, in the same session. A tick asks one
   question about the campaign as a whole, **is anything visibly inconsistent right now**,
   and it asks it in ten minutes, not in a session.
-- It is the only thing in this architecture that looks at a campaign *as a whole* while it
-  is still moving: the lanes each see their own queue, and the ledger sees the record.
+- It aggregates campaign diagnostics. The active coordinator also maintains the whole ready
+  frontier and owned resource table; a tick is not a prerequisite for that work.
 
 ## The contract
 
 1. **Read-only by default, and that is not a limitation but the design.** The tick reports;
    a named single writer acts. The files it writes are its own report and its own log line.
    It never writes a run directory, the paper, the ledger registry, or a queue marker. The
-   one write that leaves the campaign is the **deliverable export** (clause 10), and it is
-   confined on purpose.
-2. **Liveness is read off the disk, never asked.** For each claimed marker: does the run
-   directory exist, was any file in it written inside the window, and does a process match
-   the slug. A claimed run with no recent write and no process is dead. A sub-agent's own
-   report is not evidence about the sub-agent.
-3. **The ACTION LIST is the first authority**, ahead of anything a lane says. It is computed,
-   not narrated; the classes are enumerated below.
-4. **Never launch while a claim exists.** One writer per run is the single incident this
-   shape has already paid for. A launch pass refuses when any claim is present, and the
-   default mode does not launch at all.
+   optional deliverable export (clause 10) needs current destination/publication authorization.
+   Otherwise it reports only; do not treat a configured path as permission.
+2. **Measure actual ownership and activity.** Use host session state, recorded PID/start
+   identities, owned job groups and substantive evidence changes. A slug match, idle GUI,
+   generic ALIVE token or no recent write alone proves neither activity nor death. Recheck
+   ambiguous inactivity twice at least 90 seconds apart, using waits of at most 60 seconds.
+   Do not fabricate activity markers or kill an owner from an unbound probe.
+3. **The ACTION LIST is diagnostic evidence.** Interpret its exact scope with ownership,
+   host state and source records; it is not a scientific or liveness oracle.
+4. **Supervision does not launch by default.** The legacy idle-takeover flag conservatively
+   refuses when any claimed marker exists; that applies only to that helper. The active
+   coordinator admits disjoint READY nodes continuously under `parallelism.md`, without
+   waiting for the whole campaign to be idle. Never preempt an existing writer.
 5. **Time-box it, and prefer a recorded partial over a timed-out whole.** Roughly ten
    minutes and thirty tool calls. An unattended job that exceeds its own host timeout
    reports *nothing* -- the runs it was watching are then unobserved and the reason is
@@ -45,17 +47,17 @@ worth its line.
 6. **Never rebuild the bundle, `supplementary/` or `verification-repo` inside a tick.**
    Those are whole-tree regenerations; a crash inside one leaves a half-written tree that
    is worse than a stale one, and nothing a tick learns needs them.
-7. **Resources are per-scope.** A memory headroom figure gates a wide `import Mathlib` pass
-   and *only* that. A symbolic run declares no Lean block and holds no warm LSP, so no
-   memory threshold applies to it. One global threshold idles work that is safe -- the
-   rule is in `workflow/parallelism.md`.
-8. **One writer per shared artifact.** If the paper, the cascade queue or the ledger index
-   was written in the last few minutes, the tick does not write it: another session is the
-   writer, and a second writer's cascade row is the duplicate that makes the invariant look
-   broken when it is not.
+7. **Every local process joins the shared budget.** Lean, symbolic Python, native numerical
+   threads and builds all reserve their actual estimated/measured demand. A memory-heavy
+   job may wait while fitting lighter work proceeds; use `workflow/parallelism.md`.
+8. **One writer per shared artifact.** Inspect actual leases and owner identity; recent
+   mtime alone is not ownership. A read-only tick does not modify paper, cascade or index.
+   Any separately authorized writer holds the explicit lease before changing a shared artifact.
 9. **Escalate at most one message, and only when a case below is true.** Otherwise the
    report in `assessments/` and the tick log line *are* the report.
-10. **Publish the rendered deliverable, and overwrite it rather than versioning it.** A
+10. **Export only to a currently authorized destination.** If export is not authorized,
+   record NOT AUTHORIZED and copy nothing. For an approved same-name mirror, preserve
+   these historical consistency rules; export is not a research completion gate. A
    campaign's paper is read somewhere other than the machine that builds it -- a shared
    folder, a synced directory, a colleague's desktop -- and that copy is **the only version
    the reader ever sees**. So the campaign names the folder (`PDF_EXPORT_DIR`, clause-shaped
@@ -88,17 +90,17 @@ worth its line.
 | **rows owed** | the paper's row count is short of `DONE + offset` | "everything landed is written up" -- while a landed run's result is in no deliverable |
 | **marker not moved** | the run reached a terminal while its marker is still claimed | "the lane is still working" -- it finished and its bookkeeping step stalled |
 | **terminal missing** | a `DONE` marker whose run directory has no terminal state | "it completed" -- for a run that stopped without a verdict |
-| **dead lane** | claimed, no write past the stall window, no process | "it is compiling" -- the signature a crash leaves, since a lane does not resume itself |
+| **suspected inactive lane** | ambiguous claimed state requiring owned-job/session remeasurement | "it is compiling" -- the signature a crash leaves, since a lane does not resume itself |
 | **no run directory** | a claim with nothing on disk | "the run is under way" -- for a claim that never became a run |
-| **battery failed** | a battery line reading `failed > 0` | "the gate is closed, so the claim is verified" -- gate state is an assertion, the battery is the measurement, and the tick is the only place this is checked |
+| **battery failed** | a battery line reading `failed > 0` | "the gate is closed, so the claim is verified" -- inspect the actual measured battery and consumed source bindings |
 | **duplicate row id** | two rows sharing an id | "every landed run has exactly one row" |
 | **citation with no directory** | a row citing a run that is not on disk | "this numeral is traceable" -- the citation resolves to nothing and no reader of the PDF can tell |
 | **stale generated view** | a ledger table older than the registry | "this table is the ledger" |
-| **inventory thin** | `OPEN` small while lanes are still claimed | "the lanes have work to do" -- the frozen-question count, not compute, is a campaign's usual binding constraint (`workflow/campaigns.md`) |
-| **export missing or unwritable** | the shared copy of the deliverable is absent, or the tick could not write it | "the paper is published" -- while the only copy a reader off this machine can open is an older one, or there is none |
+| **ready frontier thin** | few meaningful READY nodes within current leases/resources | "the lanes have work" -- inspect missing prerequisites and alternative routes, not an arbitrary frozen-question count |
+| **export missing or unwritable** | an authorized mirror is absent/unwritable | "the approved mirror is current" -- while its source differs or no approved copy exists |
 
-The **quiet window** is deliberately two numbers: `12` minutes is "watch", `25` is
-"authoritative". A single threshold on write activity reports a compile that writes nothing
+The old campaign used two **quiet windows**: `12` minutes for "watch", `25` for escalation.
+Neither is authoritative evidence that a current session is dead. A single threshold on write activity reports a compile that writes nothing
 for twenty minutes as a hang, and it was measured doing exactly that
 (`references/pitfalls.md` 62).
 
@@ -148,6 +150,6 @@ The schedule belongs to the host, not to this repository. Two artifacts:
 - `install/TICK-PROMPT.md` -- the sentence to paste into the scheduled host. It names this
   file and the tick log rather than restating either.
 
-The tick is *not* the launcher. Launching is a lane's job; a tick may carry a
-`--launch-if-idle` flag for a campaign that has no lane left, and that flag refuses the
-moment any claim exists.
+The tick is not the rolling scheduler. The legacy `--launch-if-idle` takeover helper needs
+explicit takeover authorization, released ownership and actual inactivity evidence; its global
+claimed-marker refusal must not be imported into the active READY-node coordinator.

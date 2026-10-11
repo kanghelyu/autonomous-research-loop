@@ -5,7 +5,7 @@
 | opened | 2026-09-25T06:45:19+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-range-general-with-field` |
+| engine run directory | `D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-range-general-with-field` |
 | status | closed |
 | terminal state | **SOLVED** |
 | closed | 2026-09-25T06:49:20+08:00 |

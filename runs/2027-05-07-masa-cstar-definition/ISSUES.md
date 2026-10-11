@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: note/masa-selection-first-example.tex:2826; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-kernel-c-star-definition/artifacts/out/C_STAR_RATIO.json witness fields R_at_1e3, R_at_1e5, note_numeral_1e5
+- **evidence**: note/masa-selection-first-example.tex:2826; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-kernel-c-star-definition/artifacts/out/C_STAR_RATIO.json witness fields R_at_1e3, R_at_1e5, note_numeral_1e5
 - **recorded**: 2026-09-25T03:35:33+08:00 by unknown
 
 **What happened.** The numeral appears nowhere in the run directory that produced row (FU); it is exactly the closed form evaluated at n = 1000 and the note labels it 1/100000. A numeral entered the note without being traceable to the run record.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: engine
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/ARL/scripts/arlib/verify.py:262
+- **evidence**: D:/ARL/arl-linux-bundle/ARL/scripts/arlib/verify.py:262
 - **recorded**: 2026-09-25T03:35:33+08:00 by unknown
 
 **What happened.** A claim declaring an identity over free symbols different from its column params makes the merged free list include symbols the table cannot supply; the substitution leaves the expression symbolic and _rel_err compares two relationals, raising TypeError out of run_battery.

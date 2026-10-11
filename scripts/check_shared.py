@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Is every agent on this machine reading the *same* workflow?
+"""Do installed skill paths resolve to the same canonical workflow?
 
 The failure this catches, in the words of the release that introduced it: this skill once
 existed as a full copy in two skills directories, the copies diverged, and five releases
@@ -7,7 +7,8 @@ of a guard were invisible to the runs that needed it. A guard that is not in the
 your agent loaded is not a guard.
 
 So: one canonical workspace (`$ARL_WORKSPACE`), and every agent's skills directory holds
-either a symlink to it or a copy of the pointer. This script resolves each entry and asks
+a symlink to the complete tree. Standalone copied relative-reference entrypoints
+are flagged as incomplete. This script resolves each entry and asks
 one question -- does it point at the canonical workspace? -- and reports anything that
 points elsewhere, or that holds a second copy of the *workflow*, as a fork.
 
@@ -15,6 +16,8 @@ points elsewhere, or that holds a second copy of the *workflow*, as a fork.
     python3 scripts/check_shared.py --list-dirs  # just the skills directories found
     python3 scripts/check_shared.py --json
 
+This checks disk paths only, not loaded context or actual execution. Standalone copied
+entrypoints cannot prove relative-policy resolution and are flagged.
 An entry that is a directory holding the workflow is a fork even when its contents match
 today: it will not match after the next release, and nothing will say so.
 """
@@ -108,9 +111,7 @@ def classify(entry, canonical):
         return "fork", "SKILL.md carries no workspace pointer"
     pointed = (pathlib.Path.home() / m.group(1)).resolve()
     if pointed == canonical:
-        same = skill.read_bytes() == (canonical / "SKILL.md").read_bytes()
-        return ("ok-pointer" if same else "stale-pointer",
-                "points at %s%s" % (pointed, "" if same else "; text differs from canonical"))
+        return ("stale-pointer", "standalone copied entry at %s cannot establish current relative-policy resolution; attach the canonical tree" % entry)
     return "fork", "points at %s, not %s" % (pointed, canonical)
 
 

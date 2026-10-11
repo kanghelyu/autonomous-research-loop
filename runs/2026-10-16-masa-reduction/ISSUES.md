@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-reduction/lean/round1/C1.lean (P1 two_body_vertex_bound gives domination only; P2 vertex_max_attained exhibits one maximising assignment); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-reduction/artifacts/out/REDUCTION.json tooth T1 records a flat field where a whole face is maximising, so a maximiser need not be a vertex
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-reduction/lean/round1/C1.lean (P1 two_body_vertex_bound gives domination only; P2 vertex_max_attained exhibits one maximising assignment); D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-reduction/artifacts/out/REDUCTION.json tooth T1 records a flat field where a whole face is maximising, so a maximiser need not be a vertex
 - **recorded**: 2026-09-23T09:37:59+08:00 by unknown
 
 **What happened.** The reformulated Finset-of-placed-sites induction closed the reduction and the finite maximisation followed, so the finiteness half of (RH) for a general two-body V is now kernel. What is not kernel is the equality case: nothing shows the dominating assignment is unique, or that the maximiser set of the functional is exactly one assignment modulo the per-site sign.

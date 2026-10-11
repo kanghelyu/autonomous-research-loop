@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
 - **recorded**: 2026-09-23T23:22:26+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
 - **recorded**: 2026-09-23T23:22:26+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
 - **recorded**: 2026-09-23T23:22:26+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
 - **recorded**: 2026-09-23T23:22:26+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -71,7 +71,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
 - **recorded**: 2026-09-23T23:22:26+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -86,7 +86,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond-twovar/review/REVIEW.md
 - **recorded**: 2026-09-23T23:22:26+08:00 by unknown
 
 **What happened.** (not recorded)

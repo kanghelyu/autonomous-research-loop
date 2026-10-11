@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/scripts/anygraphtilt_check.py part_a; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-1
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/scripts/anygraphtilt_check.py part_a; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-1
 - **recorded**: 2026-09-23T22:40:51+08:00 by unknown
 
 **What happened.** The identification Phi_V/2^n = F on the slice is the assembled graph identity of ar-run-masa-tracefactor-graph. This run consumes it as the definition of F on the slice and re-checks it exactly at n=2,3,4 from the matrices, projections and traces for six topologies; the general-n identity is not re-proved.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-2
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-2
 - **recorded**: 2026-09-23T22:40:51+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/artifacts/out/ANYGRAPHTILT.json teeth T5,T6; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-3
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/artifacts/out/ANYGRAPHTILT.json teeth T5,T6; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-3
 - **recorded**: 2026-09-23T22:40:52+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/artifacts/out/ANYGRAPHTILT.json tooth T4; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-4
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/artifacts/out/ANYGRAPHTILT.json tooth T4; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-4
 - **recorded**: 2026-09-23T22:40:52+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -71,7 +71,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-5; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/lean/round1/C1.lean header
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-5; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/lean/round1/C1.lean header
 - **recorded**: 2026-09-23T22:40:52+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -86,7 +86,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-6; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/scripts/weak_probe.py
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/review/REVIEW.md ISSUE-6; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-tilt/scripts/weak_probe.py
 - **recorded**: 2026-09-23T22:40:52+08:00 by unknown
 
 **What happened.** The engine replicates the last declaration only, so G1 was probed by the battery and G2/G3 only by this run local weak_probe (14 tactics, none closes any of the three). The same defect was recorded as ISSUE-5 of 2026-11-10-masa-twobond-drop; it recurs and is filed again.

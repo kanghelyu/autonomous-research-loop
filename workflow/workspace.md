@@ -6,9 +6,9 @@ One workflow, one copy, every agent on the machine. This file is the contract fo
 ## What the workspace is for: knowledge, not environment
 
 The workspace exists so that **different agents running the same plugin share one body of
-knowledge in real time**. Concretely, an agent that installs this skill gets a 76-line pointer and
-then reads the same tree every other agent reads, which gives it four things with no synchronisation
-step anywhere:
+knowledge through one canonical source tree**. An attached agent reads the compact entrypoint
+and the relevant current policies. A disk attachment is not proof of a live session's loaded
+prompt version; require a current version/hash read and acknowledgment at a safe checkpoint:
 
 1. **The current workflow.** Not a copy from whenever that agent was installed -- the live text.
 2. **Every other agent's history.** `runs/` holds what each run asked, what it established and where
@@ -16,9 +16,9 @@ step anywhere:
    starting today reads yesterday's dead ends instead of re-entering them.
 3. **A place for its own record.** Its run's entry, issue list and retrospective land where the
    others are read, so the knowledge accumulates in one tree rather than in one agent's context.
-4. **Live improvement.** A workflow amendment landed by any agent's retrospective, or by the weekly
-   review, is in force for every agent the moment it is written -- there is no version to sync and no
-   agent silently running an older contract (`scripts/check_shared.py` reports one that is).
+4. **Versioned improvement.** Maintenance updates the shared source; an already-running agent
+   must read and acknowledge the applicable revision at a safe checkpoint. `check_shared.py`
+   checks disk attachment only; it cannot inspect or refresh TRAE's loaded model context.
 
 So the workspace holds **documents and history**: the workflow, the reference material, the run
 ledger, the issue ledger, the retrospectives, the changelog, the templates.
@@ -29,17 +29,17 @@ ledger, the issue ledger, the retrospectives, the changelog, the templates.
 model weights. Those are **machine state, not knowledge**: they are gigabytes, they differ per
 machine, they are already reachable through environment variables, and putting them in a shared tree
 would make the tree impossible to clone, diff or review -- which is the only reason it can be shared
-at all. **And they do not go on the system drive.** On Windows that means not `C:`: `ELAN_HOME`, the
-Mathlib checkout and the run directories belong on a data drive (`D:\lean\...`), reached through
-`AR_LAKE` / `AR_MATHLIB` / `--run`. The workspace, being 3 MB of text, may sit anywhere --
-`%USERPROFILE%\ARL` on `C:` is fine, and moving it would only break the symlinks. The same goes for the engine's heavy run artifacts (Lean sources, artifact tables, `lake`
+at all. Choose storage from current user policy and actual available space. The historical
+Windows profile placed `ELAN_HOME`, Mathlib and runs on a data drive (`D:\lean\...`) via
+`AR_LAKE` / `AR_MATHLIB` / `--run`; that is not a portable ban on the system drive.
+The text workspace may sit anywhere its attachment resolves. The same goes for heavy run artifacts (Lean sources, artifact tables, `lake`
 build products): the run directory stays wherever `ar init --run DIR` pointed, and the workspace
 keeps its **record** -- the question, the terminal state, the deliverables' paths and hashes.
 
 | | where it lives | how another agent learns it |
 |---|---|---|
 | the workflow, the ledger, the retrospectives | **the workspace** (committed) | it reads the same tree |
-| the interpreter, Lean, Mathlib, model weights | the machine, **on a data drive, not the system drive** | `LOCAL.md` (gitignored) says where, and records the *fact* of what is missing |
+| the interpreter, Lean, Mathlib, model weights | the machine, on storage selected by current policy/capacity | `LOCAL.md` (gitignored) says where, and records the *fact* of what is missing |
 | a run's Lean sources, tables, paper | the run directory | the workspace's `OUTPUTS.md` names the path and the hash |
 | one machine's absolute paths and quirks | `LOCAL.md`, gitignored | never -- they are not portable, and a shared file that carries them is wrong everywhere else |
 
@@ -51,8 +51,8 @@ make that fact go away.
 
 ## Why the workflow is a pointer
 
-`SKILL.md` in this repository is a pointer, not the contract. It names one absolute
-path -- the workspace -- and the workspace holds the workflow. The reasons, in order
+`SKILL.md` is the compact mode/routing contract. Its linked policy files provide scoped
+procedure; the canonical workspace supplies their current source. The reasons, in order
 of how much they cost when ignored:
 
 1. **A copy per agent is a fork per agent.** This machine has more than one agent
@@ -60,8 +60,8 @@ of how much they cost when ignored:
    the next tool adds). Before v3.0.0 the skill existed as a full copy in two of them
    and they diverged: five releases of a guard were invisible to the runs that needed
    it. A guard that is not in the copy your agent loaded is not a guard.
-2. **A workflow update must reach every agent at once.** With one copy there is
-   nothing to synchronise. With copies, "updated" is a claim about one of them.
+2. **A workflow update has one source.** Every continuing agent explicitly loads that
+   revision; separate copies require separate attachment and revision checks.
 3. **The runs must be readable in one place.** The run ledger, the issue ledger and
    the retrospectives are how the workflow improves. Split across agents they become
    three partial histories nobody can cluster.
@@ -84,8 +84,8 @@ about the engine, and the one line in the pointer is what keeps the two apart.
 | this repository | `https://github.com/kanghelyu/autonomous-research-loop` (private) |
 
 The workspace is a git clone of that repository. It is the only copy: every agent's
-skill directory holds a **symlink** to it, or a copy of the 60-line pointer. Both are
-safe; a copy of the *workflow* is not.
+skill directory holds a **symlink** to it or a minimal routing pointer. Check both the
+attachment and the revision a live worker acknowledges; stale copied workflows are forks.
 
 Every path in this repository is written in terms of `$HOME`, `$ARL_WORKSPACE` and the
 environment variables the engine already reads, never in terms of one machine's user
@@ -150,7 +150,7 @@ machine's runs land in its own `runs/`, `issues/` and `retro/`, and are shared b
 So a weekly review on either machine sees both machines' runs after a pull, which is the point of
 putting the ledger in the repository.
 
-| | macOS (this machine) | Windows |
+| | macOS example | Windows example |
 |---|---|---|
 | workspace | `$HOME/ARL` | `%USERPROFILE%\ARL` |
 | pointer's shell | POSIX `sh` | Git Bash; PowerShell spells home `$env:USERPROFILE` |
@@ -163,9 +163,8 @@ Two operational rules that follow, and the second one is the one that bites:
 - **`LOCAL.md` is per machine and must stay that way** (the table at the top of this file says what
   belongs in the workspace and what belongs in it). Editing one machine's `LOCAL.md` to describe
   another makes both wrong.
-- **Pull before opening a run, and keep both sides when the registries conflict.** The ledger
-  files are append-only JSON lines, so two machines appending to the same file can produce a
-  merge conflict at the end of the file. The correct resolution is the union of the lines, never
-  a choice between them: both machines' runs happened. A resolution that leaves conflict markers
+- **Synchronize under an authorized integration lease, preserving dirty and live state.** Do
+  not automatically pull into an active owner's tree. When registries conflict, preserve both
+  event histories with identities/order/provenance checked rather than select one side blindly. A resolution that leaves conflict markers
   behind fails `ledger.py check` as an unparseable line, which is how the mistake announces
   itself instead of silently shortening the history.

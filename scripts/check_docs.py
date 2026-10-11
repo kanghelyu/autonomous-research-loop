@@ -64,7 +64,7 @@ from arlib import verify as vf           # noqa: E402
 #: The split between `SKILL.md` and the workflow documents is deliberate: the pointer is
 #: scanned so that a dangling one fails, and the workflow is scanned because it is now
 #: what the other checks were written against.
-DOCS = [ROOT / "SKILL.md", ROOT / "WORKFLOW.md",
+DOCS = [ROOT / "SKILL.md", ROOT / "WORKFLOW.md", ROOT / "references/unit-workflow.md",
         *sorted((ROOT / "workflow").glob("*.md")),
         ROOT / "README.md", ROOT / "references" / "protocol.md"]
 
@@ -403,9 +403,11 @@ def check_gates(text: str) -> None:
 #: obey before it has read the contract. `WORKFLOW.md` inherits the 720-line surface the
 #: pointer shed, and gets the same treatment: move rationale into `references/` or
 #: `workflow/` rather than extending it.
-SKILL_MD_MAX_LINES = 130
-WORKFLOW_MD_MAX_LINES = 820
-DESCRIPTION_MAX_CHARS = 1700
+#: v4.12 keeps entrypoints/worker startup short; the complete unit rules remain in
+#: references/unit-workflow.md and still participate in normative consistency checks.
+SKILL_MD_MAX_LINES = 75
+WORKFLOW_MD_MAX_LINES = 80
+DESCRIPTION_MAX_CHARS = 600
 
 #: The budget above covered `WORKFLOW.md` and the pointer. The documents *around* them had
 #: none, so the corpus grew exactly where nothing was watching: measured 2026-09-25, the
@@ -456,6 +458,14 @@ def check_skill_size() -> None:
     if not w.is_file():
         problems.append("WORKFLOW.md is missing -- the pointer has nothing to point at")
         return
+    for rel, maximum in (('workflow/runtime.md', 65), ('workflow/parallelism.md', 110)):
+        doc = ROOT / rel
+        if not doc.is_file():
+            problems.append(f'missing runtime contract: {rel}')
+        elif len(doc.read_text(encoding='utf-8').splitlines()) > maximum:
+            problems.append(f'{rel} exceeds its {maximum}-line routine-read budget')
+    if not (ROOT / 'references/unit-workflow.md').is_file():
+        problems.append('phase router has lost its detailed unit contract')
     wn = len(w.read_text(encoding="utf-8").splitlines())
     if wn > WORKFLOW_MD_MAX_LINES:
         problems.append(
@@ -549,7 +559,9 @@ def check_pointers() -> None:
     for path, name in ((skill_p, "SKILL.md"), (ROOT / "WORKFLOW.md", "WORKFLOW.md")):
         if not path.is_file():
             continue
-        for rel in sorted(set(POINTER_PATH_RE.findall(path.read_text(encoding="utf-8")))):
+        text = path.read_text(encoding="utf-8")
+        markdown_paths = re.findall(r"\]\(((?:workflow|references|scripts|agents|install|examples|mathatlas)/[\w./-]+|WORKFLOW\.md)(?:#[^)]*)?\)", text)
+        for rel in sorted(set(POINTER_PATH_RE.findall(text)) | set(markdown_paths)):
             if not (ROOT / rel).exists():
                 problems.append(f"{name} names `{rel}`, which does not exist")
 

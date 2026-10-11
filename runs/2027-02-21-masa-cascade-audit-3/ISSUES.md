@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: ledger
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-independent-lean-audit/claims.jsonl: ids A1, A2, A1, A2, A3, A4
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-independent-lean-audit/claims.jsonl: ids A1, A2, A1, A2, A3, A4
 - **recorded**: 2026-09-24T21:01:03+08:00 by unknown
 
 **What happened.** (not recorded)

@@ -7,7 +7,9 @@ changes, which no run in flight is allowed to make.
 
 Nothing in this repository schedules anything. This file is the **contract** the
 scheduled session follows; the schedule itself belongs to the host that runs it. A
-self-contained prompt for that host is in `install/WEEKLY-PROMPT.md`.
+self-contained prompt for that host is in `install/WEEKLY-PROMPT.md`. Apply this procedure
+only to currently authorized maintenance; do not create its schedule or publish merely by
+reading it. An explicit maintenance task can cover this work without a weekly automation.
 
 ## Preconditions
 
@@ -17,8 +19,9 @@ The job is unattended and must not be able to wedge a run:
   run directory's `progress.log` for a `start` beat with no matching `done`. If one is
   in flight, the job is **read-only** this week: it produces the maintenance note and
   the issue triage, and lands nothing. Editing `workflow/*.md` under a running session
-  changes the contract that session is halfway through obeying, which is the failure
-  this rule exists to prevent.
+  risks changing a contract already loaded by a session. A separately authorized repair may
+  edit disjoint policy surfaces with ownership and an explicit safe-checkpoint reload; this
+  never grants permission to mutate live scientific evidence or instrument criteria.
 - **Starting point.** Record `git rev-parse HEAD` and `git status --porcelain`. A dirty
   tree is not a reason to stop; it is a reason to say so in the note.
 - **The job is bounded, and it records its partial.** It runs on a host that will kill it at
@@ -30,10 +33,14 @@ The job is unattended and must not be able to wedge a run:
 
 ## Step 1 -- the health check, before reading anything
 
+Read-only mode performs inspection only: skip index writes, source regeneration and any
+fault-injection tests. Mutating tests require an isolated fixture or an exclusive maintenance
+lease with recoverable state; a test command is not necessarily read-only.
+
 ```sh
 AL="$ARL_WORKSPACE/scripts/ledger.py"
-$AL check                     # ledgers complete?  exit 1 = the week's data has holes
-$AL index --write             # regenerate the human tables from the registry
+$AL check                     # interpret expected in-flight missing outputs separately
+# $AL index --write           # authorized integrator only; omit in read-only mode
 python3 scripts/check_shared.py   # does every agent still point at this workspace?
 python3 scripts/check_docs.py     # do the docs still agree with the engine?
 python3 scripts/check_guards.py   # does every guard still refuse what it was written to?
@@ -44,8 +51,7 @@ python3 scripts/tests/test_gate_guards.py
 python3 scripts/tests/test_lean_path.py   # the compile cache, on a stub: needs no toolchain
 ```
 
-A failure here is the first finding of the week and is fixed before the review
-proceeds: a weekly review over an incomplete ledger, or over docs that no longer match
+A failure here is a finding; repair it only within authorized ownership/mutation scope: a weekly review over an incomplete ledger, or over docs that no longer match
 the engine, produces confident conclusions from missing data.
 
 ## Step 2 -- read the week, and then the whole corpus
@@ -76,13 +82,14 @@ The bar in Step 3 asks for **two independent runs** citing the same defect, and 
 rarely contains two: the second occurrence is usually months old, in a run that closed
 before the last note. A review that reads only the week can therefore never meet its own
 bar for the changes that matter most, and it will land the cheap ones instead. So read
-these in full, every time:
+the relevant history in addition to this week; search first, then read sufficient context
+to assess the actual defect. Whole-corpus rereading is not a prerequisite for every cycle:
 
-7. **every `retro/*.md`**, not only the week's. Reach back into the archive *by grep*, for
+7. **Relevant `retro/*.md` beyond the week's slice.** Reach back into the archive by search, for
    the finding you are currently holding -- a defect seen once this week and once eight
    months ago is one finding with two pieces of evidence, and that is the bar met, with the
    second citation being the thing you could not have had from the week alone;
-8. **`workflow/lessons.md` in full** -- the wave-by-wave cost log, and the place a defect
+8. **Relevant `workflow/lessons.md` entries** -- the wave-by-wave cost log, and the place a defect
    lands when it never produced a per-run finding of its own;
 9. **every tick log there is**: `retro/TICKS.md`, plus the logs of campaigns that keep
    their own outside this workspace (the observed shape is
@@ -127,8 +134,8 @@ harness said so.
 
 ## Step 4 -- land it, in the layer it belongs to
 
-- **Every layer is in scope, and each has its own battery.** This job is the only one that
-  may land in all of them, so it is the only one that can fix a finding where it belongs:
+- **Each authorized layer has its own battery.** An isolated maintenance task may repair
+  the layers its current scope covers, locating the actual cause rather than an easy nearby fix:
   the engine (`scripts/arlib/**`, the gates, the channels, `check_docs.py`, the tests), the
   workflow documents (`WORKFLOW.md`, `workflow/*.md`), the agent briefs (`agents/`,
   regenerated by `scripts/write_agents.py` and never edited by hand), the tick layer
@@ -153,21 +160,18 @@ harness said so.
   the spelled-out count in `README.md` must be extended in the same commit --
   `check_docs.py` compares the two.
 
-## Step 5 -- publish and record
+## Step 5 -- record; publish only within current authorization
 
-```sh
-git add -A && git commit -m "vX.Y.Z: <one-line claim>" -m "<what changed, and the false
-verdict the old behaviour would have produced>"
-git push origin main
-```
-
-Mirroring rule: **the clone and GitHub are byte-identical**, verified by blob sha rather
-than by URL (`git rev-parse HEAD:<file>` against the contents API). The repository is
-private, so an unauthenticated fetch returning 404 is not a failure.
+Record the owned diff, checks, unresolved findings and version locally. Commit or remote
+publication is a separate scoped action; do not stage unrelated dirty work or use blanket
+`git add -A`. When authorized, stage only owned reviewed files and preserve other writers.
+Verify an authorized remote update by the changed blobs rather than assume a successful
+push proves the entire tree identical. Otherwise record publication as NOT AUTHORIZED.
+The repository is private; an unauthenticated 404 does not prove an absent repository.
 
 Then write `retro/MAINTENANCE-<date>.md` from `workflow/templates/MAINTENANCE.md`: the
 starting HEAD, the health check results, the clusters, what was landed, what was
-rejected and why, what was deferred, the version bump, and the commit sha. Append its
+rejected and why, what was deferred, the version bump, and commit/publication status if any. Append its
 one-line entry to `retro/CHANGELOG.md`.
 
 ## Step 6 -- escalate exactly one message

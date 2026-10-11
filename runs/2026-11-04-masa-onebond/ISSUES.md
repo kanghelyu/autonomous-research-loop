@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_locus.py:180 and review/REVIEW.md:31
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_locus.py:180 and review/REVIEW.md:31
 - **recorded**: 2026-09-23T20:24:55+08:00 by unknown
 
 **What happened.** The criterion asks for c = 0 to lie inside the zero set of p, and the plan's second tooth asks a c = 0 member to be refuted as carrying the drop. At c = 0 the coupling is switched off and the member is the K = 1 case, which carries the drop with modulus min_i ||h_i||^2 (run 2026-09-22-masa-onebody). The run finds the degeneration by computing the coupling contraction (0) and the tilt cosine (exactly 1), and refutes the one-bond tilt certificate there, not the drop.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_locus.py:120 and review/EXECUTE.md:33
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_locus.py:120 and review/EXECUTE.md:33
 - **recorded**: 2026-09-23T20:24:55+08:00 by unknown
 
 **What happened.** p = (12 be^2 - 25 al be - 12 al^2)(al^2 + be^2) Res_t(P,Q) vanishes at al = 0, be = 0 and C = 0, where the drop in fact still holds: al = 0 and be = 0 are axis-degenerate fields whose interior maximiser is nondegenerate, and C = 0 is the K = 1 member. The criterion asks only that the zero set contain every failure, which it does.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_maximiser.py:60 and review/EXECUTE.md:22
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_maximiser.py:60 and review/EXECUTE.md:22
 - **recorded**: 2026-09-23T20:24:55+08:00 by unknown
 
 **What happened.** At the member h = (4,0,3) the tangential modulus is 373/25 while the optimal modulus is 225/16: the ratio (F(x*) - F(y))/displacement is minimised at a distant point (the complementary axes n(1/t*)), not in the tangential limit. The closed form of the Gauss map of the K = 1 case coincides because there the ratio is minimised in the tangential limit, which is why the two objects are easy to conflate.
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_adversary.py:106 and review/REVIEW.md:12
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_adversary.py:106 and review/REVIEW.md:12
 - **recorded**: 2026-09-23T20:24:55+08:00 by unknown
 
 **What happened.** The diagonal axes are settled by the exact identity rho(t) - c* = -(3al-4be)(4al+3be)(3t-4)^2/(384(1+t^2)); the off-diagonal pairs are checked on an exact pool of 22 axes (the claim's script) and on an exact rational grid of step 1/12 (the adversary's script). Neither is a continuum statement.
@@ -71,7 +71,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_locus.py:210
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_locus.py:210
 - **recorded**: 2026-09-23T20:24:55+08:00 by unknown
 
 **What happened.** The exact failure locus c* = 0 <=> 12 be^2 - 25 al be - 12 al^2 = 0 is derived on the symmetric slice with t* = 3/4, where the optimal modulus has a closed form. For general asymmetric two-site data no closed form is given here; the elimination polynomial catches the interior degeneracy but does not resolve the non-uniqueness failures.
@@ -86,7 +86,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/review/REVIEW.md:40 and /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_adversary.py:106
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/review/REVIEW.md:40 and D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/scripts/onebond_adversary.py:106
 - **recorded**: 2026-09-23T20:24:55+08:00 by unknown
 
 **What happened.** The adversary's first version computed the displacement of an axis pair as 2 - (t_1+t*)^2/... - instead of sum_i (t_i-t*)^2/((1+t_i^2)(1+t*^2)); with the wrong metric it reported a violation of the drop at c*. The corrected version reports the exact worst left-hand side 0 and a firing tooth at a 1% larger modulus. The corrected script is the one recorded.
@@ -101,7 +101,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/masa-selection-2026-09-20/RUNBOOK-runs33plus.md:147
+- **evidence**: D:/ARL/masa-selection-2026-09-20/RUNBOOK-runs33plus.md:147
 - **recorded**: 2026-09-23T20:25:53+08:00 by unknown
 
 **What happened.** RUNBOOK-runs33plus.md section 3 writes the record step as 'ledger.py record --id ID --terminal-dir RUN --summary ...', but the record subcommand's flag is --run-dir; the command exits 2 with 'unrecognized arguments: --terminal-dir'. An agent following the runbook literally would think the record was filled. The correct invocation also takes --discharged-by and --gates.

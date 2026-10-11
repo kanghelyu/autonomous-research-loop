@@ -5,7 +5,7 @@
 | opened | 2026-09-24T19:58:13+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-elim-multiplicity-along-locus` |
+| engine run directory | `D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-elim-multiplicity-along-locus` |
 | status | closed |
 | terminal state | **PARTIAL** |
 | closed | 2026-09-24T20:48:37+08:00 |

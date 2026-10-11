@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cycle/lean/round1/C1.lean (C2 cycle_vertex_collapse and C3 surplus_core carry the corrected bound as the hypothesis hbound); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cycle/artifacts/out/CYCLE.json check B verifies it against m - n + #components on every subset of 150 graphs (worst excess 0, so it is tight) while the boundary field says it is not kernel
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cycle/lean/round1/C1.lean (C2 cycle_vertex_collapse and C3 surplus_core carry the corrected bound as the hypothesis hbound); D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cycle/artifacts/out/CYCLE.json check B verifies it against m - n + #components on every subset of 150 graphs (worst excess 0, so it is tight) while the boundary field says it is not kernel
 - **recorded**: 2026-09-23T09:48:58+08:00 by unknown
 
 **What happened.** Run 22's forest bound fails on any graph with a cycle, and the run replaced the leaf condition by the corrected bound with a cycle surplus. The peel step and the core show the corrected bound is carried by a small part of the graph, and the collapse shows it is the right hypothesis; but the identification of the surplus with the cyclomatic number m - n + #components is the cycle-space inequality, and the edge-list model of the file does not carry a cycle space, so it is checked numerically over every subset of every sampled graph rather than proved.

@@ -5,7 +5,7 @@
 | opened | 2026-09-24T16:40:13+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-failure-region-open-generic` |
+| engine run directory | `D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-failure-region-open-generic` |
 | status | closed |
 | terminal state | **SOLVED** |
 | closed | 2026-09-24T16:41:21+08:00 |

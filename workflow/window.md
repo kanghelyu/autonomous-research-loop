@@ -1,96 +1,60 @@
-# The working window: the pass that carries the campaign's work
+# The Working Window: Continuous Execution of the Authorized Plan
 
-`workflow/tick.md` is the **read-only supervision** pass. It reports, it opens no question, and its clause 5
-boxes it at ten minutes and thirty tool calls — correctly, because that is what observation costs.
+Read `workflow/runtime.md` (relative to the skill root) before execution. Bind the actual role,
+task and plan slice; record a current acknowledgment via `scripts/task_guard.py`. See
+`references/task-guard.md` for bounded commands and read-only checkpoint checks.
 
-This file is the other pass: the one that **writes the campaign forward**. In ordinary speech both are
-called "a tick". They are opposite contracts, and applying the supervision box to a working window is
-exactly how a campaign comes to do four minutes of work an hour and call it a session. The campaign this
-was measured on ran **33 windows in three hours** (median gap between window commits: about four minutes)
-while its products — the paper, the note — went **38 hours** without a commit.
+`workflow/tick.md` governs read-only supervision. Its observation limits do not bound research execution. This file governs a working session that advances an authorized scientific plan; read `../references/autonomous-execution.md` for the persistent work cycle and closeout gate.
 
-## What a working window is
+## Entry
 
-- It **takes a step**, from the campaign's own plan of record and from nowhere else. The plan carries the
-  dependency order and the completion standards; a **handoff file is a residue table** — what a given
-  carrier does not carry, which instrument has lied. A defect list is not a plan, and a window that works
-  the head of a residue table every firing is off the plan however green its numbers are.
-- Its **unit of accounting is the plan's step** and its **unit of time is the hour**. Those are two
-  different things. The second is the one that was missing.
-- A **carrier-engineering queue is not a step.** Where the plan says of it *"它是每一步的收尾动作，不是独立项目"*,
-  it attaches to the step it closes; it does not become a window of its own.
+Select mode in `../SKILL.md` first. Planning, questions, audit and skill maintenance do not open a research window. Locate the actual campaign, its sole current plan, scope/budget, difficulty matrix, current evidence and owner. The host prompt is `../install/WINDOW-PROMPT.md`.
 
-## The contract
+The plan determines the next scientific step and its acceptance, not a historic residue table or a carrier-count queue. A handoff supplies source-bound state and the first unclosed implication. Keep validation and carrier engineering attached to the scientific result they support.
 
-1. **One hour of real work, measured, minimum.** The author's ruling of 2026-09-29, verbatim:
-   *"我是想一次1小时以上"*, with the qualification *"注意不是单纯凑时长，是真的高效干了1h以上"*. The window's
-   own tool measures it — the beacon carries `started`, and the campaign's liveness instrument prints
-   `ELAPSED n / 60 min` and exits non-zero while the hour is unspent. So "I worked an hour" is a **printed
-   number**, not a claim, and the honest way to raise it is to do more work, never to wait longer.
-2. **ONE REPLY IS ONE WINDOW, AND THE REPLY IS WRITTEN ONLY WHEN THE HOUR IS SPENT.** The author's second
-   ruling, same day, verbatim: *"我说的一小时不是一个session总的一小时，是每次回复一小时"* — the hour is
-   **per reply**, not per session. So each message he sends buys one hour of work: the window opens when the
-   turn begins (`beat --open`), the steps chain inside the turn — step, receipt, next step, receipt — and
-   the closing reply is produced only when `night15h.py window` prints `RELEASED`, or a genuine blocker is
-   named. **Ending the turn after one item is the failure**: the author then types `continue` for the second
-   item, and eight items become eight prompts and eight three-minute replies. Measured 2026-09-29: a
-   window's receipts sat ~4 minutes apart across 56 minutes of wall clock, and the author was typing
-   `continue` between every one of them — so **wall clock cannot be read as "the session worked for an
-   hour"**. What he experiences is the return of the reply, and the instrument now counts it
-   (`early_yields`, printed by `status` and by `window`).
+## Concurrency Bootstrap and Receipts
 
-   **The three beats, and the `step` field says it — not the prose of the note.** `beat --open --step ALIVE`
-   opens the window and stamps the clock; `beat --step ALIVE --note "ITEM DONE: …"` is a **receipt** (one
-   item done, *and this turn is continuing*); `beat --step YIELD` means **this turn is ending**, and is
-   allowed only once the hour is spent or a blocker is named. The clock is carried by every beat and moved
-   only by `--open`, so no beat pattern can reset it. Two defects lived in the old rule, and both were the
-   same mistake: the re-stamp test was the SUBSTRING `"YIELD" in note` — so a note that merely narrated the
-   previous beacon (*"window 67 OPEN … prior beacon was YIELD (window 66 closed …)"*) silently reset a clock
-   that was still running, ten minutes of work made unmeasurable; and `step == "YIELD"` re-stamped it too,
-   so a YIELD written as an **item receipt** zeroed the clock — measured 16:25–16:56: six consecutive
-   windows at 0.0 / 2.4 / 2.5 / 4.3 / 4.5 / 5.1 minutes. A YIELD before the hour is now **counted as an
-   early hand-back**, never honoured as a new window.
-3. **When the step closes early, take the next one.** The hour is the unit, not the step. A window that
-   closes a step in twenty minutes and yields has spent a third of its budget; it takes the next open step
-   from the plan's own next-step section and keeps going.
-4. **A recorded partial beats a padded hour.** If the step is larger than the window, carry the
-   highest-value part, write **exactly what remains** into the plan's record, and end. Same reasoning as the
-   tick's clause 5: an unattended job that overruns its host timeout reports nothing at all.
-5. **`YIELD` is a receipt, not an exit.** It may be written when the hour is spent, when the plan's
-   next-step table is empty, or on a genuine blocker — and in the last two cases the note names which.
-   Yielding at the first clean commit is the defect this file exists to prevent. A genuine blocker is
-   written as a **named state**: `beat --step BLOCKED --note "<the blocker>"`, which is the one early exit
-   that is not counted as a hand-back and that the window predicate lets through.
+Before first dispatch, read `parallelism.md`, re-read installed SKILL.md and record its
+version/hash. Observe this host's actual agent tools/capacity and already-running jobs.
+Trae capacity remains unknown until observed there; no other client's cap or hardware
+core count establishes it. One coordinator admits every local pool against the same
+CPU/native-thread, host memory and GPU/VRAM budget, with responsive desktop headroom.
+For ready numerical jobs read `../references/gpu-compute.md`, distinguish detected hardware
+from a tested backend/validated workload, and bind actual device leases. Use gpu_probe
+and the Linux gpu_job helper where appropriate; preserve CPU/exact validation capacity.
 
-   **And a stop hook enforces it from outside the model.** `~/.codebuddy/hooks/arl-hour-gate.py` runs on
-   the `Stop` event and returns `continue:false` while the window this session owns is fresh and the hour
-   is unspent — so the reply does not go out. A contract, a warning and a counter all live inside the
-   thing that decides to answer; the hook does not. Its scope is narrow on purpose: it gates only the
-   session that owns the beacon (`session` field), and an allowed stop consumes the window so one window
-   cannot cover two replies.
-6. **What counts as the hour's work, and what does not.** Counts: a step carried into the plan's record; a
-   carrier or a product rebuilt with its numbers re-printed; an instrument re-run and its failures read; a
-   defect found, named and repaired; a criterion shown to still fire. Does **not** count: re-reading a state
-   file; re-summarising what a handoff already says; re-deriving a number the tree already prints; writing a
-   record whose only content is that the window ran. The plan's own guard stands: *"不为\"看起来完整\"去补
-   不承重的引理"*.
-7. **The window changes no state it does not own.** Not the beacon's other fields, not a frozen artefact,
-   not another writer's file. One writer per artefact, as in the tick.
+Bind the ready frontier to goal/node/task IDs, consumed hashes, accepted or explicitly
+conditional prerequisites, exclusive writes, bounds, reservations and return recipients.
+An engine inventory is not a launch. Record actual agent instances and local PID/start
+identities, outcomes, resource peaks, overlap and reasons for unused capacity. Shared
+plan/run/provenance integration has one writer or an explicit lock/lease. Candidates do
+not release accepted downstream claims; independent accepted interfaces release their
+successors immediately, and each completion refills useful capacity without a wave barrier.
 
-## The two commands that make this checkable
+## Work Without Repeated Continue Prompts
 
-```sh
-python3 <campaign>/tooling/night15h.py window    # ELAPSED n / 60 min, exit 1 while unspent
-python3 <campaign>/tooling/night15h.py next      # the first OPEN step of the plan of record
-```
+An instruction to execute or substantively continue the plan authorizes chaining its dependency-ready actions within the active host. After each accepted milestone or failed route, update the existing checkpoint and select the next ready scientific action without asking the user whether to continue.
 
-A campaign whose `next` prints `ALL STEPS DONE` while its plan still has open sections has a **stale
-pointer**, not a finished plan. That mis-reading is how a window comes to work a residue table instead.
+Apply the plan's predefined problem/fallback rule first. Isolate a blocked route, preserve intermediate evidence, switch methods after two substantive stalled attempts, and continue independent ready work. A local blocker is not a whole-campaign stop. A partial result does not narrow the original authorization.
 
-## Why this file did not exist before, and why that was the whole bug
+Keep the original target and all hypotheses; long execution does not license weaker evidence or artificial novelty. Use actual source bindings, independent semantic review where required, and bounded computations. Missing independent review leaves that result pending acceptance while other useful work continues.
 
-The engine shipped one host prompt (`install/TICK-PROMPT.md`), one contract (`workflow/tick.md`), and one
-cadence (hourly). Nothing described the pass that does the work, so the working session inherited the
-supervision pass's ten-minute box, and the campaign's own tool kept counting against a window that had
-closed three days earlier. The fix is not a bigger number in the tick: it is that the **working** pass now
-has its own contract, its own host prompt (`install/WINDOW-PROMPT.md`), and a printed measurement.
+## Timing and Progress
+
+Use only the user's actual task/deadline/budget and the host's real limits. There is no universal one-hour minimum, per-message timer or automatic 15-hour campaign. A duration authorizes sustained opportunity, not waiting or unrelated filler. A later explicit continuation records its own authorization without silently resetting historical deadlines.
+
+Checkpoint before/after long jobs and substantive changes, normally at most 20 minutes apart. Reuse the campaign's existing progress tool/state when appropriate. If a legacy timer still applies a superseded per-reply hour gate, preserve its historical measurements and record the mismatch; do not treat its RELEASED output as scientific completion. Timer repair requires applicable maintenance scope. The current user/plan-defined scope controls closeout.
+
+Distinguish an item receipt from ending the turn. ALIVE means current activity only when owner/job/evidence support it; YIELD means the active turn ended, not the original goal completed. Never reset a live clock through a prose note or claim background work without an identified job.
+
+## Before Final Hand-Back
+
+Apply `Closeout Gate: Only Two Voluntary Stops` in `../references/autonomous-execution.md`: voluntary stopping requires explicit user stop or acceptance of every plan obligation. Budgets, expired historical deadlines and blocked routes trigger method/plan repair, not final hand-back. A forced host interruption preserves an OPEN plan and a resume checkpoint.
+
+Save authorization, owner, bounds, route and failed attempts, evidence/source bindings, live job identities, next action and actual stop reason. Compaction or a status question is not cancellation; continue from this checkpoint within a capable host. If the host cannot continue, disclose that runtime limit instead of asserting uninterrupted execution.
+
+## Single Owner, No Implicit Scheduler
+
+A working window must not overlap another writer on the same surfaces. Require actual receiver acknowledgment and released ownership; preserve active leases. Sustained execution does not create scheduling authorization. An authorized backup schedule remains separate from research scheduling. Do not add cron jobs, restart loops or stop hooks as a substitute for carrying work in the active session.
+
+Historical motivation: short windows repeatedly handing back after one helper required users to type continue while manuscripts barely moved. The remedy is automatic continuation through meaningful ready work, not a fresh timer, another helper inventory or fabricated progress.

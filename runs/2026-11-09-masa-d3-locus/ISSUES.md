@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-locus/scripts/d3locus_family.py:37 (X = F Z Z F-dagger matrix)
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-locus/scripts/d3locus_family.py:37 (X = F Z Z F-dagger matrix)
 - **recorded**: 2026-09-23T20:29:46+08:00 by unknown
 
 **What happened.** The anchor's own DFT corner forces Xhat = F Zhat F-dagger, whose entries lie in Z[sqrt3,i]; no rational V carries the same corners. Every reported observable Phi_V is rational, because sqrt3 and i cancel in every trace, but the matrices are not rational.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-locus/review/SCOPE.md boundary decisions 2
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-locus/review/SCOPE.md boundary decisions 2
 - **recorded**: 2026-09-23T20:29:46+08:00 by unknown
 
 **What happened.** The locus and the witnesses compare the diagonal member C(t)(x)C(t) against the four product corners, which is the anchor's and the note's reading. A maximiser that breaks the site symmetry (C(u)(x)C(v) with u != v) is not searched.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-locus/artifacts/out/D3LOCUS_FAIL.json (81 grid rows)
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-locus/artifacts/out/D3LOCUS_FAIL.json (81 grid rows)
 - **recorded**: 2026-09-23T20:29:46+08:00 by unknown
 
 **What happened.** The equivalence on the box is certified by the sign of the leading coefficients 24 alpha (beta+1) of the excess in the two corner regimes plus the exact alpha=0 closed form; the eighty-one grid rows are finite evidence on top of that, not a pointwise exactness over the reals.

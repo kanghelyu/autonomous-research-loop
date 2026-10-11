@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: engine
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/ARL/scripts/arlib/verify.py:497 (PROOF_WORDS) with the refused claims ar-run-masa-fielded-critical-set/claim-json/C1.json and ar-run-masa-scalar-name-audit/claim-json/C4.json
+- **evidence**: D:/ARL/arl-linux-bundle/ARL/scripts/arlib/verify.py:497 (PROOF_WORDS) with the refused claims ar-run-masa-fielded-critical-set/claim-json/C1.json and ar-run-masa-scalar-name-audit/claim-json/C4.json
 - **recorded**: 2026-09-25T11:56:00+08:00 by unknown
 
 **What happened.** (not recorded)

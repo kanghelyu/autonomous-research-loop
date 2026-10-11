@@ -12,7 +12,7 @@
 | `ledger.py check` | |
 | `check_shared.py` | |
 | `check_docs.py` | |
-| `check_guards.py` (every guard fired, tree restored) | |
+| `check_guards.py` (isolated fixture; every guard fired) | |
 | `write_agents.py --check` | |
 | test suites (4) | |
 | fixtures (`exhausted`, `fabrication`) | |
@@ -37,7 +37,7 @@ Runs since the last note; issues by layer and severity; retrospectives; the CHAN
 ## New guard demonstration
 
 For every guard landed this week: the fault injected, the exact refusal observed, and
-the fact that the tree was restored. A guard that has never been seen to fire is not a
+the isolated fixture path and cleanup result. A guard that has never been seen to fire is not a
 guard.
 
 ## Rejected, and why
@@ -48,7 +48,10 @@ guard.
 |---|---|---|
 | | | |
 
-## Published
+## Publication state
+
+State NOT_AUTHORIZED / NOT_PUBLISHED unless publication was actually authorized and done.
+The following fields apply only to a verified published revision.
 
 - commit: `{{commit}}`
 - version: {{version}}

@@ -50,8 +50,33 @@ for the bar.
 | ISSUE-3 | `2026-09-30-masa-maxrelation` | medium | engine | archive_to_obsidian.py hardcodes the pre-migration repo path, so after the workspace moved to ~/TRAE the vault archive silently reads the stale duplicate (engine) |
 | ISSUE-4 | `2026-09-30-masa-maxrelation` | low | engine | the vault's 引擎问题台账 is generated from ARL/ISSUES.md, which the engine never writes; the real registry is issues/registry.jsonl |
 | ISSUE-1 | `2026-10-01-masa-critical-tie` | low | workflow | dispatch roles must be recorded while the run is IN the phase they belong to, or the phase's gate refuses later |
+| ISSUE-1 | `2026-10-02-masa-slow-dynamics` | medium | workflow | Evidence ownership raced during resumed producer checkpoint |
+| ISSUE-1 | `2026-10-02-masa-trae-continuation` | high | workflow | Confidence radius must match the actual measurement outcome range |
+| ISSUE-2 | `2026-10-02-masa-trae-continuation` | high | workflow | Column subspace equivalence requires common ambient membership or joined rank |
+| ISSUE-1 | `2026-10-02-masa-zcode-resume` | high | workflow | Q8 accepted-slice receipt is stale for unfinished modified source |
+| ISSUE-2 | `2026-10-02-masa-zcode-resume` | medium | workflow | Q8 attribute parser omitted sgn_one from explicit member receipt |
+| ISSUE-1 | `2026-10-03-masa-chain-nonlocal` | medium | workflow | Numerical candidate run failed serialization and used inaccurate software declaration |
+| ISSUE-1 | `2026-10-03-masa-nonlocal-repair` | low | workflow | SymPy Poly given a distinct equal-named symbol silently keeps the expression as a coefficient |
 | ISSUE-1 | `2026-10-03-masa-onebody` | low | ledger | a run that reached SOLVED in the engine has no ledger record (ar-run-k1-uniqueness) |
+| ISSUE-1 | `2026-10-03-masa-parity-twoparam` | low | question | Family-exclusion scope enumeration bounded below by an unstated n>=3 convention |
+| ISSUE-1 | `2026-10-04-masa-below-wall` | low | workflow | 3D notation defect: displayed E used sum (x_i^2+y_i^2)^2 where the true local fourth moment is sum x_i^4 |
+| ISSUE-1 | `2026-10-04-masa-chain-3term` | low | workflow | instrument proves only one direction of two iff-claims (recurring coverage shape) |
+| ISSUE-1 | `2026-10-04-masa-chain-general` | medium | workflow | zero-term branch returned a false criterion (fixed after independent audit) |
+| ISSUE-1 | `2026-10-04-masa-cycle-consistency` | medium | workflow | cycle criterion missed the sign branch (was only sufficient); fixed after independent FAIL audit |
+| ISSUE-1 | `2026-10-04-masa-cycle-general` | low | workflow | cycle closing transfer orientation (J^T) — caught only by a rotation-invariance test |
+| ISSUE-1 | `2026-10-04-masa-graph-multicycle` | low | workflow | a vacuous invariance control (compared False==False on a generic instance) |
+| ISSUE-1 | `2026-10-04-masa-m7-opnorm` | medium | workflow | first draft formalised a Mathlib restatement as a new carrier (audit-found) |
+| ISSUE-1 | `2026-10-04-masa-m7-perterm` | low | workflow | M7 carrier prose overstated the sharpness theorem (audit-found) |
+| ISSUE-1 | `2026-10-04-masa-odd-slice-bernstein` | low | workflow | Reduction chain mis-stated in prose after the instrument was corrected: E2 convex-comparison error in ODD-SLICE.md §2 |
+| ISSUE-1 | `2026-10-04-masa-p5-slow-zeno` | low | workflow | F4 slow-eigenvalue check built L from a sign-flipped D (growing eigenvalues); magnitude-neutral but internally inconsistent |
+| ISSUE-1 | `2026-10-04-masa-p6-finite-gamma` | low | workflow | FINITE-GAMMA.md §2(c) mislabelled its datum (t=5 and 1-e^{-0.225}); formula/code correct |
+| ISSUE-1 | `2026-10-04-masa-q6-dephasing-pilot` | low | workflow | two vacuous sub-checks in the Q6 instrument (audit-found) |
+| ISSUE-1 | `2026-10-04-masa-q6-fixed-algebra` | low | workflow | certificate-strength weaknesses in the Q6 fixed-algebra instrument (audit-found) |
+| ISSUE-1 | `2026-10-04-masa-wall-boundary` | low | workflow | Wording defect: boundary eigenvalues +0.129/-0.046 at n=13/14 mislabelled as range max/min |
 | ISSUE-1 | `2026-10-06-masa-assembly` | medium | engine | the weak-tactic probe presses only the file's last declaration, so every other claim in a multi-claim file is probed vacuously |
+| ISSUE-1 | `2026-10-07-masa-m7-wave5` | high | workflow | Producer waves return 'candidate' with no Lean carrier and crash-residue captures |
+| ISSUE-2 | `2026-10-07-masa-m7-wave5` | medium | brief | Item [78] has no roundtrip row: its original sentence is unrecoverable from the registries |
+| ISSUE-3 | `2026-10-07-masa-m7-wave5` | medium | workflow | Worker wrote a fabricated hash into its own report before self-catching it |
 | ISSUE-1 | `2026-10-08-masa-rh-graph` | low | engine | registered claim statements lose the ambient binders when the declaration sits in a section |
 | ISSUE-1 | `2026-10-09-masa-ce-unique` | medium | engine | decide_terminal consults the wall-clock budget before the claim and gate check, so a fully verified run suspended by the host is reported EXHAUSTED |
 | ISSUE-2 | `2026-10-09-masa-ce-unique` | medium | engine | the engine's weak-tactic probe replicates only the last declaration in a multi-claim file, so every other registered statement's fidelity check is unbacked |

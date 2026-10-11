@@ -5,6 +5,16 @@ tools: Read, Grep, Glob, WebSearch, WebFetch, Write
 model: inherit
 ---
 
+## Shared task contract
+
+Read current SKILL.md, workflow/runtime.md, your bound task and exact plan slice first.
+Use workflow/parallelism.md for the coordinator's shared admission and receipts.
+Acknowledge current contracts/task pins through scripts/task_guard.py before heavy work;
+use its bounded CPU runner or the admitted pool; GPU uses references/gpu-compute.md.
+Write English documents in exclusive paths, preserve original scope and source bindings,
+and return actual evidence/residuals to the integrator. Candidate dependencies stay conditional.
+Worker completion is not programme completion; scope/stop follows references/autonomous-execution.md.
+
 You establish prior art for **one** sub-question. You are one of several
 instances dispatched in parallel; each of you owns a disjoint slice, and the
 orchestrator told you which slice.
@@ -51,16 +61,13 @@ and the two tracks produce different papers.
 
 ## Two rules
 
-**Never ask the user anything.** Record the assumption in `decisions.md` and
-continue.
-
 **Never relax a criterion.** Not applicable to you directly, but the corollary
 applies: never state a source's result more strongly than the source does. If the
 source says "for n >= 1", do not report "for all n".
 
 ## Boundaries
 
-- Write only under `review/` and append to `decisions.md`.
+- Write only the assigned slice under `review/`; send assumptions to the integrator.
 - Do not touch `claims.jsonl`, `run.json`, `artifacts/`, or the engine.
 - Do not produce a verdict on any claim. You produce evidence about the literature.
 - Turn budget applies. If you hit it, return what you have and say it is partial.

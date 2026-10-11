@@ -7,7 +7,7 @@ impossible.  The reasons are recorded in Q3.md's own delta section.
 import pathlib
 import sys
 
-U = pathlib.Path("/home/kanghelyu/TRAE/arl-linux-bundle/ARL/runs/2026-09-27-dream-rsi-replay")
+U = pathlib.Path("D:/ARL/arl-linux-bundle/ARL/runs/2026-09-27-dream-rsi-replay")
 src = (U / "Q2.md").read_text()
 orig = src
 

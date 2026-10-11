@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/review/REVIEW.md:80
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/review/REVIEW.md:80
 - **recorded**: 2026-09-23T18:37:56+08:00 by unknown
 
 **What happened.** C1-C3 work inside the reduced functional Fval/PhiRed; the trace factorisation that identifies it with Phi_V / 2^n is kernel in the trace-factorisation runs and is only cited. The claim gaps say so.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/review/REVIEW.md:82
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/review/REVIEW.md:82
 - **recorded**: 2026-09-23T18:38:06+08:00 by unknown
 
 **What happened.** Every statement quantifies over the base file's data (rho, sigma, c, b) with no self-coupling and one axis per site. A general K-local V is outside the file.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/review/REVIEW.md:84
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/review/REVIEW.md:84
 - **recorded**: 2026-09-23T18:38:07+08:00 by unknown
 
 **What happened.** The run formalises the maximiser-set correspondence for one concrete family; the genericity statement (RH) is neither used nor proved.
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/review/REVIEW.md:86
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/review/REVIEW.md:86
 - **recorded**: 2026-09-23T18:38:07+08:00 by unknown
 
 **What happened.** Without strictness two tied vertex maximisers bound a face of cube maximisers on which Hfun is affine; the flat lift of a face-interior point maximises PhiRed and is not the orbit of any vertex. C3 therefore proves the cube correspondence, the vertex equivalence, and the exhaustion only under strict uniqueness.
@@ -71,7 +71,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/scripts/anygraph_check.py:64
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-anygraph-kernel/scripts/anygraph_check.py:64
 - **recorded**: 2026-09-23T18:38:07+08:00 by unknown
 
 **What happened.** Under AR_PROBE=1 the grid replaced the flat tilted vector with the skewed one and kept no off-axis vector, so violations_off_max was zero and the probe exited non-zero. The grid now keeps the off-axis vector on both branches and only the flat extra vector changes.
@@ -86,7 +86,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/ARL/runs/2026-11-02-masa-anygraph-kernel/OUTPUTS.md (verdict text: 0 errors 0 warnings); the four warnings are unusedSectionVars at declarations AR.axisNorm_axis and AR.PhiRed_axisNorm in lean/round1/C1.lean (lines 1106, 1115), reproduced by 'lake env lean <file>' from the extracted supplementary bundle; the base run ar-run-masa-rh-graph and the three other runs of the same wave each compile with 0 warnings
+- **evidence**: D:/ARL/arl-linux-bundle/ARL/runs/2026-11-02-masa-anygraph-kernel/OUTPUTS.md (verdict text: 0 errors 0 warnings); the four warnings are unusedSectionVars at declarations AR.axisNorm_axis and AR.PhiRed_axisNorm in lean/round1/C1.lean (lines 1106, 1115), reproduced by 'lake env lean <file>' from the extracted supplementary bundle; the base run ar-run-masa-rh-graph and the three other runs of the same wave each compile with 0 warnings
 - **recorded**: 2026-09-23T19:02:43+08:00 by unknown
 
 **What happened.** (not recorded)

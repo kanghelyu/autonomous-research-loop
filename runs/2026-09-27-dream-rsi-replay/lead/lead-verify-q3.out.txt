@@ -1,4 +1,4 @@
-reading back /home/kanghelyu/TRAE/arl-linux-bundle/ARL/runs/2026-09-27-dream-rsi-replay/Q3.md
+reading back /home/andy-lyu/TRAE/arl-linux-bundle/ARL/runs/2026-09-27-dream-rsi-replay/Q3.md
   file: 20439 bytes, 256 lines
 
   [OK ] header names the third freeze

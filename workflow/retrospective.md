@@ -100,14 +100,15 @@ against the corpus.
    an entry without one is left unlanded.
 4. Land the workflow-layer amendments. Regenerate what is generated
    (`scripts/write_agents.py` for `agents/`), run `scripts/check_docs.py`, and make it
-   pass -- and when it passes while the document is still wrong, fix the check as well:
-   a checker that always passes is worse than no checker, because it is trusted.
+   pass. If the checker misses the defect, record an engine-layer issue with a reproducer;
+   an authorized isolated maintenance action repairs it, rather than the research run.
 5. Append one line to `retro/CHANGELOG.md`: date, run id, version, what changed, and
    the false verdict the old behaviour would have produced. A change with no line there
    did not happen.
 6. `$AL record`, `$AL close`, `$AL index --write`.
-7. Only then report the run's outcome to the user -- one short message: the terminal
-   state, the anchor, and the count of landed amendments (often zero).
+7. Record the unit outcome: terminal state, anchor and landed amendments (often zero). In
+   continuing full-plan execution this is a checkpoint; refill under `autonomous-execution.md`.
+   A final hand-back requires its actual closeout or forced-interruption gate.
 
 ## What a good retrospective is not
 

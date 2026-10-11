@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/lean/round1/C1.lean; ar-run-masa-tracefactor-graph
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/lean/round1/C1.lean; ar-run-masa-tracefactor-graph
 - **recorded**: 2026-09-24T01:42:08+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/review/HYPOTHESIS.md (gaps); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/artifacts/out/TWODEGREE.json details
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/review/HYPOTHESIS.md (gaps); D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/artifacts/out/TWODEGREE.json details
 - **recorded**: 2026-09-24T01:42:08+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/scripts/twodegree_check.py solve_two_class; residual 1.4e-7 (chain) and 2.0e-6 (star) recorded in the artifact
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/scripts/twodegree_check.py solve_two_class; residual 1.4e-7 (chain) and 2.0e-6 (star) recorded in the artifact
 - **recorded**: 2026-09-24T01:42:08+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/mkclaims.py first run: 'W1: missing [...]; W3: missing [...]; dropped [1024, 3, 4, 75]'
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/mkclaims.py first run: 'W1: missing [...]; W3: missing [...]; dropped [1024, 3, 4, 75]'
 - **recorded**: 2026-09-24T01:42:08+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -71,7 +71,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: engine
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/scripts/weak_probe.py (all three names replicated locally; the same defect as R53 ISSUE-5, R54 ISSUE-6, R56 ISSUE-5)
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/scripts/weak_probe.py (all three names replicated locally; the same defect as R53 ISSUE-5, R54 ISSUE-6, R56 ISSUE-5)
 - **recorded**: 2026-09-24T01:42:08+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -86,7 +86,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: brief
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/scripts/twodegree_check.py (T4 raise changed from c*+1/100 to c*+1/2; T3 constructed at 4be=3al); the false verdict it would have produced: a tooth reported as fired that proves nothing
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-two-degree/scripts/twodegree_check.py (T4 raise changed from c*+1/100 to c*+1/2; T3 constructed at 4be=3al); the false verdict it would have produced: a tooth reported as fired that proves nothing
 - **recorded**: 2026-09-24T01:42:08+08:00 by unknown
 
 **What happened.** (not recorded)

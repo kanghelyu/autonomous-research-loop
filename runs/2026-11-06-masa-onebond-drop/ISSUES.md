@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: review/HYPOTHESIS.md section 'The dependencies this run cites rather than re-proves'; lean/round1/C1.lean header; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rh-n3-probe/artifacts/out/RHPROBE_WIT.json (drop_holds_for_no_positive_modulus: true)
+- **evidence**: review/HYPOTHESIS.md section 'The dependencies this run cites rather than re-proves'; lean/round1/C1.lean header; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rh-n3-probe/artifacts/out/RHPROBE_WIT.json (drop_holds_for_no_positive_modulus: true)
 - **recorded**: 2026-09-23T20:52:01+08:00 by unknown
 
 **What happened.** The statements are about the reduced functional R of the slice and the diagonal family. The identification of R with Phi_V/2^n for the one-bond family is R47's certified reduction (itself the trace factorisation layer). The one-bond family in general carries no drop: R48's exact witness has a positive-dimensional maximiser set and drop_holds_for_no_positive_modulus true.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: review/REVIEW.md ISSUE-3 paragraph; artifacts/out/ONEBONDK.json teeth 1-4; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/artifacts/out/ONEBONDMAX.json (c*_tan 373/25 against c* 225/16 at h=(4,0,3))
+- **evidence**: review/REVIEW.md ISSUE-3 paragraph; artifacts/out/ONEBONDK.json teeth 1-4; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-onebond/artifacts/out/ONEBONDMAX.json (c*_tan 373/25 against c* 225/16 at h=(4,0,3))
 - **recorded**: 2026-09-23T20:52:01+08:00 by unknown
 
 **What happened.** (not recorded)

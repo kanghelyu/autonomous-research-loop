@@ -5,7 +5,7 @@
 | opened | 2026-09-25T13:14:26+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-graph-container-description-cost` |
+| engine run directory | `D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-graph-container-description-cost` |
 | status | closed |
 | terminal state | **PARTIAL** |
 | closed | 2026-09-25T13:18:43+08:00 |

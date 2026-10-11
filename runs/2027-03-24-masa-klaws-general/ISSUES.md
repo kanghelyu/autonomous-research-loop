@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-klocal-laws-general-term/review/SCOPE.md boundary 1; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-klocal-laws-general-term/review/REVIEW.md
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-klocal-laws-general-term/review/SCOPE.md boundary 1; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-klocal-laws-general-term/review/REVIEW.md
 - **recorded**: 2026-09-25T01:28:12+08:00 by unknown
 
 **What happened.** The widened-box question does not fix how the per-site coupling strength sums over terms. The run declares S_i = sum_j coef_j (every K-site term incident to every site) and says so in SCOPE, REVIEW and the artifact boundary.

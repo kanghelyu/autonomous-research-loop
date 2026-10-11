@@ -5,7 +5,7 @@
 | opened | 2026-09-25T07:58:28+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-census-with-field` |
+| engine run directory | `D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-census-with-field` |
 | status | closed |
 | terminal state | **PARTIAL** |
 | closed | 2026-09-25T08:11:32+08:00 |

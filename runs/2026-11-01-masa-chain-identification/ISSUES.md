@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: ar-run-masa-chain-identification/scripts/weak_probe.py:67 (before the repair: the generated probe file's path was relative while the compiler ran with cwd=/home/kanghelyu/lean-mathlib4)
+- **evidence**: ar-run-masa-chain-identification/scripts/weak_probe.py:67 (before the repair: the generated probe file's path was relative while the compiler ran with cwd=D:/ARL/lean-mathlib4)
 - **recorded**: 2026-09-23T17:56:05+08:00 by unknown
 
 **What happened.** The compiler could not find the generated file, exited instantly, and produced no diagnostic on any replica's line range; an empty error set was read as 'closed by'. The repair resolves every path to absolute before the compiler runs.

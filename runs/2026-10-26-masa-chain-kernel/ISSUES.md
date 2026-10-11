@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/lean/round1/C1.lean:894 (chain_maximiser_classification classifies the maximising Wc-subsets, equivalently the maximising axis assignments); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/lean/round1/C1.lean:918 (chain_Phi_max bounds PhiRed and attains it, but does not identify the cube maximiser set with the maximiser set in (RP^2)^n); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/claim-json/C2.json gaps[0]
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/lean/round1/C1.lean:894 (chain_maximiser_classification classifies the maximising Wc-subsets, equivalently the maximising axis assignments); D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/lean/round1/C1.lean:918 (chain_Phi_max bounds PhiRed and attains it, but does not identify the cube maximiser set with the maximiser set in (RP^2)^n); D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/claim-json/C2.json gaps[0]
 - **recorded**: 2026-09-23T13:37:40+08:00 by unknown
 
 **What happened.** The note's thm:isingchain states uniqueness of the maximiser, a product MASA, off the critical ratio. This run assembles the statement in the cube/axis picture, where the object classified is the set of maximising vertices; the claim prose says 'maximising subsets' and the gaps say the rest is not taken.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/lean/round1/C1.lean:918 (chain_Phi_max uses PhiRed, whose identification with Phi_V/2^n is kernel in runs ar-run-masa-tracefactor / -tracefactor-graph / -signsum, not in this file); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/claim-json/C3.json gaps[0], gaps[1]
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/lean/round1/C1.lean:918 (chain_Phi_max uses PhiRed, whose identification with Phi_V/2^n is kernel in runs ar-run-masa-tracefactor / -tracefactor-graph / -signsum, not in this file); D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel/claim-json/C3.json gaps[0], gaps[1]
 - **recorded**: 2026-09-23T13:37:40+08:00 by unknown
 
 **What happened.** C3 restates the identification Phi_V/2^n = PhiRed and adds the bound and the attainment at that level; the matrix layer stays in the earlier runs. The claim's gaps say both things explicitly, and the run is the first single end-to-end kernel statement of thm:isingchain -- not a formalisation of a general two-local V.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: ar exec --run /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel --script scripts/chain_check.py --artifact CHAIN produced artifacts/out/CHAIN.json with sha 412a75f5e6088254; the following --probe run wrote the SAME path and left sha 2c64befdf1af101e there, and appended a provenance record for artifact CHAIN with probe=true; the baseline had to be re-run to restore the recorded artifact. Measured on this run and visible in artifacts/provenance.jsonl.
+- **evidence**: ar exec --run D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-chain-kernel --script scripts/chain_check.py --artifact CHAIN produced artifacts/out/CHAIN.json with sha 412a75f5e6088254; the following --probe run wrote the SAME path and left sha 2c64befdf1af101e there, and appended a provenance record for artifact CHAIN with probe=true; the baseline had to be re-run to restore the recorded artifact. Measured on this run and visible in artifacts/provenance.jsonl.
 - **recorded**: 2026-09-23T13:38:14+08:00 by unknown
 
 **What happened.** run_script derives the output path from the artifact id alone, so probe=True and probe=False share artifacts/out/<NAME>.json; the runbook lists the two commands for one artifact with no note, and the probe run is not marked ephemeral because its id does not end in .probe. The earlier masa-poly run hit the same thing and re-ran the baseline, which is why its provenance shows probe first and two baselines after.

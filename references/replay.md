@@ -1,5 +1,10 @@
 # Replay — scoring an exploration policy on recorded history
 
+This offline replay evaluates recorded unit histories. It does not launch current work,
+prove live throughput, or set campaign stopping/resource policy; those belong in
+references/autonomous-execution.md and workflow/parallelism.md. Historical replay winners
+are source/range-bound observations, not portable scheduling defaults.
+
 The port of Dream-RSI's replay-simulator loop into this engine. The engine decides
 how it explores — which outstanding obligations to execute next, how many at once,
 when to stop — and until this landed, a change to that decision could only be

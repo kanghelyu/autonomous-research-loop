@@ -5,7 +5,7 @@
 | opened | 2026-09-26T10:42:45+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/masa-selection-2026-09-20/lwp/tierb-mechanism-core` |
+| engine run directory | `D:/ARL/masa-selection-2026-09-20/lwp/tierb-mechanism-core` |
 | status | closed |
 | terminal state | **PARTIAL** |
 | closed | 2026-09-26T10:43:09+08:00 |

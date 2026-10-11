@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: review/SCOPE.md (Boundary decisions); claim-json/C1.json (gaps); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/lean/round1/C1.lean varfield_exception_meager
+- **evidence**: review/SCOPE.md (Boundary decisions); claim-json/C1.json (gaps); D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/lean/round1/C1.lean varfield_exception_meager
 - **recorded**: 2026-09-23T18:29:47+08:00 by unknown
 
 **What happened.** The three claims are statements about the coordinate map and the transfer of two topological properties; the exceptional set is taken as the base file's tieProduct n. The identification Phi_V / 2^n = g is cited from the trace-factorisation runs.

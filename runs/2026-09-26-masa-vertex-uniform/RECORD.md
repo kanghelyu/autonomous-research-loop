@@ -5,7 +5,7 @@
 | opened | 2026-09-22T02:05:01+08:00 |
 | agent | unknown |
 | host | linux |
-| engine run directory | `/home/kanghelyu/下载/ar-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-vertex-uniform` |
+| engine run directory | `D:/ARL/下载/ar-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-vertex-uniform` |
 | status | closed |
 | terminal state | **SOLVED** |
 | closed | 2026-09-22T02:05:25+08:00 |

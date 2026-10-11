@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/lean/round1/C1.lean; ar-run-masa-tracefactor-graph
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/lean/round1/C1.lean; ar-run-masa-tracefactor-graph
 - **recorded**: 2026-09-24T01:46:16+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/review/HYPOTHESIS.md gaps; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/review/REVIEW.md attack 3
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/review/HYPOTHESIS.md gaps; D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/review/REVIEW.md attack 3
 - **recorded**: 2026-09-24T01:46:16+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: brief
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/scripts/isolatedfree_check.py T5; the false verdict it would have produced: a tooth reported as fired over an identity
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/scripts/isolatedfree_check.py T5; the false verdict it would have produced: a tooth reported as fired over an identity
 - **recorded**: 2026-09-24T01:46:16+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -71,7 +71,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/claim-json/L4.json first registry; fixed with ar roundtrip; the same class as the R55 lesson and the R56 K1/K4 fidelity failures
+- **evidence**: D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-isolated-site-free/claim-json/L4.json first registry; fixed with ar roundtrip; the same class as the R55 lesson and the R56 K1/K4 fidelity failures
 - **recorded**: 2026-09-24T01:46:16+08:00 by unknown
 
 **What happened.** (not recorded)

@@ -5,7 +5,7 @@
 | opened | 2026-09-25T01:58:45+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-maximiser-structure` |
+| engine run directory | `D:/ARL/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-maximiser-structure` |
 | status | closed |
 | terminal state | **SOLVED** |
 | closed | 2026-09-25T02:01:10+08:00 |

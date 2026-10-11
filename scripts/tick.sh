@@ -10,7 +10,7 @@
 # TICK.log.  It never writes a run directory, the paper, the ledger registry, or a queue
 # marker.  Two exceptions, both narrow and both named: `--launch-if-idle`, which moves a
 # marker only after refusing to do so while any claimed run exists, and the deliverable
-# export (`PDF_EXPORT_DIR`), which publishes the rendered PDF to a shared folder by
+# export (`PDF_EXPORT_DIR` plus PDF_EXPORT_AUTHORIZED=yes), which publishes the rendered PDF to a shared folder by
 # overwriting the same name and is described in full at section 5b.
 #
 # WHY THIS SCRIPT HAS THE CHECKS IT HAS -- every one of them is a defect the campaign that
@@ -27,8 +27,8 @@
 #   * THE BATTERY, NOT THE GATE.  `ar gate --gate G4 --ok true` closes a gate while the
 #     battery line reads `failed > 0`, so gate state is not evidence.  This is the only
 #     check here that touches proof integrity.
-#   * MEMORY IS PER-SCOPE.  The `>= 5.5 GB` headroom gates a wide `import Mathlib` pass
-#     only; a symbolic run holds no warm LSP and no memory threshold applies to it.  A
+#   * HISTORICAL MEMORY INDICATOR. The 5.5-GB Lean check is advisory; all local jobs,
+#     including symbolic Python, require current joint CPU/memory admission.  A
 #     single global threshold idles work that is safe.
 set -u
 
@@ -188,7 +188,9 @@ if [ "$memav" -ge 5500 ]; then lean_ok="yes (>= 5.5 GB)"; else lean_ok="no (${me
 # supervision log running hours ahead of `date` -- and an mtime comparison is a coin toss
 # there.  A byte-identical copy needs no rewrite, and a differing one needs one.
 export_state="not configured"; export_sha=""
-if [ -n "$PDF_EXPORT_DIR" ]; then
+if [ -n "$PDF_EXPORT_DIR" ] && [ "${PDF_EXPORT_AUTHORIZED:-no}" != yes ]; then
+  export_state="not authorized (configured destination is insufficient)"
+elif [ -n "$PDF_EXPORT_DIR" ]; then
   if [ ! -f "$PDF_SRC" ]; then
     export_state="source missing (${PDF_SRC})"
   elif [ ! -d "$PDF_EXPORT_DIR" ]; then
@@ -196,7 +198,9 @@ if [ -n "$PDF_EXPORT_DIR" ]; then
   else
     dest="$PDF_EXPORT_DIR/$(basename "$PDF_SRC")"
     export_sha=$(sha256sum "$PDF_SRC" 2>/dev/null | cut -c1-8)
-    if [ ! -f "$dest" ]; then
+    if [ -L "$dest" ]; then
+      export_state="FAILED refused symlink destination (${dest})"
+    elif [ ! -f "$dest" ]; then
       if cp -f "$PDF_SRC" "$dest" 2>/dev/null
       then export_state="published (first copy, ${export_sha})"
       else export_state="FAILED to write ${dest}"
@@ -216,21 +220,21 @@ printf '%s | mode=%s chk=%s claimed=%s active%s=%s open=%s done=%s rows=%s delta
   "$ts" "${MODE:-read}" "$chk" "$claimed" "${ACTIVE_MIN}m" "$active" "$openq" "$done_" \
   "$rows" "$delta" "$memav" "$lean" "$STALL_MIN" "${stalled25:-none}" "$export_state" >>"$LOG"
 
-# --- 6. the report: the ACTION LIST is the first authority ------------------------------
+# --- 6. the report: advisory legacy diagnostics; current scope/ownership govern ------------------------------
 {
   printf '# TICK recommendation -- %s\n\n' "$ts"
   printf '| item | value |\n|---|---|\n'
   printf '| claimed markers | %s |\n' "$claimed"
   printf '| of those, written to in the last %s min | %s |\n' "$ACTIVE_MIN" "$active"
   printf '| not written in the last %s min (watch) |%s |\n' "$ACTIVE_MIN" "${stalled12:- none }"
-  printf '| not written in the last %s min (authoritative: a dead lane) |%s |\n' "$STALL_MIN" "${stalled25:- none }"
+  printf '| not written in the last %s min (stale marker; liveness unverified) |%s |\n' "$STALL_MIN" "${stalled25:- none }"
   printf '| queue OPEN / DONE | %s / %s |\n' "$openq" "$done_"
   printf '| paper rows / DONE | %s / %s (offset: %s, delta %s) |\n' "$rows" "$done_" "${OFFSET:-none}" "$delta"
   printf '| paper compile (pages / ! / undefined) | %s / %s / %s |\n' "${pages:-?}" "${errs:-?}" "${undef:-?}"
   printf '| deliverable export (the shared copy) | %s |\n' "$export_state"
   printf '| Lean-wide-pass headroom | %s (lean procs %s) |\n' "$lean_ok" "$lean"
   printf '| ledger check | %s (%s) |\n\n' "$chk" "$LEDGER_WS"
-  printf '## ACTION LIST (read-only pass: for the next writer, or for the tick with a write flag)\n\n'
+  printf '## ADVISORY ACTION LIST (legacy queue diagnostics; current ownership and authorization govern)\n\n'
   act=0
   case "${delta:-}" in
     ''|'?'|rows*|0) ;;
@@ -239,7 +243,7 @@ printf '%s | mode=%s chk=%s claimed=%s active%s=%s open=%s done=%s rows=%s delta
   esac
   [ -n "$notmoved" ] && { act=1; printf -- '- **Marker(s) not moved** (the run already has a terminal):%s -- move to `DONE/`, then cascade.\n' "$notmoved"; }
   [ -n "$doneterm" ] && { act=1; printf -- '- **`DONE` marker(s) whose run has no terminal**:%s -- verify the `PARTIAL` is disclosed somewhere the reader will see it.\n' "$doneterm"; }
-  [ -n "$stalled25" ] && { act=1; printf -- '- **Dead lane(s) >= %s min**:%s -- re-spawn one runner per slug, or return the marker to `OPEN/` and record the run directory as provenance **without deleting it**.\n' "$STALL_MIN" "$stalled25"; }
+  [ -n "$stalled25" ] && { act=1; printf -- '- **Stale marker(s) >= %s min**:%s -- inspect owned PID/start identities, artifact and CPU movement twice before takeover; age alone is not proof of inactivity.\n' "$STALL_MIN" "$stalled25"; }
   [ -n "$nodir" ] && { act=1; printf -- '- **Claimed marker(s) with no run directory**:%s -- either launch, or return to `OPEN/`.\n' "$nodir"; }
   [ -n "$battery" ] && { act=1; printf -- '- **BATTERY FAILED -- proof integrity**:%s -- the battery line reads `failed > 0`. **Gate state is not evidence; read the battery line.**\n' "$battery"; }
   [ -n "$dupids" ] && { act=1; printf -- '- **Duplicate paper row ids**: %s -- a row id must be unique; renumber the later one and leave a pointer.\n' "$dupids"; }
@@ -247,19 +251,19 @@ printf '%s | mode=%s chk=%s claimed=%s active%s=%s open=%s done=%s rows=%s delta
   [ "${staleviews:-0}" -gt 0 ] && { act=1; printf -- '- **Stale generated view(s): %s** -- cure with `python3 $ARL_WORKSPACE/scripts/ledger.py index --write` (generated files only).\n' "$staleviews"; }
   if [ "$claimed" -gt 0 ] && [ "$active" -eq 0 ]; then
     act=1
-    printf -- '- **Lanes appear dead** (%s claimed, 0 written in %s min). Re-spawn one runner per slug; the queue and the run directories on disk are the resume point.\n' "$claimed" "$ACTIVE_MIN"
+    printf -- '- **Liveness unverified** (%s claimed, 0 written in %s min). Inspect actual owner-bound activity and preserve live writers; do not automatically re-spawn.\n' "$claimed" "$ACTIVE_MIN"
   fi
   if [ "$openq" -le 4 ] && [ "$claimed" -gt 0 ]; then
     act=1
-    printf -- '- **Inventory thin: OPEN %s** -- the frozen-question count is a campaign'"'"'s binding constraint. Freeze successors before the lanes run dry.\n' "$openq"
+    printf -- '- **Inventory thin: OPEN %s** -- the frozen-question count is a campaign'"'"'s historical queue indicator. Select meaningful ready successors from the scientific DAG; no arbitrary frozen-question quota applies.\n' "$openq"
   fi
   case "$export_state" in
     FAILED*|*missing*)
       act=1
       printf -- '- **Deliverable export: %s** -- the shared copy is the only thing an outside reader ever sees, so a copy that is missing, stale or unwritable is a finding even when every counter above is clean.\n' "$export_state" ;;
   esac
-  [ "$act" -eq 0 ] && printf -- '- none. Lanes are writing, no marker or citation defect is visible.\n'
-  printf '\nMEMORY SCOPE: a symbolic run declares no Lean block and holds no warm LSP -- **no memory threshold applies to it**. `>= 5.5 GB` gates a wide `import Mathlib` pass only; a narrow-import statement compile sits between and should name its modules.\n'
+  [ "$act" -eq 0 ] && printf -- '- none in these legacy diagnostics. Model-agent activity and scientific acceptance remain unverified.\n'
+  printf '\nRESOURCE SCOPE: every local job, including symbolic Python, shares CPU/native-thread and incremental-memory admission. Historical 5.5-GB Lean indicator is advisory; current joint policy is workflow/parallelism.md.\n'
 } >"$REC"
 
 # --- optional: generated views only -----------------------------------------------------
@@ -270,7 +274,7 @@ fi
 # --- optional: launch, and only while the campaign is genuinely idle --------------------
 if [ "$MODE" = "--launch-if-idle" ]; then
   if [ "$claimed" -gt 0 ]; then
-    echo "tick: refusing to launch -- $claimed claimed run(s) exist (one writer per run)"
+    echo "tick: legacy serial launcher refuses -- $claimed claimed marker(s) exist; use dependency-aware host dispatch for disjoint ready work"
     exit 0
   fi
   n=0
