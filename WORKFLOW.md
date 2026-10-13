@@ -3,6 +3,7 @@
 Select scope in SKILL.md first. Only authorized execution opens an engine run; planning,
 audit and maintenance do not inherit its phase machine. Scientific acceptance and whole-plan
 completion remain distinct from gate/terminal flags. Read workflow/runtime.md before dispatch.
+Campaign priorities and product integration follow [contribution delivery](references/contribution-delivery.md).
 
 ## Read the section for the current decision
 

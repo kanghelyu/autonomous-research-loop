@@ -42,6 +42,9 @@ Lean needs its diagnostics, per-declaration axioms and statement fidelity; produ
 are distinct. Return owned artifacts, hashes, actual command receipts, tested scope, failures,
 NOT-CHECKED ranges and exact residual. Worker return frees a slot; accepted inputs free edges.
 A worker budget or PARTIAL return does not close the whole programme.
+Return the changed scientific implication, its evidence level and affected product/build
+state under [contribution delivery](../references/contribution-delivery.md). A faithful
+OPEN review, supporting repair or named residual proposition is not a proved theorem.
 
 ## Checkpoint and reload
 

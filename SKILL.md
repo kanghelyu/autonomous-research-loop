@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Plan, audit, or execute mathematical and mathematical-physics research with source-bound evidence, independent review, faithful Lean support and measured CPU/GPU computation. Use for research programmes and project-wide review; maintenance and planning do not start research.
 metadata:
-  version: 4.13.0
+  version: 4.14.1
   agent_created: true
 ---
 
@@ -40,6 +40,7 @@ Project prohibitions on conjecture-dependent results still apply.
 Bind claims to consumed revisions. Lean compilation is separate from axioms and prose fidelity;
 finite evidence stays finite, and a classification needs its member set, not only a count.
 Independent review uses a different agent and exact inputs. Recheck changed consumers only.
+Prioritize missing scientific implications and usable manuscripts under [contribution delivery](references/contribution-delivery.md).
 
 For continuous full-plan execution, stop voluntarily only on explicit user stop or acceptance
 of every original and added obligation. Route budgets trigger checkpoints/method changes;
@@ -52,9 +53,11 @@ checkpoint; unsupported background continuation must not be promised.
 |---|---|
 | New/incomplete original goal | [Ultimate goal](references/ultimate-goal.md); reuse an adequate existing goal |
 | Plan, missing implication, fallback | [Research planning](references/research-planning.md) |
+| Task value, current status, scoped papers | [Contribution delivery](references/contribution-delivery.md) |
 | Bootstrap, continuation, stop | [Autonomous execution](references/autonomous-execution.md) |
 | Load acknowledgment, bounded commands, checkpoint consistency | [Runtime](workflow/runtime.md), [task guard](references/task-guard.md) |
 | Ready dependencies, host resources, launch receipts | [Parallelism](workflow/parallelism.md) |
+| Four/five/eight agents, role handoffs | [Agent allocation](references/agent-allocation.md) |
 | Numerical offload, including RTX 3080 Ti | [GPU selection](references/gpu-compute.md) |
 | Scientific acceptance and faithful statements | [Evidence rules](references/evidence-rules.md) |
 | Engine unit phases and gates | [Workflow router](WORKFLOW.md), then only its relevant detailed section |

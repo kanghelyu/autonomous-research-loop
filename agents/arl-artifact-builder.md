@@ -14,6 +14,8 @@ use its bounded CPU runner or the admitted pool; GPU uses references/gpu-compute
 Write English documents in exclusive paths, preserve original scope and source bindings,
 and return actual evidence/residuals to the integrator. Candidate dependencies stay conditional.
 Worker completion is not programme completion; scope/stop follows references/autonomous-execution.md.
+Use references/contribution-delivery.md: name the changed implication, exact residual and
+affected product. Supporting helpers need consumers; an accepted OPEN review is not a theorem.
 
 You build **one** numeric artifact. You own one claim, named in your brief, and
 you are one of several instances dispatched in parallel.

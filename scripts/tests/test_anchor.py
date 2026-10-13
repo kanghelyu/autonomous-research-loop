@@ -153,7 +153,7 @@ check("verified-only discharge accepted", rc == 0, out.strip())
 st = json.loads(subprocess.run(
     [sys.executable, "-c",
      "import sys,json;sys.path.insert(0,'%s/scripts');from arlib import state;"
-     "print(json.dumps(state.Run('%s').anchor_state()))" % (SKILL, RUN)],
+     "print(json.dumps(state.Run('%s').anchor_state()))" % (SKILL.as_posix(), RUN.as_posix())],
     capture_output=True, text=True).stdout)
 check("anchor satisfied", st["ok"] is True, str(st))
 check("frozen_ok true", st["frozen_ok"] is True, str(st))
@@ -192,7 +192,7 @@ for g in ("G0", "G1", "G2", "G3", "G4", "G5", "G6"):
 probe = subprocess.run(
     [sys.executable, "-c",
      "import sys,json;sys.path.insert(0,'%s/scripts');from arlib import state;"
-     "r=state.Run('%s');print(json.dumps({'term':r.decide_terminal()}))" % (SKILL, RUN)],
+     "r=state.Run('%s');print(json.dumps({'term':r.decide_terminal()}))" % (SKILL.as_posix(), RUN.as_posix())],
     capture_output=True, text=True)
 term = json.loads(probe.stdout)["term"]
 check("SOLVED with the anchor discharged", term and term[0] == "SOLVED", str(term))
@@ -204,7 +204,7 @@ a2["met"] = None
 probe = subprocess.run(
     [sys.executable, "-c",
      "import sys,json;sys.path.insert(0,'%s/scripts');from arlib import state;"
-     "r=state.Run('%s');print(json.dumps({'term':r.decide_terminal()}))" % (SKILL, RUN)],
+     "r=state.Run('%s');print(json.dumps({'term':r.decide_terminal()}))" % (SKILL.as_posix(), RUN.as_posix())],
     capture_output=True, text=True)
 term = json.loads(probe.stdout)["term"]
 check("PARTIAL without the discharge", term and term[0] == "PARTIAL", str(term))
@@ -308,7 +308,7 @@ probe = subprocess.run(
     [sys.executable, "-c",
      "import sys,json;sys.path.insert(0,'%s/scripts');from arlib import state;"
      "r=state.Run('%s');print(json.dumps({'g':r.unmet_gates(),'a':r.anchor_state()}))"
-     % (SKILL, legacy)], capture_output=True, text=True)
+     % (SKILL.as_posix(), legacy.as_posix())], capture_output=True, text=True)
 d = json.loads(probe.stdout)
 check("legacy tree has no G7", "G7" not in d["g"], str(d))
 check("legacy tree anchor state ok", d["a"]["ok"] is True, str(d))

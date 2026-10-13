@@ -86,7 +86,7 @@ POINTER_RE = re.compile(r'WS="\$\{ARL_WORKSPACE:-\$HOME/([^}"]+)\}"')
 def classify(entry, canonical):
     """Return (verdict, detail). verdict in {ok-symlink, ok-pointer, stale-pointer, fork}."""
     try:
-        if entry.is_symlink():
+        if entry.is_symlink() or (hasattr(entry, "is_junction") and entry.is_junction()):
             target = entry.resolve()
             if target == canonical:
                 return "ok-symlink", "-> %s" % target

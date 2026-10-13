@@ -3,6 +3,9 @@
 Read workflow/runtime.md for the worker start/command/return contract. This policy owns
 coordinator scheduling; planning proposes allocations and execution launches only authorized work.
 Optimize accepted scientific progress and measured throughput, not utilization or helper counts.
+Use [contribution delivery](../references/contribution-delivery.md) for admission value,
+review/statement distinctions and product release. Give a helper a consuming implication;
+give an audit a concrete unresolved question before allocating a slot.
 
 ## Frontier and ownership
 
@@ -29,6 +32,10 @@ Discover actual host tools, aggregate live-agent capacity and usage constraints;
 reviewers and nested agents. AR_MAX_SUBAGENTS is a request, not a granted cap. Never infer another
 host's slots from CPU cores or launch a second client/API to bypass a limit. Refill useful slots
 as workers return; explain unused capacity by the actual dependency/resource/ownership/tool cause.
+
+For explicit four/five/eight aggregate-agent and eight-child profiles, read
+[agent allocation](../references/agent-allocation.md) when allocating or changing roles.
+It owns role handoffs and capacity counting; this policy retains resource admission.
 
 Measure CPU affinity/quota, available RAM/cgroup remainder, external jobs, pressure and swap I/O.
 Keep responsive headroom; a healthy desktop may start at two CPUs/6 GiB RAM and revise by measurement.

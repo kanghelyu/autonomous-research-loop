@@ -92,6 +92,11 @@ def make_env(tmp):
     lake = pathlib.Path(tmp) / "lake"
     lake.write_text(STUB.format(py=sys.executable), encoding="utf-8")
     lake.chmod(0o755)
+    if os.name == "nt":
+        stub = lake
+        lake = pathlib.Path(tmp) / "lake.cmd"
+        lake.write_text('@echo off\n"%s" "%s" %%*\n' % (sys.executable, stub),
+                        encoding="utf-8")
     counter = pathlib.Path(tmp) / "invocations.log"
     counter.write_text("", encoding="utf-8")
     os.environ["STUB_COUNTER"] = str(counter)

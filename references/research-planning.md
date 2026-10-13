@@ -92,6 +92,14 @@ questions, not interchangeable evidence for the same headline.
 
 ## 5. Produce a usable plan
 
+Apply [contribution delivery](contribution-delivery.md): each admitted task reduces a named
+scientific uncertainty or changes an existing product, with a first missing implication
+and named consumers for supporting helpers. Keep one compact operative status view and
+separate scientific closure from manuscript delivery. Review only the actual dependency
+closure needed for a scoped decision; an incomplete historical audit remains explicitly
+open without blocking unrelated papers. Task-derived physical objectives retain their
+extra operational inputs and do not automatically close natural-class provenance.
+
 Use one current plan. Include a compact status map, one primary milestone and a dependency-aware
 queue with a specific deliverable, acceptance condition, failure/stop condition and next alternative
 for each live route. Preserve the remaining project inventory as explicit secondary/long-term goals.
