@@ -4,6 +4,12 @@ Each entry is a real defect encountered during construction, with the false
 verdict it would have produced. They are recorded because every one of them
 would have been invisible in a passing run.
 
+These are historical incident/fix records, not current scheduling or host-capability instructions.
+Retain measurements and original chronology. Current concurrency/owned-process cleanup follows
+`workflow/parallelism.md` (not slug `pgrep`), scope/closeout follows
+`references/autonomous-execution.md`, and Lean evidence follows `references/evidence-rules.md`.
+A past fix may have been superseded; test applicability before reuse.
+
 ## 1. A file with `sorry` compiles with exit code 0
 
 **Symptom.** `lake env lean` returns 0 on a file whose proof is `by sorry`. Only

@@ -26,9 +26,9 @@ readable a month later.
 
 Append-only JSON lines; the human `README.md` tables in `runs/` and `issues/` are
 **generated** from them and never edited by hand. A run event line:
-`{"event","id","ts","agent","host",...}`. Because the ledgers are append-only, several
-agents may write concurrently and a partially written line is a broken line, not a
-corrupt file.
+`{"event","id","ts","agent","host",...}`. Append-only does not guarantee concurrent safety.
+Use one actual append lock, or separate owned worker receipts ingested by one integrator;
+that integrator owns index regeneration. Verify script locking rather than assume it.
 
 ## The commands
 

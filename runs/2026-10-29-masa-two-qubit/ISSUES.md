@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-two-qubit/review/REVIEW.md (surviving gap 1); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-two-qubit/lean/round1/C1.lean (A1-A3 are stated on E3 = R^3, i.e. n=2); run ar-run-masa-nonaxis (N1-N3, refutes the finite-assignment/corner route); arXiv:2512.11119 covers only families linear in the coefficients
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-two-qubit/review/REVIEW.md (surviving gap 1); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-two-qubit/lean/round1/C1.lean (A1-A3 are stated on E3 = R^3, i.e. n=2); run ar-run-masa-nonaxis (N1-N3, refutes the finite-assignment/corner route); arXiv:2512.11119 covers only families linear in the coefficients
 - **recorded**: 2026-09-23T16:47:34+08:00 by arl-orchestrator
 
 **What happened.** The three kernel-verified claims A1-A3 quantify over E3 (= R^3), so they are the two-qubit case. Above n=2 the reduction is still per-site and quadratic, but the exceptional set of the coupled system is the zero set of a system whose non-emptiness is exactly what is unproved: ar-run-masa-nonaxis refuted the finite-assignment/corner reduction for a general two-local V, and arXiv:2512.11119 treats only families linear in the coefficients.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: brief
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-poly/mkclaims.py:52 (the copied template: "informal": "the claim's own English statement, re-read against the extracted Lean signature and the anchors") and /home/kanghelyu/TRAE/arl-linux-bundle/ARL/scripts/arlib/roundtrip.py:250 (lost = sorted(_numbers(original) - _numbers(informal))); measured: this run's A1 and A2, freshly registered from the template, failed the channel with 'back-translation dropped numbers from the original: [2]' until roundtrip.informal was replaced via ar roundtrip
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-poly/mkclaims.py:52 (the copied template: "informal": "the claim's own English statement, re-read against the extracted Lean signature and the anchors") and /home/andy-lyu/TRAE/arl-linux-bundle/ARL/scripts/arlib/roundtrip.py:250 (lost = sorted(_numbers(original) - _numbers(informal))); measured: this run's A1 and A2, freshly registered from the template, failed the channel with 'back-translation dropped numbers from the original: [2]' until roundtrip.informal was replaced via ar roundtrip
 - **recorded**: 2026-09-23T16:47:34+08:00 by arl-orchestrator
 
 **What happened.** mkclaims.py's template value for roundtrip.informal is a fixed sentence containing no digits. roundtrip_compare fails when a numeral in roundtrip.original_nl is absent from roundtrip.informal. Any claim whose statement mentions a site index (n1, n2) carries the numeral 2, so the channel fails on the placeholder while the statement is correct. ar-run-masa-poly's own claims happened to be numeral-free (no n1/n2 in their statements), so the defect was invisible there.

@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-qudit-witness/scripts/consistency_check.py:171 and note/masa-selection-first-example.tex:1784
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-qudit-witness/scripts/consistency_check.py:171 and note/masa-selection-first-example.tex:1784
 - **recorded**: 2026-09-23T14:49:16+08:00 by unknown
 
 **What happened.** The note's qudit paragraph carries two numbers about two different families: 'an interior point beats the corners by up to 9.5%' (its own chain) and 'the maximiser is not a coordinate MASA, by a factor 2.6-3.9' (random Hermitian two-local V). The run's exact witness is the chain, whose own maximiser-to-best-coordinate factor is 106.1968/97 = 1.0948, outside the reported range.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-qudit-witness/review/REVIEW.md:59
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-qudit-witness/review/REVIEW.md:59
 - **recorded**: 2026-09-23T14:49:16+08:00 by unknown
 
 **What happened.** The note's factor range comes from a Nelder-Mead search with a fixed start set. Re-running the same sample (seed 31337) with coordinate ascent reaches 5.43685474 on the third V, so the reported 2.648195417-3.866569926 range is where that search lands, not where the family's factors lie.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-qudit-witness/scripts/witness_check.py:57
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-qudit-witness/scripts/witness_check.py:57
 - **recorded**: 2026-09-23T14:49:16+08:00 by unknown
 
 **What happened.** The brief asked for rational entries. The note's second corner is the DFT-basis MASA, whose vectors carry sqrt3, so no V with the note's exact corners has rational entries. Every reported observable (97, 93, 66349/625, 5724/625) is nevertheless rational, because sqrt3 cancels in every trace.

@@ -5,8 +5,8 @@
 work, is it real, may it ship) belongs to this package. This module adds the
 other half of that split. Reasoning is done by **several** agents with separate
 context windows, and the orchestrator -- the host agent sitting in the main
-conversation -- only plans, delegates, and records. It does not do the work
-inline.
+conversation -- admits useful ready tasks, delegates and records actual work.
+Unavailable delegation is recorded honestly rather than retried indefinitely.
 
 Three things live here.
 
@@ -42,8 +42,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import pathlib
+import re
 
 # --------------------------------------------------------------------- roles
 
@@ -76,7 +78,7 @@ ROLES = {
         "purpose": "turn the user's question verbatim into a precise question with an "
                    "operational success criterion, and enumerate the failure modes that "
                    "would make a 'yes' meaningless",
-        "writes": ["decisions.md", "anchor.json"],
+        "writes": ["workstreams/", "anchor.json"],
         "returns": "the sharpened question, the success criterion, the anchor stamp, and "
                    "the assumptions taken instead of asking",
         "never": ["claims.jsonl", "artifacts/", "any verdict"],
@@ -98,7 +100,7 @@ ROLES = {
         "purpose": "establish prior art for one independent sub-question (LITERATURE) "
                    "or a targeted pass on the core non-trivial proof/computation of one "
                    "claim (EXECUTE), and decide novelty versus verification track",
-        "writes": ["review/", "decisions.md"],
+        "writes": ["review/"],
         "returns": "for each source: what it proves, its exact hypotheses, and whether "
                    "it subsumes the run's target; for an EXECUTE pass, the techniques and "
                    "lemmas a proof of this claim would lean on, with citations",
@@ -117,7 +119,7 @@ ROLES = {
         "purpose": "turn the scoped question into falsifiable claims, each with a "
                    "verification plan and a declared domain, and with a `kind` that "
                    "matches what the claim's own words assert",
-        "writes": ["workstreams/", "decisions.md"],
+        "writes": ["workstreams/"],
         "returns": "one claim JSON per line of work, each with its closed form or its "
                    "Lean statement, and its counterexample search specified",
         "never": ["artifacts/", "any verdict",
@@ -135,16 +137,16 @@ ROLES = {
     "arl-artifact-builder": {
         "phase": "EXECUTE",
         "count": "per_claim",
-        "purpose": "write and run the script or the Lean source that produces one "
+        "purpose": "write and run the numeric script that produces one "
                    "claim's numbers, through the provenance layer",
-        "writes": ["artifacts/scripts/", "artifacts/out/", "lean/"],
+        "writes": ["artifacts/scripts/", "artifacts/out/"],
         "returns": "the artifact id, the script path, the output hash, and the exit "
                    "code -- never a bare number",
         "never": ["claims.jsonl", "run.json", "the engine", "any verdict"],
         "max_turns": 60,
-        "note": "every number must come from `ar exec`; a number typed into the "
-                "source is caught by hardcode_scan, and a number quoted in the reply "
-                "is not evidence at all",
+        "note": "every number must come from `ar exec`; hardcode_scan is a heuristic "
+                "fabrication diagnostic, not a provenance guarantee. A number quoted "
+                "in the reply without reproducible source-bound evidence is not evidence",
     },
     "arl-formalizer": {
         "phase": "EXECUTE",
@@ -161,13 +163,13 @@ ROLES = {
                   "weaken the statement to make it compile", "sorry", "a custom axiom",
                   "claims.jsonl", "any verdict"],
         "max_turns": 80,
-        "note": "this role has the mcp__lean-lsp__* tools and must use them: retrieve "
-                "before drafting (lean_loogle / lean_leansearch / lean_hammer_premise), "
-                "read the goal and diagnostics after each single change (lean_goal / "
-                "lean_diagnostic_messages), try several tactics at one node at once "
-                "(lean_multi_attempt), keep a failed-strategy memory, and confirm the "
-                "named theorem with lean_verify. Recalling a lemma name from training "
-                "data is the single largest source of wasted iterations here.",
+        "note": "inspect the tools actually available. Prefer a warm Lean LSP for "
+                "retrieval, goal/diagnostic feedback and parallel tactic trials when "
+                "supported. Local source search plus bounded `lake env lean` feedback "
+                "is valid when LSP is unavailable; independent milestone compiles may "
+                "run in the jointly budgeted pool. Keep failed-strategy memory. Bind "
+                "the named theorem to compiler diagnostics, per-declaration axiom "
+                "evidence and a prose-fidelity review; an exit code alone is not proof.",
     },
     "arl-adversary": {
         "phase": "REVIEW",
@@ -190,7 +192,7 @@ ROLES = {
         "purpose": "ask two questions about the round that just happened: does it "
                    "advance the gate that is actually unmet, and does the claim set "
                    "still answer the question the run anchored itself to?",
-        "writes": ["review/", "decisions.md"],
+        "writes": ["review/"],
         "returns": "a verdict of on-target / off-target with the evidence, a drift line "
                    "naming any claim no longer on the criterion's path, and the "
                    "contradictions found between the deliverable and the ledger",
@@ -199,7 +201,7 @@ ROLES = {
         "note": "this role exists because the failure it detects is invisible from "
                 "inside the round: a run can pass every gate while working on the "
                 "wrong lemma. It is the cheapest role and the one that has caught "
-                "the most, and it must be dispatched with a fresh context. Read "
+                "the most; use an independent nonproducer context. Read "
                 "`anchor.json` as well as `run.json`: the mechanism the rest of the "
                 "engine cannot provide is a reader who compares the claims against the "
                 "criterion, and say so explicitly when the criterion looks narrowed to "
@@ -235,7 +237,7 @@ NO_DISPATCH = {
     "DONE": "terminal",
 }
 
-#: Default ceiling on sub-agents dispatched for one phase.
+#: Compatibility ceiling on each role's requested inventory, NOT live host capacity.
 DEFAULT_MAX_SUBAGENTS = 6
 
 
@@ -300,7 +302,11 @@ def plan(run) -> dict:
     if phase in NO_DISPATCH:
         return {"phase": phase, "dispatch": [], "why": NO_DISPATCH[phase]}
 
-    claims = _claim_count(run)
+    try:
+        claim_rows = run.claims()
+    except Exception:
+        claim_rows = []
+    claims = len(claim_rows)
     cap = max_subagents()
 
     # The most recent ledger entry per role decides whether that role is blocked.
@@ -316,13 +322,9 @@ def plan(run) -> dict:
             continue
         count = r["count"]
         if count == "per_claim":
-            count = min(cap, max(1, claims))
+            count = min(cap, sum(c.get("kind") != "formal" for c in claim_rows))
         elif count == "per_formal_claim":
-            try:
-                formal = [c for c in run.claims() if c.get("kind") == "formal"]
-            except Exception:
-                formal = []
-            count = min(cap, max(1, len(formal)))
+            count = min(cap, sum(c.get("kind") == "formal" for c in claim_rows))
         else:
             count = min(cap, int(count))
         prev = last.get(name) or {}
@@ -353,9 +355,16 @@ def plan(run) -> dict:
         "dispatch": out,
         "claims_registered": claims,
         "cap": cap,
+        "cap_scope": "per-role request ceiling, not aggregate live-agent capacity",
+        "total_requested": sum(entry["count"] for entry in out),
+        "host_capacity": "unknown until the coordinator observes the active host",
+        "launches": [],
         "results_vocabulary": ["dispatched", "blocked", "inline", "done"],
-        "why": ("roles are dispatched only for the current phase; the orchestrator "
-                "records each dispatch with `ar dispatch --record`"),
+        "why": ("requested role inventory for this run's phase; this command launches "
+                "nothing. Bind concrete ready tasks and admit their aggregate against "
+                "actual host capacity and joint local budgets. Refill on completion; "
+                "a role ledger records decisions, not measured concurrency. Record "
+                "zero-task roles honestly without launching dummy workers."),
     }
 
 
@@ -376,12 +385,139 @@ def _wrap(text: str, width: int) -> list:
     return out
 
 
-def delegation_message(run, role: str, count: int = 1) -> str:
+def _task_envelope(run, role: str, task: dict | None) -> list[str]:
+    """Render a host-bound brief or an explicitly unbound template.
+
+    Validation checks scheduling fields, not mathematical acceptance or actual
+    host leases. Those remain the coordinator's source-bound responsibility.
+    This function never launches work, reserves resources or changes run state.
+    """
+    if task is None:
+        return [
+            "UNBOUND TASK TEMPLATE -- NOT A LAUNCH RECEIPT",
+            "  Before spawning, call delegation_message(..., task=<bound envelope>) "
+            "or complete and validate this envelope in the active host.",
+            "  Required: goal_id, node_id, task_id, claim_ids, agent_instance, return_to;",
+            "  readiness READY|CONDITIONAL; prerequisites with status/receipt_id/sha256;",
+            "  input_pins with path/sha256; owned_paths; timeout_s;",
+            "  host_capacity with observed limit/source/tools; resources with "
+            "cpu_threads/memory_gib/agent_slots. GPU work also needs compute_route "
+            "GPU_PILOT|GPU_READY and resources.gpu with device_uuid, lease_id, "
+            "vram_gib, headroom_gib, backend, dtype and batch_size.",
+            "  Trae capacity is unknown until observed in Trae. Another client's cap "
+            "and this engine's per-role request ceiling are not Trae capacity.",
+        ]
+    if not isinstance(task, dict):
+        raise ValueError("task envelope must be an object")
+    required = ("goal_id", "node_id", "task_id", "claim_ids", "agent_instance",
+                "return_to", "readiness", "prerequisites", "input_pins",
+                "owned_paths", "host_capacity", "resources", "timeout_s")
+    missing = [key for key in required if key not in task]
+    if missing:
+        raise ValueError("unbound task envelope: missing " + ", ".join(missing))
+    for key in ("goal_id", "node_id", "task_id", "agent_instance", "return_to"):
+        if not isinstance(task[key], str) or not task[key].strip():
+            raise ValueError(f"task envelope requires a concrete {key}")
+    if task["readiness"] not in ("READY", "CONDITIONAL"):
+        raise ValueError("only READY or explicitly CONDITIONAL tasks may be bound")
+    for key in ("claim_ids", "prerequisites", "input_pins", "owned_paths"):
+        if not isinstance(task[key], list):
+            raise ValueError(f"task envelope {key} must be a list")
+    if any(not isinstance(cid, str) or not cid.strip() for cid in task["claim_ids"]):
+        raise ValueError("claim_ids must contain concrete identifiers")
+    if role in ("arl-artifact-builder", "arl-formalizer"):
+        if len(task["claim_ids"]) != 1:
+            raise ValueError("a producer envelope must bind exactly one claim")
+        claims = {claim.get("id"): claim for claim in run.claims()}
+        claim = claims.get(task["claim_ids"][0])
+        if claim is None:
+            raise ValueError("producer claim is not registered in this run")
+        if (claim.get("kind") == "formal") != (role == "arl-formalizer"):
+            raise ValueError("producer role does not match the registered claim kind")
+    def sha(value):
+        return (isinstance(value, str) and len(value) == 64
+                and all(char in "0123456789abcdef" for char in value.lower()))
+    def concrete_string(value):
+        return isinstance(value, str) and bool(value.strip())
+    for pin in task["input_pins"]:
+        if (not isinstance(pin, dict) or not concrete_string(pin.get("path"))
+                or not sha(pin.get("sha256"))):
+            raise ValueError("each consumed input needs path and sha256")
+    for dep in task["prerequisites"]:
+        if (not isinstance(dep, dict) or not concrete_string(dep.get("receipt_id"))
+                or not sha(dep.get("sha256"))):
+            raise ValueError("each prerequisite needs receipt_id and sha256")
+        if dep.get("status") not in ("ACCEPTED", "CANDIDATE", "REVIEW_PENDING"):
+            raise ValueError("a prerequisite must be accepted or an explicit candidate")
+        if dep["status"] != "ACCEPTED" and task["readiness"] != "CONDITIONAL":
+            raise ValueError("candidate dependencies require CONDITIONAL readiness")
+    root = pathlib.Path(run.root).resolve()
+    allowed = [(root / path, path.endswith("/")) for path in ROLES[role]["writes"]]
+    if role in ("arl-artifact-builder", "arl-formalizer") and not task["owned_paths"]:
+        raise ValueError("a producer envelope must own at least one concrete output path")
+    for raw in task["owned_paths"]:
+        if not isinstance(raw, str) or not raw.strip():
+            raise ValueError("owned_paths must name concrete paths")
+        path = pathlib.Path(raw)
+        path = (path if path.is_absolute() else root / path).resolve()
+        if not any((not directory and path == base.resolve())
+                   or (directory and base.resolve() in path.parents)
+                   for base, directory in allowed):
+            raise ValueError(f"owned path outside role write boundary: {raw}")
+    capacity = task["host_capacity"]
+    if (not isinstance(capacity, dict) or not isinstance(capacity.get("limit"), int)
+            or isinstance(capacity.get("limit"), bool) or capacity["limit"] < 1
+            or not concrete_string(capacity.get("source"))
+            or not isinstance(capacity.get("tools"), list)
+            or any(not concrete_string(tool) for tool in capacity["tools"])):
+        raise ValueError("host capacity needs an observed positive limit, source and tools")
+    resources = task["resources"]
+    if not isinstance(resources, dict):
+        raise ValueError("resources must state the coordinator's joint reservation")
+    for key in ("cpu_threads", "memory_gib", "agent_slots"):
+        value = resources.get(key)
+        if (not isinstance(value, (int, float)) or isinstance(value, bool)
+                or not math.isfinite(value) or value < 0):
+            raise ValueError(f"invalid resource reservation: {key}")
+    gpu = resources.get("gpu")
+    route = task.get("compute_route", "CPU_ONLY")
+    if route not in ("CPU_ONLY", "GPU_PILOT", "GPU_READY"):
+        raise ValueError("compute_route must be an executable CPU/GPU route")
+    if (gpu is not None) != (route in ("GPU_PILOT", "GPU_READY")):
+        raise ValueError("GPU routes require resources.gpu; CPU_ONLY cannot reserve a GPU")
+    if gpu is not None:
+        if not isinstance(gpu, dict):
+            raise ValueError("GPU reservation must be an object")
+        for key in ("device_uuid", "lease_id", "backend", "dtype"):
+            if not concrete_string(gpu.get(key)):
+                raise ValueError(f"GPU reservation requires concrete {key}")
+        if not re.fullmatch('GPU-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}', gpu["device_uuid"]):
+            raise ValueError("GPU reservation requires a full NVIDIA device UUID")
+        for key in ("vram_gib", "headroom_gib"):
+            value = gpu.get(key)
+            if (not isinstance(value, (int, float)) or isinstance(value, bool)
+                    or not math.isfinite(value) or value < 0
+                    or (key == "vram_gib" and value == 0)):
+                raise ValueError(f"invalid GPU reservation: {key}")
+        batch = gpu.get("batch_size")
+        if not isinstance(batch, int) or isinstance(batch, bool) or batch < 1:
+            raise ValueError("GPU batch_size must be a positive integer")
+    if resources["agent_slots"] != 1:
+        raise ValueError("one envelope binds one agent; nested agents require new admission")
+    if (not isinstance(task["timeout_s"], (int, float))
+            or isinstance(task["timeout_s"], bool) or task["timeout_s"] <= 0):
+        raise ValueError("task timeout_s must be a positive bound")
+    if not math.isfinite(task["timeout_s"]):
+        raise ValueError("task timeout_s must be finite")
+    return ["BOUND TASK ENVELOPE (coordinator must verify current pins and leases)",
+            *["  " + line for line in json.dumps(task, indent=2, ensure_ascii=False).splitlines()]]
+
+
+def delegation_message(run, role: str, count: int = 1, *, task: dict | None = None) -> str:
     """The required parts of a delegation, plus this engine's two hard rules.
 
-    A sub-agent starts with a fresh context window: it has not seen the
-    conversation, the earlier phases, or the files already read. The delegation
-    message is therefore the *whole* brief, and it must carry the objective, the
+    A delegate cannot rely on having inherited the conversation or earlier
+    phases. The bound message must therefore carry the objective, the
     output format, the tools and sources, the boundaries, and the role note --
     vague delegation is the documented cause of duplicated work and of gaps that
     nobody notices. The role note is included because it used to live only in the
@@ -398,16 +534,33 @@ def delegation_message(run, role: str, count: int = 1) -> str:
         n_claims = 0
     return "\n".join([
         f"ROLE: {role}   (phase {(run.meta or {}).get('phase', '?')}; "
-        f"{count} instance(s) of this role are being dispatched)",
+        f"requested inventory: {count}; no launches performed by this command)",
+        "",
+        *_task_envelope(run, role, task),
+        "",
+        "COMMON EXECUTION CONTRACT",
+        f"  Read current {ar_cmd.parent.parent / 'SKILL.md'}, workflow/runtime.md, "
+        "workflow/parallelism.md, your actual role and the pinned task/plan slice.",
+        "  Record a current worker acknowledgment via scripts/task_guard.py; bind its "
+        "additional runtime fields using references/task-guard.md before heavy commands. "
+        "Use only admitted joint agent/CPU/RAM reservations and bounded foreground jobs.",
+        "  For numerical work read references/gpu-compute.md; bind compute_route, "
+        "resources.gpu and a shared device lease. GPU smoke success is not validated speedup.",
+        "  Verify consumed pins and prerequisites; candidate inputs stay conditional. "
+        "Write only exclusive owned paths; return receipts to the sole integrator.",
+        "  All documents must be in English. Return actual launches, output paths, hashes, "
+        "diagnostics, tested scope, failures and residual gaps to return_to.",
+        "  Independent acceptance frees dependency edges; worker return frees a slot. "
+        "No wave barrier. Scope/stop authority stays in references/autonomous-execution.md.",
         "",
         "RUN",
         f"  run directory: {root}",
         f"  command:       {ar_cmd if ar_cmd.is_file() else 'ar'}   "
         "(if that path does not exist, `ar` is on PATH)",
         f"  claims registered so far: {n_claims}",
-        "  You have a FRESH context: you have not seen the conversation, the earlier "
-        "phases, the ledger, or any file. Everything you need is in this brief or "
-        "under the run directory above -- read what you need before writing.",
+        "  Do not assume conversation inheritance or unseen prior-phase evidence. "
+        "Read the bound task inputs and current receipts before writing; an inherited "
+        "context does not replace source pins or independent reviewer identity.",
         "",
         "OBJECTIVE",
         f"  {r['purpose']}",
@@ -419,6 +572,7 @@ def delegation_message(run, role: str, count: int = 1) -> str:
         "re-running the script that produced it.",
         "",
         "TOOLS AND SOURCES",
+        f"  Read the role specification: {ar_cmd.parent.parent / 'agents' / (role + '.md')}",
         f"  You may write only under: {', '.join(r['writes'])}",
         "  Produce numbers only through `ar exec`, which records provenance; a number "
         "that did not go through it does not exist.",
@@ -429,13 +583,14 @@ def delegation_message(run, role: str, count: int = 1) -> str:
         "",
         "BOUNDARIES",
         "  Do not touch: " + "; ".join(r["never"]) + ".",
-        f"  Turn budget: {r['max_turns']}. If you hit it, return what you have and say "
-        "that it is partial -- do not return a summary that reads as complete.",
+        f"  Worker turn budget: {r['max_turns']}. If you hit it, return a partial "
+        "receipt to the coordinator, with the next missing implication and resumable "
+        "evidence. This is not a campaign closeout.",
         "",
         "TWO RULES OF THIS ENGINE",
-        "  1. Never ask the user anything. If you would ask, record the question, the "
-        "default assumption you took, and the risk, as an entry in decisions.md, and "
-        "continue on the assumption.",
+        "  1. Return ambiguities and explicit assumptions with their risks to the "
+        "coordinator in an owned receipt. Do not silently weaken the goal or append "
+        "to shared decisions.md without the integrator's lease.",
         "  2. Never relax a verification criterion to make a check pass. If a check "
         "fails, say whether the mathematics or the criterion is wrong. The criteria "
         "are frozen by hash; changing one is detected and refuses the battery.",

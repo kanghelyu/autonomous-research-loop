@@ -2,7 +2,7 @@
 # attach.sh -- point every agent's skills directory at the one canonical workspace.
 #
 # Run this on a machine that has more than one agent, and after cloning the workspace on
-# a new one. It never deletes: a diverging copy is moved aside to
+# a new one. It preserves divergent directories and symlinks by moving them aside to
 # <skills-dir>/.arl-fork-backup-<date>/ and the path is printed, because a fork is
 # evidence about how the drift happened.
 #
@@ -18,7 +18,8 @@
 # Windows: run it from Git Bash (it is POSIX `sh`) and read `workflow/workspace.md`'s "Two
 # machines" section first. Creating a symlink there needs Developer Mode or
 # `MSYS=winsymlinks:nativestrict`; without it the sanctioned fallback is a **copy of the
-# pointer**, which is safe because a pointer carries no workflow.
+# routed entry** that explicitly reads the canonical SKILL.md and resolves its policies;
+# copying the current relative-reference SKILL.md alone is incomplete.
 #
 # Environment: ARL_WORKSPACE (default $HOME/ARL), ARL_PYTHON (default python3 on PATH).
 
@@ -46,6 +47,7 @@ if [ -z "$PY" ]; then
 fi
 
 if [ ! -f "$WS/WORKFLOW.md" ]; then
+  if [ "$CHECK_ONLY" = 1 ]; then echo "ERROR: no workspace at $WS (check is read-only)" >&2; exit 2; fi
   echo "no workspace at $WS -- cloning the workflow"
   if [ "$DRY" = 1 ]; then echo "  (dry run: would clone $REPO)"; exit 0; fi
   git clone "$REPO" "$WS"
@@ -124,10 +126,10 @@ DATE="$(date +%Y%m%d)"
       continue
     fi
     echo "replace  $entry (symlink to the wrong place)"
-    rm "$entry"
+    backup=$(mktemp -d "$dir/.arl-fork-backup-$DATE-XXXXXX")
+    mv "$entry" "$backup/$NAME"
   elif [ -e "$entry" ]; then
-    backup="$dir/.arl-fork-backup-$DATE"
-    mkdir -p "$backup"
+    backup=$(mktemp -d "$dir/.arl-fork-backup-$DATE-XXXXXX")
     echo "backup   $entry -> $backup/$NAME   (a second copy of the workflow is a fork)"
     mv "$entry" "$backup/$NAME"
   else
@@ -140,6 +142,6 @@ echo
 echo "state after attaching:"
 "$PY" "$WS/scripts/check_shared.py" --workspace "$WS"
 echo
-echo "Any agent whose skills directory did not appear above still needs the pointer:"
-echo "  copy $WS/SKILL.md into <its skills dir>/$NAME/SKILL.md"
-echo "  (a pointer is safe to copy; the workflow is not)"
+echo "For other hosts, route their skill entry to the complete canonical tree:"
+echo "  $WS/SKILL.md (reread current instructions and resolve policy paths here)"
+echo "  A standalone copied SKILL.md is incomplete; verify the actual host loader."

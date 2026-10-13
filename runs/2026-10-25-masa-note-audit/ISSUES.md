@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: high
 - **layer**: question
-- **evidence**: note/masa-selection-first-example.tex:2366-2375 (the sentence that asserts the finiteness half) against note/masa-selection-first-example.tex:2302-2303 (the same half called the remaining target); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/out/AUDIT-A3.json
+- **evidence**: note/masa-selection-first-example.tex:2366-2375 (the sentence that asserts the finiteness half) against note/masa-selection-first-example.tex:2302-2303 (the same half called the remaining target); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/out/AUDIT-A3.json
 - **recorded**: 2026-09-23T13:30:07+08:00 by unknown
 
 **What happened.** The paragraph at 2366-2375 calls the general two-body corner reduction kernel and concludes that the maximum over the product of simplices lies in the finite axis family, calling that the finiteness half of (RH) for a general two-body V. The run it cites, ar-run-masa-reduction, proved the reduction for the sum-of-squares functional, whose coupling part is one Pauli product per coupling index; its own question in the registry says so. For a general two-local coupling the functional is (n1^T J n2)^2, which is not that form, and the audit computes the gap from the 4x4 matrices: value 4 against reading 1 at the witness, with the axis family capped at 1. The note's line 2302 states the opposite of line 2375 about the same statement.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: note/masa-selection-first-example.tex:85-87; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/out/AUDIT-A1.json (key counts: ledger_claim_total 115, workspace_claim_total 118, workspace_run_dirs_without_a_ledger_id [ar-run-k1-uniqueness])
+- **evidence**: note/masa-selection-first-example.tex:85-87; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/out/AUDIT-A1.json (key counts: ledger_claim_total 115, workspace_claim_total 118, workspace_run_dirs_without_a_ledger_id [ar-run-k1-uniqueness])
 - **recorded**: 2026-09-23T13:30:07+08:00 by unknown
 
 **What happened.** The sentence states thirty-two runs and one hundred eighteen registered claims as one kernel record, with the ledger named as ARL/runs/README.md. The audit folds the registry: 32 runs, of which 31 have a resolvable claims.jsonl, carrying 115 claims. The workspace's 32 run directories with claims hold 118, the difference being ar-run-k1-uniqueness (3 claims, no ledger id). The every-one-verified-at-kernel-grade half is supported: all 118 claims record lean_kernel, lean_statement_fidelity and lean_obligations passing.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: note/masa-selection-first-example.tex:1145-1146 (ar-run-k1-uniqueness, claims C1--C3, terminal SOLVED); note/masa-selection-first-example.tex:1856 and note/masa-selection-first-example.tex:2149-2154 (ar-run-masa-uniqueness, 36 claims, C5 C7 C29 C32); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/out/AUDIT-A1.json (key cited.absent); the directory /home/kanghelyu/File-migrated/workbuddydata/2026-09-20-13-20-07/masa-lbg-work-2026-09-20/project/ar-run-masa-uniqueness (run.json terminal PARTIAL, C6 failed)
+- **evidence**: note/masa-selection-first-example.tex:1145-1146 (ar-run-k1-uniqueness, claims C1--C3, terminal SOLVED); note/masa-selection-first-example.tex:1856 and note/masa-selection-first-example.tex:2149-2154 (ar-run-masa-uniqueness, 36 claims, C5 C7 C29 C32); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/out/AUDIT-A1.json (key cited.absent); the directory /home/andy-lyu/File-migrated/workbuddydata/2026-09-20-13-20-07/masa-lbg-work-2026-09-20/project/ar-run-masa-uniqueness (run.json terminal PARTIAL, C6 failed)
 - **recorded**: 2026-09-23T13:30:07+08:00 by unknown
 
 **What happened.** ar-run-k1-uniqueness has no ledger entry, though its directory is in this workspace with 3 claims, all verified, and terminal SOLVED, so its citation is accurate. ar-run-masa-uniqueness has no ledger entry and no directory in this workspace; it survives at a migrated path where the note's detail is accurate (36 claims; exactly C5, C7, C29, C32 carry a lean block, in lean/round1 and lean/round2; C38.lean, C39.lean and C40.lean are in lean/round3, so all seven files is right). Two facts the note does not give: that run is terminal PARTIAL (35 passed, 1 refuted by counterexample), and its C6 records failed with the gap Refuted as stated.
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: note/masa-selection-first-example.tex:2425-2426 (no statement should be read as machine-verified beyond the items listed here) against note/masa-selection-first-example.tex:85-87 (thirty-two runs, one hundred eighteen registered claims, every one verified at kernel grade); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/out/AUDIT-A2.json (118 cited pairs, all with recorded claims)
+- **evidence**: note/masa-selection-first-example.tex:2425-2426 (no statement should be read as machine-verified beyond the items listed here) against note/masa-selection-first-example.tex:85-87 (thirty-two runs, one hundred eighteen registered claims, every one verified at kernel grade); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/out/AUDIT-A2.json (118 cited pairs, all with recorded claims)
 - **recorded**: 2026-09-23T13:30:07+08:00 by unknown
 
 **What happened.** The material section closes by saying nothing should be read as machine-verified in the sense of a proof assistant beyond the items listed there, while the items listed in the same section are the run inventory and the abstract states that 118 registered claims are verified at kernel grade. The audit confirms the kernel side: all 118 claims record all three Lean channels passing. The two sentences are about the same 118 items and point opposite ways.
@@ -86,7 +86,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: note/masa-selection-first-example.tex mtimes 13:20:52, 13:36:07, 13:38:48 during this run; line counts 2511 -> 2547 -> 2632 -> 2733; distinct cited run identifiers 34 -> 34 -> 36 -> 38; sha256 of the 13:38 revision 5478140d3e5b1781974f9c6d7e94f693d6748e363aec612d08696dc53cb4ab76; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/review/REVIEW.md section 6
+- **evidence**: note/masa-selection-first-example.tex mtimes 13:20:52, 13:36:07, 13:38:48 during this run; line counts 2511 -> 2547 -> 2632 -> 2733; distinct cited run identifiers 34 -> 34 -> 36 -> 38; sha256 of the 13:38 revision 5478140d3e5b1781974f9c6d7e94f693d6748e363aec612d08696dc53cb4ab76; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/review/REVIEW.md section 6
 - **recorded**: 2026-09-23T13:40:41+08:00 by unknown
 
 **What happened.** The audit opened at 13:12 and recorded its three tables at 13:25-13:26 against the revision of 2511 lines. The note's writer revised the file twice more during the run. The 13:36 revision added citations to two runs of the current round (ar-run-masa-nonaxis N1-N3, ar-run-masa-zero-set Y1-Y3, both SOLVED and both with verified claims); the 13:38 revision rewrote the abstract's count sentence to the audit's own numbers, corrected the general two-body reduction paragraph to say the identification is false for a general two-body V, removed the dimension-statement paragraph, and rewrote the closing disclaimer. Re-running A2 against the 13:38 revision still passes (136 rows, 0 absent cited identifiers, 0 state or count mismatches), so only A1's count comparison has no input there, its sentence having changed phrasing.
@@ -101,7 +101,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/scripts/audit_citations.py and audit_claims.py (the comparison cut, added after the tables were recorded); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/review/REVIEW.md section 7; the recorded AUDIT-A1 counts key (ledger_runs 35 live) against the pinned cut (32)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/artifacts/scripts/audit_citations.py and audit_claims.py (the comparison cut, added after the tables were recorded); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit/review/REVIEW.md section 7; the recorded AUDIT-A1 counts key (ledger_runs 35 live) against the pinned cut (32)
 - **recorded**: 2026-09-23T13:40:41+08:00 by unknown
 
 **What happened.** A1 and A2 folded the whole registry. Three runs of the current round were opened between 13:12 and 13:25 and their claims landed in the fold, so the recorded counts and totals drift with every run the round opens, and the reproducibility the determinism channel checks holds only at a fixed ledger state. Both scripts now cut the comparison at this audit's own open event, list the runs opened afterwards, and report the live count beside the cut; the frozen criteria were not touched. Because the repair came after the tables were recorded, the provenance script_sha for AUDIT-A1 and AUDIT-A2 is the pre-repair hash.

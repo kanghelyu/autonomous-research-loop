@@ -27,8 +27,8 @@ sh install-check.sh          # run it from wherever it landed
 
     sh scripts/make-bundle.sh [--zip]
 
-writes `~/Desktop/arl-handoff/` — this directory plus a copy of the skill tree — and the zip of
-it. The bundle is a **build artifact**: regenerate it, never edit it in place. A hand-edited
+writes a fresh `~/Desktop/arl-handoff/` (or `ARL_BUNDLE_OUT`) — this directory plus a copy of the skill tree — and the zip of
+it. Existing output/archive is refused; choose a fresh path. The bundle is a **build artifact**: regenerate it, never edit it in place. A hand-edited
 bundle is a second copy of the same files with the same silent-drift problem that made five
 releases invisible to the runs that needed them.
 

@@ -5,7 +5,7 @@
 | opened | 2026-09-25T19:49:19+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-math-klocal-per-term-charge` |
+| engine run directory | `/home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-math-klocal-per-term-charge` |
 | status | open |
 | terminal state | (not yet fixed) |
 | closed | (not yet closed) |

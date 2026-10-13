@@ -1,66 +1,23 @@
-# The working window: the prompt
+# Working-Session Prompt
 
-The schedule belongs to the host, not to this repository. This file is what to paste into whatever runs a
-**working** window — as opposed to `install/TICK-PROMPT.md`, which drives the **read-only supervision**
-pass and is boxed at ten minutes. The contract is `workflow/window.md`; read it, do not re-derive it here.
+Read `workflow/runtime.md` (relative to the skill root) before execution. Bind the actual role,
+task and plan slice; record a current acknowledgment via `scripts/task_guard.py`. See
+`references/task-guard.md` for bounded commands and read-only checkpoint checks.
 
-## The prompt
+This host-neutral template starts only currently authorized scientific execution. Scope and stopping authority belong to `references/autonomous-execution.md`; scheduling belongs to `workflow/parallelism.md`. A skill cannot supply continuation or agent tools absent from the active host.
 
-> Run a working window for the campaign in `<CAMPAIGN_DIR>`.
+## Prompt
+
+> Execute the entire authorized research plan in `<CAMPAIGN_DIR>`. Workspace: `$ARL_WORKSPACE` (default `$HOME/ARL`). Re-read its installed `SKILL.md` and record version/hash; cached context and old handoffs do not replace it.
 >
-> Workspace: `$ARL_WORKSPACE` (default `$HOME/ARL`). Read `$ARL_WORKSPACE/workflow/window.md` and follow it
-> exactly — it is the contract.
+> Read `workflow/window.md`, `references/autonomous-execution.md` and `workflow/parallelism.md`. Recover the sole current plan, all original obligations, current evidence and live ownership before writing. Read the applicable difficulty/fallback rules and dependency-ready frontier.
 >
-> The step comes from the campaign's **plan of record**: run
-> `python3 <CAMPAIGN_DIR>/tooling/night15h.py next` and take the step it prints, or read the plan's own
-> next-step section yourself. The handoff files and any residue table are **not** the plan. Do not work
-> their head just because it is there; if a residue has to be closed, it is closed **as part of** the step
-> it belongs to, and you say which step that is.
+> Before first dispatch, observe this host's actual agent tools, aggregate capacity, existing agents and local jobs. Trae capacity is unknown until observed in Trae; CPU cores, another client's limit and engine role requests do not establish it. Reserve responsive CPU/thread/host-memory/VRAM headroom jointly across agent tools, Lean/LSP, Python/GPU and other processes. Read `references/gpu-compute.md` for numerical task selection, readiness checks and cooperative Linux device leases. Bind GPU dispatch to validated backend, precision, batch size, device UUID and actual lease receipts; preserve exact verification capacity.
 >
-> Then work that step for **at least one hour of real work** — the author's words: *"注意不是单纯凑时长，
-> 是真的高效干了1h以上"*. `python3 <CAMPAIGN_DIR>/tooling/night15h.py window` prints the elapsed time and is
-> the measurement; it exits non-zero while the hour is unspent. Beat every 20 minutes.
+> Bind each worker to concrete goal/node/task IDs, accepted or explicitly conditional input pins, exclusive output paths, an actual resource reservation, a bound and a return recipient. Admit independent ready work concurrently and record actual agent launches and local PID/start identities. A requested inventory or role ledger is not a launch receipt. Refill useful capacity immediately; release independently accepted successors without waiting for an unrelated wave. Explain unused capacity and repair its cause rather than inventing helpers.
 >
-> **THIS REPLY OWES ONE HOUR OF WORK, AND THE REPLY COMES AFTER IT.** The author's words:
-> *"我说的一小时不是一个session总的一小时，是每次回复一小时"*. Chain the steps inside this reply: step,
-> `beat --step ALIVE` receipt, next step, receipt — until `window` prints `RELEASED`. He must not have to
-> type `continue` to get your second item; a reply that returns after one item is the defect this prompt
-> exists to prevent, and it is counted (`EARLY-YIELDS` in `status`). `beat --step YIELD` means **this reply
-> is ending**, and is allowed only when the hour is spent or a blocker is named in the note.
->
-> If the step closes before the hour is spent, take the next open step from the plan and keep going. If the
-> step is bigger than the hour, carry the highest-value part and write exactly what remains into the plan's
-> record.
->
-> A `Stop` hook (`~/.codebuddy/hooks/arl-hour-gate.py`) **refuses the stop** while this session's window is
-> fresh and the hour is unspent, so ending early does not work; if you are genuinely blocked, put it on the
-> beacon — `beat --step BLOCKED --note "<the blocker>"` — which is the one early exit that is allowed through.
->
-> End with `beat --step YIELD --note "<what was carried; what was named and not done; the next open step>"`,
-> and put a carried step into the plan's record in the same window.
->
-> Two things this window must not do: write a record whose only content is that the window ran, and
-> re-derive a number the tree already prints.
+> Produce all documents in English, preserving notation and attributed original source evidence. Apply the persistent work cycle and `Closeout Gate: Only Two Voluntary Stops` in `references/autonomous-execution.md`: only my explicit stop or current acceptance of every original and added obligation permits voluntary stopping. Partial worker returns, milestones, time elapsed and route failures require continuation or method repair. Record forced host interruption honestly with an OPEN plan and resume checkpoint. Create no implicit scheduler, extra research window or publication action.
 
-## Why the prompt is this short
+## Use
 
-The same reason `install/TICK-PROMPT.md` is short: the prompt names a file, and the file is the contract. A
-prompt that restated the checks would be a second copy of the workflow — the drift this architecture exists
-to remove — and it would go stale silently the first time the contract changed. The weekly prompt made that
-mistake once and its restatement had drifted within a day, while the file it restated had not.
-
-Two knobs stay in the campaign, never here: which file is the plan of record, and which tool measures the
-window. Both are named by the campaign's `records/WORKING-CHARTER.md`, so a campaign that renames its plan
-does not have to rewrite a prompt that lives on another machine.
-
-## Scheduling it
-
-A working window is **not** an hourly cron entry, and it must not be scheduled beside the tick with the same
-cadence semantics:
-
-- Schedule it **at most once per hour**, and only when the campaign's beacon says the previous window has
-  ended (`step YIELD`, or a stale timestamp). Two working windows over one campaign is two writers.
-- The tick may keep running hourly on top of it: the tick is read-only, it will see a live beacon and stand
-  down, and that is the cheap path working as designed.
-- Give the schedule an end. A campaign that is over should stop launching windows, or the window becomes a
-  job that reports on a corpse.
+Fill in the campaign path. Use the user's actual duration/resource constraints and current host observations. Ordinary questions, planning, audit and skill maintenance retain their own scopes. Reloading instructions does not release another worker's live ownership.

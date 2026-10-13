@@ -5,7 +5,7 @@
 | opened | 2026-09-22T01:50:12+08:00 |
 | agent | unknown |
 | host | linux |
-| engine run directory | `/home/kanghelyu/下载/ar-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-vertex-chain` |
+| engine run directory | `/home/andy-lyu/下载/ar-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-vertex-chain` |
 | status | closed |
 | terminal state | **SOLVED** |
 | closed | 2026-09-22T01:50:34+08:00 |

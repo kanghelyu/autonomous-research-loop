@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rh-n3-probe/review/REVIEW.md:105
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rh-n3-probe/review/REVIEW.md:105
 - **recorded**: 2026-09-23T20:24:23+08:00 by unknown
 
 **What happened.** Inside the box the reduced functional is a function of the squared components and is affine in each site's block, which is what makes the vertex decision and the tie test exact; a non-axis direction such as (1,1,0) or a two-component field breaks that structure. The 186624 members and the 41472/145152 split therefore describe the axis-aligned box only.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rh-n3-probe/review/REVIEW.md:112
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rh-n3-probe/review/REVIEW.md:112
 - **recorded**: 2026-09-23T20:24:23+08:00 by unknown
 
 **What happened.** The coefficient Hessian is built and tested negative definite at every maximising triple of every finite member (145152 checks), while the independent recomputation from the parametrisation u_{i,alpha}(t) = (delta + t xi)^2/(1+t^2) was run on every 500th member (373 members, 0 mismatches). The certificate form of the recomputation is exact, but it does not cover the whole box.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rh-n3-probe/review/REVIEW.md:118
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rh-n3-probe/review/REVIEW.md:118
 - **recorded**: 2026-09-23T20:24:23+08:00 by unknown
 
 **What happened.** The vertex reduction rests on F being affine in each site's squared-component block; the script checks a denominator-3 rational lattice on a sample of members and never finds a point above the reported maximum, which can only support the reduction, not establish it. The claim's certificate for the named member does not need the reduction.

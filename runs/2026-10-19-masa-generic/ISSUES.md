@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-generic/lean/round1/C1.lean (V2 simplex_maximiser_vertex: a tie-free vertex spectrum forces the maximiser to be a vertex, so a tie is the whole of the failure); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-generic/artifacts/out/GENERIC.json tooth T1 (a flat spectrum makes a whole face maximising, so V2's hypothesis fails and the conclusion with it)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-generic/lean/round1/C1.lean (V2 simplex_maximiser_vertex: a tie-free vertex spectrum forces the maximiser to be a vertex, so a tie is the whole of the failure); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-generic/artifacts/out/GENERIC.json tooth T1 (a flat spectrum makes a whole face maximising, so V2's hypothesis fails and the conclusion with it)
 - **recorded**: 2026-09-23T10:42:23+08:00 by unknown
 
 **What happened.** Run 27 closed the finiteness half of (RH) for a general V; this run closes the equality case, which is the non-degeneracy half: the support of a maximiser is contained in the maximising vertices, a tie-free vertex spectrum forces the maximiser to be a vertex, and the product-of-simplices version holds given the multilinear expansion. So the failure of non-degeneracy is exactly a tie between two vertex values. What is not proved is that ties are rare: the note's argument (implicit function theorem, compactness, Tarski-Seidenberg) needs a dimension statement about semialgebraic sets.

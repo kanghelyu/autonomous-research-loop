@@ -12,10 +12,10 @@ plus the documentation and a green gate. Not a report about the idea.
 
 ## 1. Where everything is
 
-    ARL workspace   /home/kanghelyu/TRAE/arl-linux-bundle/ARL      (== ~/ARL, a symlink)
+    ARL workspace   /home/andy-lyu/TRAE/arl-linux-bundle/ARL      (== ~/ARL, a symlink)
     remote          https://github.com/kanghelyu/autonomous-research-loop.git
     HEAD at freeze  e9ab974, git status CLEAN
-    engine runs     /home/kanghelyu/TRAE/arl-linux-bundle/workspace-*/ar-run-*     (382 of them)
+    engine runs     /home/andy-lyu/TRAE/arl-linux-bundle/workspace-*/ar-run-*     (382 of them)
     unit records    ARL/runs/2026-09-27-dream-rsi-replay/          (Q.md, STATE, RECORD/ISSUES/OUTPUTS.md)
     tests           ARL/scripts/tests/*.py        run with /usr/bin/python3
     docs budgets    ARL/scripts/check_docs.py     (see K11)
@@ -24,13 +24,13 @@ plus the documentation and a green gate. Not a report about the idea.
 **Invoke the engine through the bundle launcher**, which resolves `ARL_WORKSPACE`, `AR_LAKE`,
 `AR_MATHLIB`, `AR_PYTHON` and probes for `sympy`:
 
-    sh /home/kanghelyu/TRAE/arl-linux-bundle/ar-linux <subcommand> ...
+    sh /home/andy-lyu/TRAE/arl-linux-bundle/ar-linux <subcommand> ...
 
 Calling `sh scripts/ar` directly skips that and will warn that sympy is missing (it picks the workbuddy
 3.13.12 on PATH, which has no sympy; `/usr/bin/python3` has 1.14.0). That warning is an invocation
 artefact, not an engine defect.
 
-**Do not touch**: `papers/**`; the other clone `/home/kanghelyu/下载/ar-linux-bundle/ARL` (branch
+**Do not touch**: `papers/**`; the other clone `/home/andy-lyu/下载/ar-linux-bundle/ARL` (branch
 `archive-obsidian`, a different lineage); `LOCAL.md` (machine-local, gitignored); any closed run.
 **Never `rm`** — `gio trash` only, and note that `gio trash` refuses `/tmp` (ARL's own ISSUE-5); use a
 scratch directory under `$HOME` or inside the workspace if you need one.
@@ -39,7 +39,7 @@ adjudication. Report paths and shas; the lead prints them itself.
 
 ## 2. The premise, already measured by the lead — do not re-derive, verify if you doubt it
 
-Over `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-*/ar-run-*`:
+Over `/home/andy-lyu/TRAE/arl-linux-bundle/workspace-*/ar-run-*`:
 
 | measured | value |
 |---|---|

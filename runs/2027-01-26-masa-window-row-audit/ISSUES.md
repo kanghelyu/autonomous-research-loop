@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-independent-window-row-audit/artifacts/out/ROWIDA.json (gap_rows: BV V1,V3 vs O1,O2,O3; CW N1,N3 vs P1,P2,P3; ...)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-independent-window-row-audit/artifacts/out/ROWIDA.json (gap_rows: BV V1,V3 vs O1,O2,O3; CW N1,N3 vs P1,P2,P3; ...)
 - **recorded**: 2026-09-24T18:38:32+08:00 by unknown
 
 **What happened.** The orchestrator wrote one row per landed run and cited each run's claims by hand; 14 rows use a letter the run did not use (the runs register their own letters, e.g. O for failure-region-open-generic, P for opRH-thinness-minimal). A reader following the clause reaches no such claim, so the row cannot be traced to its evidence although its content is correct.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-independent-window-row-audit/artifacts/out/ROWCONS.json; note rows (BO) (headline: the elimination identity for the certified tilt is degree one in the coupling) vs (BS) (the degree-one polynomial that row (BO) exhibits is the stationarity polynomial, not the eliminant; the eliminant is quartic) and (BT) (the two having been conflated by the question itself)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-independent-window-row-audit/artifacts/out/ROWCONS.json; note rows (BO) (headline: the elimination identity for the certified tilt is degree one in the coupling) vs (BS) (the degree-one polynomial that row (BO) exhibits is the stationarity polynomial, not the eliminant; the eliminant is quartic) and (BT) (the two having been conflated by the question itself)
 - **recorded**: 2026-09-24T18:38:32+08:00 by unknown
 
 **What happened.** The run behind row (BO) registered its statement with the word elimination for what later runs identify as the stationarity polynomial. The orchestrator corrected the attribution by rewriting rows (BT) and (BS), which now say the object is the stationarity polynomial, but left row (BO)'s headline saying the elimination identity is degree one. The note therefore contains a corrected sentence that contradicts another row.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-independent-window-row-audit/artifacts/out/ROWCONS.json (oprh_line); note op:RH paragraph: the failure set, which column (BY) shows is closed with non-empty interior and therefore not thin at all; column (BY) decides {P>0} not closed and {P>=0} closed
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-independent-window-row-audit/artifacts/out/ROWCONS.json (oprh_line); note op:RH paragraph: the failure set, which column (BY) shows is closed with non-empty interior and therefore not thin at all; column (BY) decides {P>0} not closed and {P>=0} closed
 - **recorded**: 2026-09-24T18:38:32+08:00 by unknown
 
 **What happened.** The hypothesis paragraph was rewritten to name the degeneracy locus as the thin object and to say the failure set is not thin. Its phrase says the failure set is closed with non-empty interior, which is true of {P>=0} and false of the strict failure region {P>0} that rows (BF), (BR) and (BS) use.

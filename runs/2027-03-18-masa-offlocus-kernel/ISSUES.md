@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-kernel-simplest-rank2/review/REVIEW.md (Issues filed 1); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-kernel-simplest-rank2/lean/round1/C1.lean (no_positive_modulus_at_M0)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-kernel-simplest-rank2/review/REVIEW.md (Issues filed 1); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-kernel-simplest-rank2/lean/round1/C1.lean (no_positive_modulus_at_M0)
 - **recorded**: 2026-09-25T01:07:15+08:00 by unknown
 
 **What happened.** The frozen question asks for an explicit positive modulus c at the maximiser of the M0 datum, and permits shrinking to a sub-class if the statement resists. The statement does not merely resist: it is false, because M0 has sig1 = sig2, so no positive modulus exists. The run proves the negation at kernel grade and reports the premise instead of shrinking silently.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: engine
-- **evidence**: ar verify on /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-kernel-simplest-rank2: claims K1 and K2 reported 'lean_statement_fidelity FAIL: [roundtrip] back-translation introduced numbers absent from the original: [2]' for a faithful back-translation whose only digits were the identifier n2
+- **evidence**: ar verify on /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-kernel-simplest-rank2: claims K1 and K2 reported 'lean_statement_fidelity FAIL: [roundtrip] back-translation introduced numbers absent from the original: [2]' for a faithful back-translation whose only digits were the identifier n2
 - **recorded**: 2026-09-25T01:07:21+08:00 by unknown
 
 **What happened.** Two claims whose Lean statements mention the family axes n1 and n2 carried back-translations naming those axes as identifiers. The numeral extractor matched the digit in the identifier, so the back-translation appeared to introduce the number 2 while the original carried none.

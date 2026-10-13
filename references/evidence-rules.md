@@ -6,6 +6,14 @@ four-rule summary and points here, and this file holds exactly the lines that le
 These rules govern claims made from evidence, within the task authorized by the user. They
 do not authorize research execution or impose retrospective preregistration. SKILL.md controls scope.
 
+## GPU evidence routing
+
+[GPU workload selection](gpu-compute.md) owns numerical precision, certified filtering,
+CPU/exact cross-checks and runtime receipts. GPU arithmetic, backend smoke tests, high
+utilization and successful commands do not add a verification channel or lower any gate.
+Approximate screening remains candidate evidence unless its coverage/error guarantees
+satisfy the original claim; exact-domain classification still requires completeness.
+
 ## 6. Evidence, not assertion
 
 - Every evidence count in prose must have a dated, scope- and source-bound measurement. Reuse a

@@ -9,24 +9,44 @@
 #
 #   sh scripts/make-bundle.sh            # writes ~/Desktop/arl-handoff/
 #   sh scripts/make-bundle.sh --zip      # and ~/Desktop/arl-handoff.zip, with a manifest
-#   OUT=/elsewhere sh scripts/make-bundle.sh
+#   ARL_BUNDLE_OUT=/fresh/path sh scripts/make-bundle.sh
+# Existing output/archive and engine overlap are refused; no history is erased.
 set -eu
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="${OUT:-$HOME/Desktop/arl-handoff}"
+OUT="${ARL_BUNDLE_OUT:-${OUT:-$HOME/Desktop/arl-handoff}}"
 ZIP=no
 [ "${1:-}" = "--zip" ] && ZIP=yes
 
 [ -f "$REPO/SKILL.md" ] || { echo "make-bundle: $REPO is not the skill tree" >&2; exit 2; }
 [ -d "$REPO/install" ]  || { echo "make-bundle: no install/ directory" >&2; exit 2; }
 
+# Preserve existing artifacts and reject source/output overlap before copying.
+OUT="$(python3 - "$REPO" "$OUT" <<'PATH_CHECK'
+from pathlib import Path
+import sys
+source = Path(sys.argv[1]).expanduser().resolve()
+requested = Path(sys.argv[2]).expanduser()
+archive = Path(str(requested) + '.zip')
+if requested.exists() or requested.is_symlink() or archive.exists() or archive.is_symlink():
+    raise SystemExit('make-bundle: existing output/archive preserved; choose a fresh ARL_BUNDLE_OUT')
+target = requested.resolve()
+if source == target or source in target.parents or target in source.parents:
+    raise SystemExit('make-bundle: output must be outside and not contain the engine tree')
+print(target)
+PATH_CHECK
+)"
+if [ -e "$OUT" ] || [ -L "$OUT" ] || [ -e "$OUT.zip" ] || [ -L "$OUT.zip" ]; then
+    echo "make-bundle: existing output/archive preserved; choose a fresh ARL_BUNDLE_OUT" >&2
+    exit 2
+fi
 mkdir -p "$OUT/autonomous-research-loop"
 
 # The skill, minus everything that is machine state or disposable. The ledger is excluded
 # on purpose: runs/, issues/ and retro/ are this repository's operational history, and a
 # bundle that carried them would plant a second copy of the ledger on another machine --
 # the same "two copies drift silently" failure as a copied skill tree, one level down.
-rsync -a --delete \
+rsync -a \
       --exclude '.git/' --exclude '__pycache__/' --exclude '*.pyc' --exclude '.DS_Store' \
       --exclude 'LOCAL.md' --exclude '.arl-fork-backup-*/' \
       --exclude 'runs/' --exclude 'issues/' --exclude 'retro/' \
@@ -35,7 +55,7 @@ rsync -a --delete \
 # The installer, flat beside the skill tree so the bundle looks like what START-HERE describes.
 mkdir -p "$OUT"
 for f in START-HERE.md install-check.sh mcp-lean-lsp.json PROMPT.txt attach.sh \
-         WEEKLY-PROMPT.md; do
+         WEEKLY-PROMPT.md TICK-PROMPT.md WINDOW-PROMPT.md; do
     cp "$REPO/install/$f" "$OUT/$f"
 done
 chmod +x "$OUT/install-check.sh" "$OUT/attach.sh"
@@ -53,7 +73,6 @@ rows = [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(D)}"
 (D / "MANIFEST.txt").write_text("\n".join(rows) + "\n", encoding="utf-8")
 print(f"  manifest: {len(rows)} files")
 PY
-    rm -f "$OUT.zip"
     ( cd "$(dirname "$OUT")" && zip -qr "$OUT.zip" "$(basename "$OUT")" \
         -x '*.DS_Store' -x '*__pycache__*' )
     echo "  zip: $OUT.zip"

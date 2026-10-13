@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-closed/artifacts/out/D3CLOSED.json:checks.certified_positivity_interval
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-closed/artifacts/out/D3CLOSED.json:checks.certified_positivity_interval
 - **recorded**: 2026-09-23T20:18:01+08:00 by unknown
 
 **What happened.** The claims fix the coupling lambda=1 (plus lambda=0 and the probe lambda=101/100) and certify E>0 on the rational interval [1/4,3]; the shape of the positivity set as a function of lambda is not described, and the upper end of the certified interval is the transition point just isolated by bisection.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-closed/claim-json/C1.json:gaps[1]
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-d3-closed/claim-json/C1.json:gaps[1]
 - **recorded**: 2026-09-23T20:18:01+08:00 by unknown
 
 **What happened.** The instance family V_lam and the pencil (Zhat,Yhat) are rational, and every reported observable is rational, but the eigenbasis of Zhat+tYhat is irrational in t, so no rational matrix C(t) witnesses the failure; the run reports observables, which is what referee A7's rational-instance request needs.

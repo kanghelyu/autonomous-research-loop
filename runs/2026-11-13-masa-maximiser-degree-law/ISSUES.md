@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/lean/round1/C1.lean (K1-K4 all stated on the reduced functional); ar-run-masa-tracefactor-graph, ar-run-masa-anygraph-kernel
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/lean/round1/C1.lean (K1-K4 all stated on the reduced functional); ar-run-masa-tracefactor-graph, ar-run-masa-anygraph-kernel
 - **recorded**: 2026-09-24T00:20:48+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/review/HYPOTHESIS.md K1 gaps; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/lean/round1/C1.lean per_site_slope
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/review/HYPOTHESIS.md K1 gaps; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/lean/round1/C1.lean per_site_slope
 - **recorded**: 2026-09-24T00:20:48+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/review/SCOPE.md (boundary decision 2); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/lean/round1/C1.lean stationary_iff_regular
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/review/SCOPE.md (boundary decision 2); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/lean/round1/C1.lean stationary_iff_regular
 - **recorded**: 2026-09-24T00:20:48+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: high
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/scripts/maximiserdeg_check.py teeth T2/T3 (exact rational point above the diagonal point: chain (4/5,11/20,4/5) surplus 693051/8544400; star (2/5,4/5,4/5,4/5) surplus 515953/1902400); ar-run-masa-twobond-drop/lean/round1/C1.lean docstring of chainD
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/scripts/maximiserdeg_check.py teeth T2/T3 (exact rational point above the diagonal point: chain (4/5,11/20,4/5) surplus 693051/8544400; star (2/5,4/5,4/5,4/5) surplus 515953/1902400); ar-run-masa-twobond-drop/lean/round1/C1.lean docstring of chainD
 - **recorded**: 2026-09-24T00:20:48+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -71,7 +71,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: engine
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/scripts/weak_probe.py (local replicas for all four names; ALL PROBES PASS); the same defect as R53 ISSUE-5 / R54 ISSUE-6
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-maximiser-degree-law/scripts/weak_probe.py (local replicas for all four names; ALL PROBES PASS); the same defect as R53 ISSUE-5 / R54 ISSUE-6
 - **recorded**: 2026-09-24T00:20:48+08:00 by unknown
 
 **What happened.** (not recorded)

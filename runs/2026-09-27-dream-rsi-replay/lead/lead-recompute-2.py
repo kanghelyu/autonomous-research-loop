@@ -21,7 +21,7 @@ import os
 import sys
 from fractions import Fraction as F
 
-BUNDLE = "/home/kanghelyu/TRAE/arl-linux-bundle"
+BUNDLE = "/home/andy-lyu/TRAE/arl-linux-bundle"
 CH = ["counterexample_search", "determinism", "hardcode_scan", "independent_recompute", "lean_kernel",
       "lean_obligations", "lean_statement_fidelity", "limits_special_cases", "probe_sensitivity",
       "prose_vs_scope", "symbolic_identity"]

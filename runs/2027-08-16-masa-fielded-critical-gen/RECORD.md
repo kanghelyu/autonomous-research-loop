@@ -5,7 +5,7 @@
 | opened | 2026-09-25T12:25:20+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-fielded-critical-general-computation` |
+| engine run directory | `/home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-fielded-critical-general-computation` |
 | status | closed |
 | terminal state | **PARTIAL** |
 | closed | 2026-09-25T12:27:44+08:00 |

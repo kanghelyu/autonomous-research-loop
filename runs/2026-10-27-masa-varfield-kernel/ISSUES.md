@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/review/SCOPE.md; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/claims.jsonl V1-V3 gaps
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/review/SCOPE.md; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/claims.jsonl V1-V3 gaps
 - **recorded**: 2026-09-23T14:03:41+08:00 by unknown
 
 **What happened.** The question itself was posed at the level of the reduced function, and the boundary was written into the anchor, into every claim gaps list, into review/SCOPE.md and into review/REVIEW.md before the claims were registered.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/lean/round1/C1.lean; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/claims.jsonl V3 gaps
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/lean/round1/C1.lean; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/claims.jsonl V3 gaps
 - **recorded**: 2026-09-23T14:03:41+08:00 by unknown
 
 **What happened.** The polynomial tieProduct is by construction a polynomial in the trace-factorised coordinates, and Whyp_sq_eq_Wvf records that at X_i = h_i squared and Y = J squared the linear form is the note W. The pullback was named as a boundary in review/SCOPE.md, in the V3 gaps and in review/REVIEW.md before the claims were frozen.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/review/SCOPE.md; run 2026-10-24-masa-nonaxis
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/review/SCOPE.md; run 2026-10-24-masa-nonaxis
 - **recorded**: 2026-09-23T14:03:41+08:00 by unknown
 
 **What happened.** The family is the axis model instance the note calls the variable-field chain; the restriction was recorded in the anchor, in the claims gaps, in review/SCOPE.md, in review/LITERATURE.md and in review/REVIEW.md, and the numeric channel boundary field says the same.
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/review/EXECUTE.md; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/artifacts/out/VARFIELD.json
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/review/EXECUTE.md; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-varfield-kernel/artifacts/out/VARFIELD.json
 - **recorded**: 2026-09-23T14:03:41+08:00 by unknown
 
 **What happened.** The criteria freeze hashes the script and artifact fields, so declaring the run-level artifact on each claim would have frozen a claim-level promise the run did not intend to keep; the zero-set run made the same arrangement and recorded the same issue, ISSUE-3 there.

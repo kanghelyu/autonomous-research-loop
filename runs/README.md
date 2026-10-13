@@ -30,12 +30,49 @@ plus `retro/<run-id>.md`. What each one is for: `workflow/ledgers.md`.
 | `2026-09-29-masa-maxclass` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the constant-field Ising chain on n qubits with nonzero real co... |
 | `2026-09-30-masa-maxrelation` | 2026-09-22 | unknown | SOLVED | closed | 4 | yes | For the product-MASA reduction of the qubit interaction V = sum ove... |
 | `2026-10-01-masa-critical-tie` | 2026-09-22 | unknown | SOLVED | closed | 1 | yes | For the constant-field Ising chain on n qubits with nonzero real co... |
+| `2026-10-02-masa-slow-dynamics` | 2026-10-02 | unknown | PARTIAL | closed | 1 | yes | continue research |
 | `2026-10-02-masa-thin-exception` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the variable-field Ising chain, whose reduced vertex functional... |
+| `2026-10-02-masa-trae-continuation` | 2026-10-02 | unknown | PARTIAL | closed | 2 | yes | trae is running out of tokens please continue from what it left acc... |
+| `2026-10-02-masa-zcode-resume` | 2026-10-02 | unknown | PARTIAL | closed | 2 | yes | 我让zcode干了一会儿，你现在接着干 |
+| `2026-10-03-masa-chain-nonlocal` | 2026-10-03 | unknown | PARTIAL | closed | 1 | yes | continue research |
+| `2026-10-03-masa-nonlocal-repair` | 2026-10-03 | trae | PARTIAL | closed | 1 | yes | install all the related skills and mcps, then start research progra... |
 | `2026-10-03-masa-onebody` | 2026-09-22 | unknown | SOLVED | closed | 1 | yes | For the one-body (K=1) interaction V = sum_i h_i . sigma^(i) on n q... |
+| `2026-10-03-masa-parity-twoparam` | 2026-10-03 | trae | PARTIAL | closed | 1 | yes | continue |
+| `2026-10-04-masa-below-wall` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-chain-3term` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-chain-criterion` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-chain-general` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-corner-criterion` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-cycle-consistency` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-cycle-general` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-farfield-threshold` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | continue |
+| `2026-10-04-masa-general-bound` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-graph-multicycle` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-k3-minimal` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-ladder-2to3` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-ladder-single-string` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-m7-opnorm` | 2026-10-04 | trae | EXHAUSTED | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-m7-perterm` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-m7-sharpness` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-m7-singlestring` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-odd-slice-bernstein` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-p5-slow-zeno` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-p6-finite-gamma` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-q2-full-parameter` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-q5-continuous-equality` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-q6-dephasing-pilot` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-q6-fixed-algebra` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-q7-literature` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-q7-operational` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-q7-product` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
 | `2026-10-04-masa-rh-skeleton` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For the general two-local Hermitian interaction V = sum_i h_i . sig... |
+| `2026-10-04-masa-wall-boundary` | 2026-10-04 | trae | PARTIAL | closed | 1 | yes | Use Skill: autonomous-research-loop continue researching according ... |
+| `2026-10-04-masa-wall-reduction` | 2026-10-04 | trae | PARTIAL | closed | 0 | yes | Use Skill: autonomous-research-loop continue researching according ... |
 | `2026-10-05-masa-drop-char` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For a sum of squares Q y = sum_k (a_k . y)^2 on a real inner produc... |
 | `2026-10-06-masa-assembly` | 2026-09-22 | unknown | SOLVED | closed | 1 | yes | For an interaction whose reduced functional splits over a finite fa... |
 | `2026-10-07-masa-ecv` | 2026-09-22 | unknown | SOLVED | closed | 0 | yes | For a finite family of Hermitian orthogonal idempotents of trace on... |
+| `2026-10-07-masa-m7-wave5` | 2026-10-07 | qoder-root-wave5 | - | open | 3 | **no** | Complete the remaining M7 formalisation items [17] [31] [53] [55] [... |
+| `2026-10-07-qoder-install-acceptance` | 2026-10-07 | qoder-root-wave5 | - | open | 0 | **no** | install all related skills and mcps of my research program |
 | `2026-10-08-masa-rh-graph` | 2026-09-22 | unknown | SOLVED | closed | 1 | yes | For the graph model of the note's arbitrary-graph theorem --- V = s... |
 | `2026-10-09-masa-ce-unique` | 2026-09-23 | unknown | SOLVED | closed | 2 | yes | For the product maximal commutative subalgebra C of the matrix alge... |
 | `2026-10-10-masa-modulus` | 2026-09-23 | unknown | SOLVED | closed | 1 | yes | For the graph model of the note's arbitrary-graph theorem --- V = s... |

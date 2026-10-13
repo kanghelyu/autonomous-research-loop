@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-certificate-attack/review/SCOPE.md ISSUE-1; PLAN-runs56plus.md section 6 vs its STATUS line
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-certificate-attack/review/SCOPE.md ISSUE-1; PLAN-runs56plus.md section 6 vs its STATUS line
 - **recorded**: 2026-09-24T12:04:30+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: high
 - **layer**: engine
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-certificate-attack/claims.jsonl held R1,R2,R3,R2,R2 before deduplication; ar verify printed R2 as both failed and verified
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-certificate-attack/claims.jsonl held R1,R2,R3,R2,R2 before deduplication; ar verify printed R2 as both failed and verified
 - **recorded**: 2026-09-24T12:04:30+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-certificate-attack: unpaid gates none, claims 3/3 verified, anchor discharged, terminal EXHAUSTED wall-clock budget exhausted (398 min against the 240 minute budget)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-certificate-attack: unpaid gates none, claims 3/3 verified, anchor discharged, terminal EXHAUSTED wall-clock budget exhausted (398 min against the 240 minute budget)
 - **recorded**: 2026-09-24T12:04:31+08:00 by unknown
 
 **What happened.** (not recorded)

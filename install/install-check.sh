@@ -125,6 +125,15 @@ else
     if [ $RC -eq 0 ]; then ok "$OUT"; else bad "check_docs.py exit $RC"; printf '%s\n' "$OUT" | sed 's/^/           /'; fi
 fi
 
+head_ "Prompt contract routing and delegation"
+if [ -n "$PY" ]; then
+    OUT="$(cd "$SKILL" && "$PY" scripts/check_prompt_contract.py 2>&1)"
+    RC=$?
+    if [ $RC -eq 0 ]; then ok "$OUT"; else bad "check_prompt_contract.py exit $RC"; printf '%s\n' "$OUT"; fi
+else
+    bad "prompt contract skipped: no interpreter"
+fi
+
 head_ "The ledger and the one-copy arrangement"
 if [ -z "$PY" ]; then
     bad "skipped: no interpreter"
@@ -151,6 +160,28 @@ for t in test_anchor test_delegation_gate test_gate_guards test_lean_path; do
     LAST="$(printf '%s\n' "$OUT" | tail -1)"
     if [ $RC -eq 0 ]; then ok "$t: $LAST"; else bad "$t exit $RC: $LAST"; fi
 done
+
+head_ "Runtime and GPU helpers (hardware optional)"
+if [ -z "$PY" ]; then
+    bad "runtime/GPU helper tests skipped: no interpreter"
+else
+    for t in test_gpu_probe test_gpu_job test_task_guard; do
+        if { [ "$t" = test_gpu_job ] || [ "$t" = test_task_guard ]; } && [ "$(uname -s)" != Linux ]; then
+            warn "process-group/lease tests are Linux-only; use equivalent host controls on this host"
+            continue
+        fi
+        if [ ! -f "$SKILL/scripts/tests/$t.py" ]; then
+            bad "$t.py is missing from the package"
+            continue
+        fi
+        OUT="$("$PY" "$SKILL/scripts/tests/$t.py" 2>&1)"
+        RC=$?
+        if [ $RC -eq 0 ]; then ok "$t: hardware-free admission/readiness checks passed"
+        else bad "$t exit $RC"; printf '%s\n' "$OUT" | sed 's/^/           /'; fi
+    done
+    printf '  GPU hardware/backend availability is optional; inspect scripts/gpu_probe.py results.\n'
+    printf '  These fixtures do not establish CUDA workload correctness or speedup.\n'
+fi
 
 head_ "End-to-end fixture (no Mathlib needed)"
 if [ -z "$PY" ]; then

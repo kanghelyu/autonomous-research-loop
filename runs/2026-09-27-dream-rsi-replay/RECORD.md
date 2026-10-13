@@ -5,7 +5,7 @@
 | opened | 2026-09-27T14:48:39+08:00 |
 | agent | lead |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/ARL` |
+| engine run directory | `/home/andy-lyu/TRAE/arl-linux-bundle/ARL` |
 | status | closed |
 | terminal state | **SOLVED** |
 | closed | 2026-09-27T20:18:52+08:00 |

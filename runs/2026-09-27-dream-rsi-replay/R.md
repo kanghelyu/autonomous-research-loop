@@ -4,7 +4,7 @@
 third freeze `Q3.md` sha16 `5ef8eb8623e82c50` (**the terminal is recorded against
 `Q3.md`**; the delta from `Q.md` is summarised in the revision note below).
 **Producer** `lwp-producer`. **Attacker** `lwp-attacker` (independent; not consulted).
-**Artefacts** all under `/home/kanghelyu/TRAE/arl-linux-bundle/ARL`, tree left dirty on purpose
+**Artefacts** all under `/home/andy-lyu/TRAE/arl-linux-bundle/ARL`, tree left dirty on purpose
 (the lead holds the commit right).
 
 > **Revision note.** The lead adjudicated the first filing `PARTIAL` on two `Q3`-added
@@ -482,7 +482,7 @@ a verdict.
 ## 3. The numbers, with the exact command that printed each
 
 Every number above is reproduced by one of these. All run from
-`/home/kanghelyu/TRAE/arl-linux-bundle/ARL`; `<bundle>` is `/home/kanghelyu/TRAE/arl-linux-bundle`.
+`/home/andy-lyu/TRAE/arl-linux-bundle/ARL`; `<bundle>` is `/home/andy-lyu/TRAE/arl-linux-bundle`.
 
 ```sh
 # class, totals, empty member set, K7 collisions, the K3 pool rule + the 10 excluded names,
@@ -493,7 +493,7 @@ python3 scripts/replay.py corpus
 python3 - <<'PY'
 import pathlib, sys; sys.path.insert(0,"scripts")
 from arlib import tree as T
-root=pathlib.Path("/home/kanghelyu/TRAE/arl-linux-bundle")
+root=pathlib.Path("/home/andy-lyu/TRAE/arl-linux-bundle")
 def rows(p): return [l for l in p.read_text(encoding="utf-8","replace").splitlines() if l.strip()] if p.is_file() else []
 zero=[str(d) for d in sorted(root.glob("workspace-*/ar-run-*"))
       if not (rows(d/"dispatch.jsonl")+rows(d/"artifacts/provenance.jsonl")+rows(d/"claims.jsonl"))]
@@ -506,7 +506,7 @@ print(t, sum(t.values()))
 PY
 
 # one run's tree counters (2.2)
-PYTHONPATH=scripts python3 -c "from arlib import tree as T; r=T.reconstruct('/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-k1-multisite'); print(r['stats']); print(r['source_rows'])"
+PYTHONPATH=scripts python3 -c "from arlib import tree as T; r=T.reconstruct('/home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-k1-multisite'); print(r['stats']); print(r['source_rows'])"
 
 # derived rounds (2.7)
 python3 scripts/replay.py rounds --run <k1-multisite>
@@ -527,7 +527,7 @@ PYTHONPATH=scripts python3 - <<'PY'
 import json, pathlib, collections
 from arlib import tree as T
 c=collections.Counter()
-for d in T.corpus_dirs("/home/kanghelyu/TRAE/arl-linux-bundle"):
+for d in T.corpus_dirs("/home/andy-lyu/TRAE/arl-linux-bundle"):
     p=d/"claims.jsonl"
     if not p.is_file(): continue
     for l in p.read_text(encoding="utf-8","replace").splitlines():

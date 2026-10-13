@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cube-projective/review/REVIEW.md (Surviving gaps 1)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cube-projective/review/REVIEW.md (Surviving gaps 1)
 - **recorded**: 2026-09-23T16:41:03+08:00 by arl-linux-subagent
 
 **What happened.** B1 states PhiRed = PhiSq on the squared components and works inside the reduced functional; the identification of that functional with the chain's Phi_V / 2^n is restated, not derived. It is named in each claim's gaps and in SCOPE/LITERATURE/REVIEW.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cube-projective/review/REVIEW.md (Surviving gaps 2); run ar-run-masa-nonaxis
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cube-projective/review/REVIEW.md (Surviving gaps 2); run ar-run-masa-nonaxis
 - **recorded**: 2026-09-23T16:41:03+08:00 by arl-linux-subagent
 
 **What happened.** This run proves the passage for the uniform chain in the axis model (K = 2, one Pauli product per edge); the general-K-local reciprocal-Hamiltonian question at n >= 3 is untouched and belongs to ar-run-masa-nonaxis.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cube-projective/scripts/cubeproj_check.py:240,269 (before the repair)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-cube-projective/scripts/cubeproj_check.py:240,269 (before the repair)
 - **recorded**: 2026-09-23T16:41:03+08:00 by arl-linux-subagent
 
 **What happened.** Teeth (C1) and (C3) were mislabeled relative to the script's own check all(refuted and not false): C1 had the pair swapped, C3 set refuted == false. The repair swaps C1's pair and sets C3 refuted = (vtilt != vmax); the data, arithmetic and statement texts are unchanged.

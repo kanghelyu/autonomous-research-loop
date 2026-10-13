@@ -3,7 +3,11 @@
 Every item below cost at least one run a compile cycle or one **false fidelity FAIL**. A run reads
 this file before writing Lean (the archive script renders it into the Obsidian vault as
 `lessons-and-library-facts.md`). It is the repository's single source of truth for these facts; do not keep a
-second copy.
+second copy. These are source-bound library facts and dated incident records, not a second
+scheduling authority. Confirm facts against the pinned current toolchain when consumed.
+Current admission is `workflow/parallelism.md`; scope/closeout is
+`references/autonomous-execution.md`. Old caps, question-count targets, automation recipes,
+synthetic `.keep` activity and host-crash workarounds below are historical, inactive instructions.
 
 ## The library (Mathlib, pinned by the workspace)
 
@@ -39,9 +43,10 @@ second copy.
 
 ## Method
 
-- **Prototype before registering.** Get the main theorem compiling in `lean/round1/proto*.lean`
-  first; only then register the claim and freeze the criterion. An unverified signature must never
-  enter `claims.jsonl`.
+- **Check feasibility without falsifying chronology.** Bounded signature/tool probes may
+  precede registration, but freeze the scientific criterion before acceptance evaluation. If a
+  main theorem was already obtained in a prototype, disclose that prior knowledge and label
+  later auditing as retrospective; never invent an earlier freeze. Pin the exact signature.
 - **Cross-check numerically with an independent implementation** (explicit matrices, exhaustive
   enumeration); never share a code path with the Lean proof.
 - **State the boundary.** Every claim's `gaps` says what was *not* proved: range restrictions,
@@ -134,7 +139,10 @@ second copy.
   the section — otherwise a reader of `claims.jsonl` sees free `ι, κ`. Cost two full attempts in run
   `2026-10-08-masa-rh-graph`; the engine's own channels pass either way, which is why it is a
   *recording* defect rather than a verification one (issue ISSUE-1 of that run, engine layer).
-- **The machine was idle because the budget is memory, not cores.** Measured on the reference
+- **Historical resource interpretation, superseded:** the one-Lean-worker recommendation
+  in this entry was corrected by the shared-mmap measurement below. Current admission follows
+  `workflow/parallelism.md`; retain these observations as provenance, not scheduling limits.
+  **The machine was idle because the budget is memory, not cores.** Measured on the reference
   host (20 cores / 14 GiB): one Mathlib-loaded `lake env lean` costs 5.7 s and **6.6 GB peak**;
   four at once cost 17 s of wall clock *and* 2m11 s of CPU (the difference is swap thrash); one
   warm Lean LSP session holds 7.8 GB but answers the first query in 16.6 s and **every later
@@ -319,7 +327,9 @@ second copy.
   rather than `h.biUnion T hfin`, which fails with "`T` has type `σ → Set ℝ` but is expected to have
   type `∀ i ∈ s, Set.Finite ...`".
 - **A resource budget measured as *peak RSS* overcharged a shared working set sevenfold, and the
-  policy built on it left a 20-core host using one core.** Every document of the `parallelism.md`
+  policy built on it left a 20-core host using one core.** The 2026-10-05 policy removes the
+  historical fixed MAX=6 below and uses rolling joint admission. Original measurement and
+  old settings follow for provenance. Every document of the `parallelism.md`
   family said "one Mathlib-loaded `lake env lean` costs 6.6 GB, so Lean is memory-bound: N = 1",
   and `parallel_lean.sh` computed `(avail − 2) // 7` — which returns 1 on this machine by
   construction. Re-measured 2026-09-23 on real run files: a single compile moved `MemAvailable` by

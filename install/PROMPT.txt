@@ -1,30 +1,14 @@
-Unpack this archive, install the thing on this machine following START-HERE.md inside it, then run
-install-check.sh to verify.
+Install or refresh the authorized ARL release following install/START-HERE.md.
+Workspace: reuse the canonical $ARL_WORKSPACE (default $HOME/ARL) and its complete referenced resources.
 
-Requirements:
+1. Preserve local changes and evidence; inspect existing dependencies and writable capacity before choosing storage or installing missing tools.
+2. Point skill attachments at the canonical workspace; run install/attach.sh --check and report the installed SKILL.md version/hash.
+3. Run scripts/check_docs.py, scripts/check_prompt_contract.py and scripts/write_agents.py --check with the available configured Python.
+4. Run install/install-check.sh; report its raw outcome and separate installation defects from historical project/ledger findings. An unexplained FAIL or SKIP is not acceptance.
+5. Report the actual Lean, Mathlib, Python/sympy and MCP capabilities, including unavailable optional tools; discover this host's access/trust mechanism rather than assuming a universal approval button.
+6. Produce documents in English, preserving notation and attributed original quotation evidence. Record assumptions and unresolved checks honestly.
+7. Installation does not authorize research execution, campaign takeover or scheduling. Optional schedule templates require current user authorization.
+8. For separately authorized research, read workflow/parallelism.md and the execution contract; observe this host's agent capacity and jointly budget local Lean/Python/GPU jobs before dispatch. Route numerical work through references/gpu-compute.md; inspect scripts/gpu_probe.py results and bind CPU/RAM/VRAM reservations and shared device leases. Optional GPU absence does not invalidate a CPU-only installation.
+9. Report verified installation checks, project-state limitations and the first authorized next action separately; requested agent counts are not actual launches.
 
-1. **Do not install the large pieces on the system drive (on Windows, `C:`).** The Lean toolchain plus
-   Mathlib is 6-10 GB; put it on a data drive with room (e.g. `D:\lean\`) and point `ELAN_HOME` /
-   `AR_LAKE` / `AR_MATHLIB` at it. The same applies to the run directory (`ar init --run`). **The
-   workspace itself is about 3 MB of text and can live anywhere** -- do not move it around in the name
-   of "saving space". For the concrete first-install commands see the warning box at the start of
-   START-HERE.md section 3.
-
-2. Do not ask me any questions along the way. For anything START-HERE.md does not cover, decide it
-   yourself and state in your report what you assumed.
-
-3. install-check.sh must be fully green, exit code 0, before the install counts as done. For any FAIL
-   item, paste the raw output -- do not report "basically works".
-
-4. Finally, report three things as START-HERE.md section 9 specifies: the acceptance output, the actual
-   state of Lean and sympy (verbatim), and the MCP Trust status (only I can click that one -- confirm it
-   and remind me).
-
-5. Before installing, read START-HERE.md section 1 carefully: this skill is now a **pointer**, the
-   workspace exists in exactly one copy, and every agent on the machine shares it. After installing you
-   must run `sh "$WS/install/attach.sh" --check` to confirm that no agent has kept a copy of its own --
-   a copy is a fork, and fixes sent to the shared copy are then silently ignored.
-
-6. Once the install is done, if the agent in use supports scheduled tasks, set up the weekly review
-   schedule from `install/WEEKLY-PROMPT.md` (it runs once, on Monday). If you cannot create a schedule,
-   say so in the report and include it under item three of section 9.
+Before any separately authorized execution, read workflow/runtime.md and bind the actual role/task/plan slice using references/task-guard.md; record a current worker acknowledgment and use bounded command receipts. WORKFLOW.md is a phase router; load only the applicable sections of references/unit-workflow.md.

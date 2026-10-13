@@ -1,5 +1,10 @@
 # Protocol specification
 
+This file specifies the engine unit-run schema, not a whole-campaign scheduler or host capability
+guarantee. Current mode/scope follows SKILL.md; continuous execution follows
+`references/autonomous-execution.md`; all concurrency follows `workflow/parallelism.md`.
+Machine gates do not replace independent statement-fidelity and scientific review.
+
 ## Phases
 
 The loop advances through eight phases. `DONE` is terminal. A phase may be
@@ -388,17 +393,19 @@ is a genuine design property, and it means the unit to economise on is the invoc
    namespaces), and the batch file then becomes a derived artifact that must be recorded like any
    other, since the per-claim file is the unit of evidence. Not implemented: recorded as an engine
    proposal in `issues/registry.jsonl` with the measurement above, for the weekly review to weigh.
-5. **Parallelism is bounded by memory, not by cores.** Each process holding Mathlib resident costs
-   gigabytes; four in parallel can exhaust a laptop before it exhausts its cores.
+5. **Admit parallelism under a joint budget.** Native threads, effective CPUs, private/shared
+   memory, active services and existing jobs all matter; use `workflow/parallelism.md`. Old
+   laptop RSS observations are historical, not per-worker private costs or modern caps.
 
 **What is not a fix.** Deleting `.lake/build` to "clean" and rebuilding; running `lake build` before
 each verification pass; or reaching for a smaller toolchain. The first two make the build cost
 reappear, which is the expensive one.
 
-**A `SKIP` is about the machine.** With no toolchain the Lean channels report `SKIP` and the run
-degrades to `PARTIAL`. That is a fact about availability, not about the claim, and it is not
-something a run may repair by installing 6-10 GB: a toolchain is a user decision, and a machine
-whose `LOCAL.md` records that it is absent on purpose is expected to `SKIP`. Four different causes
+**A `SKIP` is about availability.** With no toolchain the Lean channels report `SKIP` and the
+unit run degrades to `PARTIAL`; this is not a mathematical refutation. Respect an intentional
+no-install policy in current user scope/LOCAL.md. Where installation is already authorized,
+repair that missing prerequisite under the shared resource/build lease; do not ask again.
+Otherwise record the limit and continue independent ready work. Four different causes
 produce it, with four different cures, and the SKIP text names all four because they have been
 confused for each other in practice: nothing installed; installed but Mathlib not built
 (`lake exe cache get`); installed and built but `AR_LAKE`/`AR_MATHLIB` unset and outside the
@@ -459,9 +466,10 @@ never as a way to "make sure".
 Ordered by cost. "Not in Mathlib" is never a terminal answer; step 4 is to write
 the missing object from scratch.
 
-The formalizer holds the `mcp__lean-lsp__*` tools and is required to use them. The
-ladder below is the order in which to spend them; it is not a list of shell
-workarounds, and a lemma name recalled from training data is not a retrieval.
+Discover the formalizer's actual tools. Use the available Lean/LSP retrieval, diagnostics and
+verification tools; the names below are examples, not a promise that every host exposes them.
+If absent, use scoped local source/signature inspection and bounded Lean checks with equivalent
+evidence, record the capability limit, and continue. A remembered lemma name is not retrieval.
 
 1. **Retrieve the lemma.** `lean_loogle` (search by type shape), `lean_leansearch`
    (search by meaning), `lean_leanfinder` (semantic), `lean_local_search` (this

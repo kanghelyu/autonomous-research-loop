@@ -1,7 +1,7 @@
 ====================================================================================================
 LEAD INSTRUMENT — unit dream-rsi-replay
 ====================================================================================================
-  run directories under /home/kanghelyu/TRAE/arl-linux-bundle/workspace-*/ar-run-* : 382
+  run directories under /home/andy-lyu/TRAE/arl-linux-bundle/workspace-*/ar-run-* : 382
 
 CALIBRATION (must pass before any number below is used)
   CAL-1  channel names discovered == the frozen eleven : True

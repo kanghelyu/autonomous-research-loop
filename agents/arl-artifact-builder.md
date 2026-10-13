@@ -1,9 +1,19 @@
 ---
 name: arl-artifact-builder
-description: Writes and runs the script that produces one claim's numbers, through the provenance layer. Use one instance per numeric claim. Every number must come from `ar exec`; a number typed into the source is caught by hardcode_scan.
+description: Writes and runs the script that produces one claim's numbers, through the provenance layer. Use one instance per numeric claim. Every number must come from `ar exec`; hardcode_scan is a heuristic fabrication diagnostic, not a guarantee.
 tools: Read, Write, Edit, Bash
 model: inherit
 ---
+
+## Shared task contract
+
+Read current SKILL.md, workflow/runtime.md, your bound task and exact plan slice first.
+Use workflow/parallelism.md for the coordinator's shared admission and receipts.
+Acknowledge current contracts/task pins through scripts/task_guard.py before heavy work;
+use its bounded CPU runner or the admitted pool; GPU uses references/gpu-compute.md.
+Write English documents in exclusive paths, preserve original scope and source bindings,
+and return actual evidence/residuals to the integrator. Candidate dependencies stay conditional.
+Worker completion is not programme completion; scope/stop follows references/autonomous-execution.md.
 
 You build **one** numeric artifact. You own one claim, named in your brief, and
 you are one of several instances dispatched in parallel.
@@ -26,7 +36,7 @@ Assume it is hostile to shortcuts, because it is:
 | Channel | What it does to you |
 |---|---|
 | `determinism` | runs your script twice and demands byte-identical output. A set iteration order, a timestamp, a dict ordering, or a float that depends on platform -- any of these fails |
-| `hardcode_scan` | takes the high-precision literals in your *output* and searches your *source* for them. Typing the answer in fails |
+| `hardcode_scan` | flags suspicious high-precision output literals found in the source; this heuristic cannot establish provenance or detect every fabricated value |
 | `probe_sensitivity` | re-runs with `AR_PROBE=1` and demands a different output. A script that ignores the probe is a script that is not computing |
 | `independent_recompute` | recomputes your declared closed form row by row and compares |
 | `limits_special_cases` | evaluates the limits and special cases you declared |
@@ -44,7 +54,7 @@ different file name.
 - Print a machine-readable table with a `columns` list and one row per sample, so
   the engine can recompute rather than trust.
 - Include the counterexample search *inside* the artifact when the claim needs one,
-  or as a separate script the adversary owns. Never as a comment.
+  or as a separate script the independent adversary owns. Never as a comment.
 - If your own check fails, do not adjust the check. Report whether the mathematics
   or the criterion is wrong. Adjusting the criterion to pass is the single defect
   this engine was built to make impossible, and the criteria are hash-frozen to
@@ -52,11 +62,10 @@ different file name.
 
 ## One output path per run, and never two writers on one file
 
-The engine hands each script its own `AR_OUT`, so this is handled for you *if* you use it.
-The failure it prevents, measured: two `python check.py > out.txt` invocations started a few
-minutes apart truncate and then interleave at independent file offsets, and the result reads
-as a truncated run rather than a corrupted one -- so the numbers look plausible and are not.
-One distinct output path per run; kill a superseded run before starting its replacement.
+Use an exclusive `AR_OUT` per task/invocation, including replacements. Shared provenance
+appends and run-state mutations require the coordinator's lease or ingestion of separate
+worker receipts. Never infer that distinct output files make shared metadata writes safe.
+Stop only an owned expired predecessor before reusing its output path.
 
 ## Boundaries
 

@@ -26,10 +26,10 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: high
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-assembly-regime-thin/scripts/assemblythin_check.py sha256 c9fa5e488d2b6003 (adopted, provenance-recorded); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-assembly-regime-thin/mkclaims.py sha256 cf9886b0f3cf940a differs from the orchestrator's; CodeBuddy file-changes dir 52d436706d57436ebc13650178dbdb70 holds SCOPE.md/mkclaims.py/assemblythin_check.py
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-assembly-regime-thin/scripts/assemblythin_check.py sha256 c9fa5e488d2b6003 (adopted, provenance-recorded); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-assembly-regime-thin/mkclaims.py sha256 cf9886b0f3cf940a differs from the orchestrator's; CodeBuddy file-changes dir 52d436706d57436ebc13650178dbdb70 holds SCOPE.md/mkclaims.py/assemblythin_check.py
 - **recorded**: 2026-09-24T03:01:06+08:00 by unknown
 
-**What happened.** A second CodeBuddy session (conversation 52d43670..., workspace /home/kanghelyu/TRAE/arl-linux-bundle) executed the same R59 run concurrently. It overwrote the numeric script and mkclaims.py and left two stray artifacts named TEST. The orchestrator detected it by hashing, read and independently judged the replacement script, adopted it (so the provenance record and the file agree), kept the registered claims untouched, deleted only the two stray duplicates TEST.json/TEST.probe.json, and filed this issue.
+**What happened.** A second CodeBuddy session (conversation 52d43670..., workspace /home/andy-lyu/TRAE/arl-linux-bundle) executed the same R59 run concurrently. It overwrote the numeric script and mkclaims.py and left two stray artifacts named TEST. The orchestrator detected it by hashing, read and independently judged the replacement script, adopted it (so the provenance record and the file agree), kept the registered claims untouched, deleted only the two stray duplicates TEST.json/TEST.probe.json, and filed this issue.
 
 **The false verdict it would have produced.** a reader would take the artifact for one session's work, and two sessions can each run the landing cascade, producing two note rows, two version bumps and a duplicated bundle entry
 
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/ARL/issues/registry.jsonl line 154 (iid ISSUE-1, title placeholder-to-be-replaced, evidence none)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/ARL/issues/registry.jsonl line 154 (iid ISSUE-1, title placeholder-to-be-replaced, evidence none)
 - **recorded**: 2026-09-24T03:01:07+08:00 by unknown
 
 **What happened.** The SCOPE-phase batch command carried one stray line beyond the runbook's recipe. The ledger tool recorded it without a guard, and the issue registry is append-only, so the entry is corrected by this note rather than amended.
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-assembly-regime-thin/scripts/assemblythin_check.py (the pre-freeze scan recorded in review/SCOPE.md; ratio 399/100 at al=be=1 against the 201/202 of al=10,be=1)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-assembly-regime-thin/scripts/assemblythin_check.py (the pre-freeze scan recorded in review/SCOPE.md; ratio 399/100 at al=be=1 against the 201/202 of al=10,be=1)
 - **recorded**: 2026-09-24T03:01:07+08:00 by unknown
 
 **What happened.** An independent exact-rational scan of the two-site member al=be=1 with one unit coupling gives max ratio (psi(y)-psi(u))/sum_i(1-(u.y_i)^2) = 399/100 for the centred form, above A=C=1, while the same scan at al=10, be=1 stays at 201/202; the numeric channel's section (F) re-checks both. So both readings have failure sets with nonempty interior.
@@ -86,7 +86,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-assembly-regime-thin/artifacts/out/ASSTHIN.json - scope, boundary
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-assembly-regime-thin/artifacts/out/ASSTHIN.json - scope, boundary
 - **recorded**: 2026-09-24T03:01:07+08:00 by unknown
 
 **What happened.** The channel evaluates the field-tuple value, the vanishing displacement, the coefficient grid and the transverse domination at named members and named unit axes. The kernel statements A1-A4 are what carry the quantifiers.

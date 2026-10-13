@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-drop-census-rank2/review/SCOPE.md (boundary decisions 4-5); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-drop-census-rank2/review/REVIEW.md (residual issue 1)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-drop-census-rank2/review/SCOPE.md (boundary decisions 4-5); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-drop-census-rank2/review/REVIEW.md (residual issue 1)
 - **recorded**: 2026-09-25T00:58:45+08:00 by unknown
 
 **What happened.** The frozen question asks for a census on a box of rank-2 couplings together with a declared field box, stratified by whether the maximal modulus is attained or only approached. The run declares the pure-coupling boxes A and B and omits the fielded box; the attainment stratum is decided for the rank-one control and for the explicit datum (u_2,v_2) but the two-sided enclosure is not an equality on the rank>=2 strata inside the frozen claims.

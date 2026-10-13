@@ -5,7 +5,7 @@
 | opened | 2026-09-24T18:03:49+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-klocal-k4-drop` |
+| engine run directory | `/home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-klocal-k4-drop` |
 | status | closed |
 | terminal state | **SOLVED** |
 | closed | 2026-09-24T18:07:46+08:00 |

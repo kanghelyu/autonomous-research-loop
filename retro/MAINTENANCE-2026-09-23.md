@@ -25,7 +25,7 @@ No health-check failure this week, so the review proceeded on complete data.
 ## Material read
 
 - `runs/registry.jsonl`: 32 runs, the last 13 (runs 20–32) opened and closed since the previous note.
-  The round's plan is `/home/kanghelyu/TRAE/masa-selection-2026-09-20/PLAN-runs27plus.md`; all seven of
+  The round's plan is `/home/andy-lyu/TRAE/masa-selection-2026-09-20/PLAN-runs27plus.md`; all seven of
   its nodes (P1–P7) closed at `SOLVED`, 18 new kernel claims, 100 → 118.
 - `issues/registry.jsonl`: 36 issues — 13 `engine`, 7 `workflow`, 4 `ledger`, 12 `question`. The
   `question` layer is the round's mathematics (each run's declared boundary); the three other layers

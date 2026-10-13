@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-diagonal-dominated/scripts/dominated_check.py (A)/(B); the run was designed around this constraint
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-diagonal-dominated/scripts/dominated_check.py (A)/(B); the run was designed around this constraint
 - **recorded**: 2026-09-24T12:04:42+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-diagonal-dominated/claim-json/N2.json first registry; ar roundtrip repair
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-diagonal-dominated/claim-json/N2.json first registry; ar roundtrip repair
 - **recorded**: 2026-09-24T12:04:42+08:00 by unknown
 
 **What happened.** (not recorded)

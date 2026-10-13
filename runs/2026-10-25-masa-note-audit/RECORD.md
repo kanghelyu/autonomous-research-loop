@@ -5,7 +5,7 @@
 | opened | 2026-09-23T13:12:18+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit` |
+| engine run directory | `/home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit` |
 | status | closed |
 | terminal state | **SOLVED** |
 | closed | 2026-09-23T13:30:59+08:00 |
@@ -14,7 +14,7 @@
 > as written: `ar init` was called with the run directory under the shared engine repository
 > (`$ARL_WORKSPACE/workspace-6ab0d4b1a90d7a89d0792494/...`), where the tree must stay clean.
 > The engine run directory of this run is
-> `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit`
+> `/home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit`
 > -- the `workspace-6ab0d4b1a90d7a89d0792494` tree that is a sibling of `ARL/`, not a child of it.
 > The initialized state was moved there and the stray
 > `ARL/workspace-6ab0d4b1a90d7a89d0792494/` tree was removed. The `open` event in
@@ -24,7 +24,7 @@
 > **Second correction (appended, 2026-09-23T13:33+08:00).** The `terminal state` table row above
 > was filled by `scripts/ledger.py record`, and that command also rewrote the `engine run
 > directory` row to the corrected
-> `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit`
+> `/home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-note-audit`
 > path, so the row and the correction above now agree. The first correction is left in place as
 > the record of the move. The one stale copy of the old path that remains is the `open` event in
 > `runs/registry.jsonl`, which is not edited by hand; the audit's own resolver handles it, because

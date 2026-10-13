@@ -11,7 +11,7 @@
 | paper compile (pages / ! / undefined) | ? / ? / ? |
 | deliverable export (the shared copy) | not configured |
 | Lean-wide-pass headroom | yes (>= 5.5 GB) (lean procs 0) |
-| ledger check | OK -- 379 run(s), 7 open (/home/kanghelyu/TRAE/arl-linux-bundle/ARL) |
+| ledger check | OK -- 379 run(s), 7 open (/home/andy-lyu/TRAE/arl-linux-bundle/ARL) |
 
 ## ACTION LIST (read-only pass: for the next writer, or for the tick with a write flag)
 

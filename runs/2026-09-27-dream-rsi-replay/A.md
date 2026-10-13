@@ -292,7 +292,7 @@ with `  progress.log` (init creates) offending=[]                         -> qui
   forbids editing** (see D10).
 - **New scripts under `scripts/**` are scanned for hardcoded home paths** (`check_portability`,
   `HOME_PATH_RE`). `tree.py` is clean today (`grep -nE "/home/|/Users/" tree.py` → none), but any
-  fixture or default corpus root spelled `/home/kanghelyu/...` in `replay.py` or `test_replay.py` fails
+  fixture or default corpus root spelled `/home/andy-lyu/...` in `replay.py` or `test_replay.py` fails
   the gate. Measured: re-running `check_docs.py` with `tree.py` present changes nothing (`rc=1`, same 3
   budgets) — the portability check is quiet **only because** the file avoided the pattern.
 - **A new `ar replay` subcommand must be documented** in `SKILL.md`/`WORKFLOW.md`/`workflow/*.md`/

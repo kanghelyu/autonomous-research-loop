@@ -10,6 +10,12 @@
 set -eu
 
 ARLIB_DIR="$(cd "$(dirname "$0")" && pwd)"
+# `PYTHONPATH` is read by the interpreter, not by the shell, and a Windows Python resolves
+# `D:/...` but not the `/d/...` form Git Bash prints by default; without this, `import arlib`
+# fails on an interpreter that otherwise has everything the engine needs. `pwd -W` does not
+# exist on Linux or macOS, where the POSIX path above is already correct.
+ARLIB_DIR_WIN="$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || true)"
+if [ -n "$ARLIB_DIR_WIN" ]; then ARLIB_DIR="$ARLIB_DIR_WIN"; fi
 
 PY=""
 for candidate in "${AR_PYTHON:-}" \
@@ -33,5 +39,10 @@ if ! "$PY" -c 'import sympy' >/dev/null 2>&1; then
     echo "ar:          install it with: $PY -m pip install sympy" >&2
 fi
 
-export PYTHONPATH="$ARLIB_DIR${PYTHONPATH:+:$PYTHONPATH}"
+# The entries are `:`-separated on POSIX and `;`-separated on Windows. The Win32 form above is
+# the same test: when it exists the interpreter is a native Windows build, and a colon-joined
+# value is read there as a single impossible directory name -- which is how `import arlib`
+# failed on an interpreter that had sympy, numpy and every other thing the engine needs.
+if [ -n "$ARLIB_DIR_WIN" ]; then PYTHONPATH_SEP=";"; else PYTHONPATH_SEP=":"; fi
+export PYTHONPATH="$ARLIB_DIR${PYTHONPATH:+$PYTHONPATH_SEP$PYTHONPATH}"
 exec "$PY" -c 'import sys; from arlib.cli import main; sys.exit(main())' "$@"

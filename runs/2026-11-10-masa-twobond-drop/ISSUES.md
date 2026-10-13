@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-1; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/scripts/twobondk_check.py part_a
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-1; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/scripts/twobondk_check.py part_a
 - **recorded**: 2026-09-23T21:35:57+08:00 by unknown
 
 **What happened.** The identification Phi_V/2^n = F for the chain comes from ar-run-masa-tracefactor-graph. This run consumes it as the definition of F on the slice and re-checks it exactly at n=3 from the matrices and projections; the general-n identity is not re-proved.
@@ -26,7 +26,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: high
 - **layer**: brief
-- **evidence**: PLAN-runs53plus.md section 2 (F = sum_i (h_i.n_i)^2 + (c1 n_a^z n_b^z + c2 n_b^z n_c^z)^2); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/artifacts/out/TWOBONDK.json tooth 3 (difference -896/13)
+- **evidence**: PLAN-runs53plus.md section 2 (F = sum_i (h_i.n_i)^2 + (c1 n_a^z n_b^z + c2 n_b^z n_c^z)^2); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/artifacts/out/TWOBONDK.json tooth 3 (difference -896/13)
 - **recorded**: 2026-09-23T21:35:57+08:00 by unknown
 
 **What happened.** The cross term 2 c1 c2 n_a^z n_c^z (n_b^z)^2 of the square of the contraction vanishes under the sign sum of the trace factorisation, so the correct reduction is the sum of two separate squares. The numeric channel refutes the combined-square form from the definition at n=3 (difference -896/13) and the datum used is c1^2 + c2^2.
@@ -41,7 +41,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-2
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-2
 - **recorded**: 2026-09-23T21:35:57+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -56,7 +56,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: medium
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-3; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/artifacts/out/TWOBONDK.json teeth 11,12
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-3; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/artifacts/out/TWOBONDK.json teeth 11,12
 - **recorded**: 2026-09-23T21:35:57+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -71,7 +71,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-4
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-4
 - **recorded**: 2026-09-23T21:35:57+08:00 by unknown
 
 **What happened.** (not recorded)
@@ -86,7 +86,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: workflow
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-5; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/scripts/weak_probe.py
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/review/REVIEW.md ISSUE-5; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-twobond-drop/scripts/weak_probe.py
 - **recorded**: 2026-09-23T21:35:57+08:00 by unknown
 
 **What happened.** (not recorded)

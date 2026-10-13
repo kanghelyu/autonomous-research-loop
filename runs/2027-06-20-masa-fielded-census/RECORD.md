@@ -5,7 +5,7 @@
 | opened | 2026-09-25T08:44:29+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-fielded-census-counts` |
+| engine run directory | `/home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-fielded-census-counts` |
 | status | closed |
 | terminal state | **PARTIAL** |
 | closed | 2026-09-25T09:06:32+08:00 |

@@ -5,7 +5,7 @@
 | opened | 2026-09-26T02:39:57+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/masa-selection-2026-09-20/lwp/window-instruments` |
+| engine run directory | `/home/andy-lyu/TRAE/masa-selection-2026-09-20/lwp/window-instruments` |
 | status | closed |
 | terminal state | **PARTIAL** |
 | closed | 2026-09-26T02:39:58+08:00 |

@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-drop-minor-monotone/review/SCOPE.md (boundary decision 1); /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-drop-minor-monotone/review/REVIEW.md (Issues filed)
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-drop-minor-monotone/review/SCOPE.md (boundary decision 1); /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-drop-minor-monotone/review/REVIEW.md (Issues filed)
 - **recorded**: 2026-09-25T01:17:21+08:00 by unknown
 
 **What happened.** The frozen text says 'on a declared box of coupling matrices with declared field data' without fixing them. This run declares them to be zero (no one-body term) and states that explicitly in SCOPE, REVIEW and the artifact boundary.

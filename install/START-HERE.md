@@ -7,11 +7,14 @@ step you are stuck on.
 **What this package is**: a fully autonomous research-loop engine that takes a question in and produces
 either a paper or an honest negative result (the version is in `SKILL.md` under `version:` -- do not
 hard-code a version number in any document, it drifts). It is for mathematics and mathematical physics.
-It runs its own literature check, hypothesis generation, numeric/symbolic computation, Lean 4 + Mathlib
-formalisation, statement-fidelity repair, counterexample search and write-up, and ends in one of three
-terminal states: `SOLVED` / `PARTIAL` / `EXHAUSTED`. **It never asks the user anything.**
+The host coordinator executes supported literature, computation, Lean verification,
+independent review and writing within current authorization. The engine's unit states
+SOLVED/PARTIAL/EXHAUSTED do not certify the entire scientific goal. Installation launches
+no research or recurring jobs. Routine implementation choices use justified defaults.
 
-**Definition of Done**: `install-check.sh` is fully green, exit code 0. Nothing else counts as installed.
+Installation acceptance requires dependency and self-test success. Run install-check.sh and
+report each failure's cause. A live-project ledger failure is separate from installation
+health; it must be disclosed, not hidden by a generic green claim or forced project closure.
 
 ---
 
@@ -21,16 +24,16 @@ terminal states: `SOLVED` / `PARTIAL` / `EXHAUSTED`. **It never asks the user an
 >
 > | | size | where it goes |
 > |---|---|---|
-> | **the workspace** (workflow + run ledgers + retrospectives, all text) | **about 3 MB** | anywhere; `%USERPROFILE%\ARL` on `C:` is fine |
-> | **the environment** (Lean toolchain, Mathlib, interpreter, model weights) | **6-10 GB, and still growing during `lake build`** | a data drive with room; **on Windows, not `C:`** |
+> | **the workspace** (workflow + run ledgers + retrospectives, all text) | text plus retained history; measure actual size | anywhere; `%USERPROFILE%\ARL` on `C:` is fine |
+> | **the environment** (Lean toolchain, Mathlib, interpreter, model weights) | **6-10 GB, and still growing during `lake build`** | a data drive with room; respect measured LOCAL.md storage constraints |
 > | **one run's artefacts** (Lean source, tables, the paper) | unbounded | a data drive, **outside** the workspace (`ar init --run`) |
 >
 > Large things are **never copied into the workspace**; the environment is reached through
 > `ELAN_HOME` / `AR_LAKE` / `AR_MATHLIB` / `AR_PYTHON`. On Windows: install to `D:\lean\`, set those
-> variables, and leave `C:` alone. The concrete commands are in the **warning box at the start of §3**.
+> variables when those LOCAL.md constraints apply. The concrete commands are in the **warning box at the start of §3**.
 >
 > **The converse also matters**: do not move the workspace around, or refuse to clone it, because of
-> "space" -- it is 3 MB of text, and being cloneable / diffable / shareable is the whole reason it
+> "space" without measuring its actual retained history; and being cloneable / diffable / shareable is the whole reason it
 > exists (the boundary is in `workflow/workspace.md`).
 
 ## What is in the package
@@ -45,7 +48,7 @@ terminal states: `SOLVED` / `PARTIAL` / `EXHAUSTED`. **It never asks the user an
 | `attach.sh` | attaches the workspace to every skills directory on this machine (as a symlink; a copy is moved aside, not deleted) |
 | `WEEKLY-PROMPT.md` | the instruction to paste into the weekly scheduled task: it points at `workflow/maintenance.md` and nothing else |
 | `TICK-PROMPT.md` | the instruction to paste into the hourly campaign tick's scheduled task: it points at `workflow/tick.md` and nothing else |
-| `autonomous-research-loop/` | the workspace itself (v3.0.0, without `.git` and without the ledgers) |
+| `autonomous-research-loop/` | the workspace itself (revision in SKILL.md; without `.git` and operational history) |
 | `SKILL-FEEDBACK.md` | **a proposal, not a rule**: defects and lessons reported back by research sessions using this engine, awaiting the maintainer's ruling. **Do not change the skill on the strength of it, and do not treat it as this machine's behaviour spec.** |
 
 ---
@@ -59,15 +62,28 @@ only reaches abstract pages errs in both directions** -- a **negative** conclusi
 does not exist" is as unverified as a positive one, and in a novelty judgement it is the more dangerous
 of the two, because it looks like diligence while actually inflating novelty. Both are still proposals.
 
+## Optional GPU capability
+
+Numerical research can use an available CUDA GPU, including RTX 3080 Ti, following
+`references/gpu-compute.md` and `workflow/parallelism.md`. GPU support is optional:
+a CPU-only installation remains valid, and numerical output does not become proof.
+Run `scripts/gpu_probe.py` with the intended campaign interpreter to record device and
+backend availability. Only an explicit `--smoke` runs a tiny device operation. Acquire
+its lease through `scripts/gpu_job.py` on Linux during authorized setup/execution.
+Reuse existing environments; use current backend installation documentation for an
+isolated environment when dependency setup is within scope. Do not change shared drivers,
+install a second engine or claim readiness from nvidia-smi alone. Record device budgets
+and interpreter paths in LOCAL.md; keep portable policies hardware-independent.
+
 ## 0. First, be clear about what must be installed and what can wait
 
 | component | required? | consequence of skipping it |
 |---|---|---|
-| Python **3.9+** (3.12+ better) | **required** | nothing runs at all. Measured working: 3.9.6 and 3.13.12 |
+| Python **3.10+** (3.12+ better) | **required** | nothing runs at all. Current installer requires 3.10+; older 3.9.6 measurements are historical |
 | `sympy` | **strongly recommended** | every symbolic channel `SKIP`s and identity-style assertions stay `open` forever |
 | elan + the Lean 4 toolchain | needed if you want formalisation | the three Lean channels `SKIP` and **theorem-style assertions cannot be verified** (see the important consequence in §5) |
 | mathlib4 (already compiled) | as above | as above; this is the only step that eats time |
-| `uv` + `lean-lsp-mcp` | optional | the agent has no Lean language server to query, so proofs are written by trial and error |
+| `uv` + `lean-lsp-mcp` | optional | use available LSP when supported; bounded local CLI verification remains available |
 | anything for `ar mathatlas` | **do not install** | that is a separate offline snapshot and the loop does not need it; install `numpy onnxruntime tokenizers` only if you want to use it |
 
 **The core engine uses only the Python standard library.** The single third-party dependency is `sympy`,
@@ -77,10 +93,11 @@ and it is there for the generated computation scripts.
 
 ## 1. Install the workspace (one copy, shared by every agent on the machine)
 
-**`SKILL.md` is now a pointer**: 54 lines saying where the workspace is and which three files to read
-first. The workflow itself lives in the workspace, and every agent on the machine reads the same copy --
-so when the workflow is updated, every agent is updated at once, and there is no such thing as
-"synchronising".
+SKILL.md is the compact scope and routing contract. Attach the complete canonical tree;
+relative policy references require it. Existing sessions must reread changed files and
+acknowledge the loaded revision; disk attachment does not prove context adoption.
+Reuse an existing engine instead of cloning over it. The following clone is for a missing
+workspace under an authorized installation, never for a live dirty checkout.
 
 ```sh
 WS="${ARL_WORKSPACE:-$HOME/ARL}"
@@ -95,7 +112,12 @@ run the same `attach.sh`:
 
 ```sh
 WS="${ARL_WORKSPACE:-$HOME/ARL}"
-mkdir -p "$WS" && cp -R ./autonomous-research-loop/. "$WS"/
+if [ -e "$WS" ]; then
+  echo "Existing workspace: inspect and preserve it; do not copy over it" >&2
+  exit 2
+fi
+mkdir -p "$WS"
+cp -R ./autonomous-research-loop/. "$WS"/
 sh "$WS/install/attach.sh"
 ```
 
@@ -116,8 +138,8 @@ sh "$WS/install/install-check.sh"
 python3 "$WS/scripts/check_shared.py"
 ```
 
-> ⚠️ **Never "copy the skill somewhere else".** Copying the **pointer** is safe (it writes one path and
-> still points at the same workspace); copying the **workflow** is a fork. This machine once had two full
+> **Attach the complete canonical tree.** A standalone copied SKILL.md cannot resolve
+> its relative policy references; copying the workflow creates a divergent fork. This machine once had two full
 > copies (`~/.workbuddy/skills/` and `~/.workbuddy-ai/skills/`), and after the fork five releases of a
 > guard were completely invisible to the runs that needed them. To change the workflow elsewhere: point
 > `ARL_WORKSPACE` at it, do not copy it.
@@ -149,7 +171,7 @@ when it cannot find sympy; it does not degrade silently.
 
 ## 3. The Lean toolchain (the only time-consuming step, about 6-10 GB)
 
-> ⚠️ **Do not install it on the system drive (on Windows, `C:`).** The toolchain plus compiled Mathlib
+> **Storage example from the historical Windows host; current LOCAL.md constraints govern.** The toolchain plus compiled Mathlib
 > is 6-10 GB and keeps growing during `lake build`. Install it on a data drive with room, then **point at
 > it with environment variables**:
 >
@@ -162,12 +184,12 @@ when it cannot find sympy; it does not degrade silently.
 > #   ar init --run /d/arl-runs/<slug>
 > ```
 >
-> **The workspace itself is not subject to this rule**: it is 3 MB of text (documents and records) and
+> **Measure actual workspace size, including retained history.** Its location follows current storage constraints and
 > can live anywhere. It **does not** hold the toolchain, Mathlib, the interpreter, model weights, or a
 > run's heavy artefacts (Lean source, tables and the paper stay in the `--run` directory). That boundary
 > is in `workflow/workspace.md`.
 
-Only do this when you need formalisation. The commands (same on macOS / Linux):
+Reuse the installed project-pinned toolchain first. Install only when formalisation and dependency installation are authorized; the pinned commands below are historical examples, not a reason to replace a current working toolchain. The commands (same on macOS / Linux):
 
 ```sh
 # 1) elan itself + a pinned Lean toolchain
@@ -237,8 +259,8 @@ Three points:
    raise an error; it silently returns an empty result `{}`, which is very easily misread as "the server
    is broken".
 
-**An MCP server does not become active just by being written into the config**: the user has to click
-**Trust** once in the connector management UI, or restart the session.
+**Writing MCP configuration does not prove tool availability.** Inspect the actual host
+tool inventory; a Trust click/restart is required only where that host actually reports it.
 
 ---
 
@@ -250,7 +272,7 @@ sh install-check.sh
 ```
 
 It probes Python / sympy / Lean / mathlib, then runs `check_docs.py`, three test suites (51 + 16 + 21
-assertions) and an end-to-end fixture. **Fully green with exit code 0 is the only pass.** For any FAIL
+assertions) and an end-to-end fixture. Full exit-zero acceptance applies to an isolated installation fixture; on a live engine disclose dependency/self-test results separately from ledger-state failures. For any FAIL
 item, give the raw output in the report; do not just say "roughly usable".
 
 
@@ -290,12 +312,12 @@ prints (`scripts/ledger.py:571`) offers a remedy the implementation does not hav
 absence in RECORD.md"* names a mechanism that no code path reads, so the documented escape does not
 exist either. Both are engine-layer defects and belong in the issue ledger, not in a fixed install.
 
-The practical consequence for this machine: **`install-check.sh` cannot be green while any run is in
-flight**, so exit 0 is not a usable definition of "installed" on a machine that has live runs. Read
+Historical observation on the original host: **`install-check.sh` failed on unfinished
+in-flight ledger outputs**, so inspect current failure causes rather than forcing an active run to close for an installation receipt. Read
 the summary line and the FAIL *causes*, and separate them: an installation failure names a dependency
 (Python/sympy/Lean/mathlib) or a test suite; a project-state failure names a run id.
 
-## 6. The first real run
+## 6. The first real run (only when research execution is authorized)
 
 ```sh
 AR=~/Desktop/arl-handoff/autonomous-research-loop/scripts/ar
@@ -306,7 +328,7 @@ sh $AR status  --run ~/arl-runs/first
 
 Then loop through the operating procedure in `WORKFLOW.md`. **Read these three first, in order**:
 
-1. `SKILL.md` -- the 54-line pointer that tells you where the workspace is;
+1. `SKILL.md` -- the compact mode and policy-routing contract;
 2. `WORKFLOW.md` -- the operating contract: five hard guarantees, the phase machine, the commands, the
    hard rules, the verification battery, the anchor;
 3. `workflow/ledgers.md` -- what this run must record, where, and with which command; when the run is
@@ -317,8 +339,7 @@ Read things in `references/` on demand; do not pull them all in at once.
 **The ledger is part of the loop, not a closing formality.** `ar init` is accompanied by
 `ledger.py open`, which opens a record; file a defect with `ledger.py issue` the moment you find it;
 write the retrospective with `ledger.py retro` after `ar finish`; then `close` (which is refused without
-a retrospective). Every run record lands in the workspace, where the weekly scheduled task reviews them
-together.
+a retrospective). Every run record lands in the workspace, where an explicitly authorized maintenance review can inspect them together.
 
 ---
 

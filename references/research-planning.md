@@ -3,6 +3,9 @@
 Use this protocol to design or improve a program. It specifies planning decisions, not permission to
 run the proposed program. Read existing evidence; propose new calculations rather than executing them.
 
+Before a new campaign plan, use [ultimate-goal.md](ultimate-goal.md) to translate the user's aim
+into an explicit completion contract at the requested granularity. Reuse an adequate current goal.
+
 ## 1. Start from a scientific question, not the inventory
 
 State what an answer would change: a mathematical classification, obstruction, quantitative bound,
@@ -97,6 +100,16 @@ Separate scientific tasks from accompanying literature, evidence, formalisation 
 Specify which tasks can run independently and which depend on a result that does not yet exist. Plan
 proof/physics attacks before large computation. Constrain the smallest meaningful pilot before scaling
 to arbitrary graphs, dimensions or parameter families.
+
+Build an obligation DAG and executable ready frontier with prerequisite receipts, ownership,
+exclusive write surfaces, resource reservations and independent review. Apply
+[parallelism](../workflow/parallelism.md): agent slots and local Lean/Python threads are separate,
+but all local pools share one CPU/RAM/VRAM capacity budget. For substantial computations,
+apply [GPU workload selection](gpu-compute.md): identify CPU_ONLY, GPU_PILOT, GPU_READY
+or BLOCKED_BACKEND routes, expected precision, chunk/workspace memory, validated CPU
+baseline, porting break-even and exact validation path. In planning these are proposed
+settings; do not run pilots or claim speedups. Release accepted successors immediately; preserve
+conditional preparatory branches without accepting them as unconditional results.
 
 Estimate effort by uncertainty and milestones, using ranges when justified. Do not promise a proof,
 new result or high-tier journal acceptance on a schedule. Two genuinely different unsuccessful routes

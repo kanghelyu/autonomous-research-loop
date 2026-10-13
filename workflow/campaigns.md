@@ -1,4 +1,4 @@
-# Campaigns: many questions, one queue per agent, and the shape that does not crash
+# Campaigns: dependency-ready work, owned queues and recoverable state
 
 A single run answers a single question. A **campaign** is many runs against one target,
 and the characteristic failure of a campaign is not a wrong answer — it is an
@@ -11,12 +11,14 @@ about how a run is verified; it is about how runs are *driven*.
 | task shape | shape to use | why |
 |---|---|---|
 | breadth-first, sub-tasks independent, the information exceeds one context window | **orchestrator-worker fan-out** (one lead, N delegates in parallel) | independent context windows are the entire purchase |
-| serial dependency: a proof chain, the two halves of one inequality, "B needs A's formula first", or any two runs that would touch one file | **serial queue per agent, one writer per run, questions frozen in advance** | there is nothing to parallelise; fan-out multiplies coordination and adds no capacity |
+| dependency DAG: B consumes A, with independent siblings or routes | **parallel ready frontier, one writer per run, frozen interfaces** | only dependency edges wait; accepted interfaces release successors immediately |
+| the same mutable file or run state | **one owner or explicit write lease** | workers may still produce disjoint artifacts in parallel |
 
-This is not a taste. Anthropic's report on their multi-agent research system says the same
-thing from the other end: the architecture fits *breadth-first* work and **not** work whose
-agents share a context or depend on one another — naming most coding tasks as the
-counter-example. The measurement below reaches that conclusion on this machine.
+Use [parallelism](parallelism.md) for the current joint agent/Lean/Python/GPU policy.
+Use [GPU workload selection](../references/gpu-compute.md) for measured offload, batch
+memory and leases; CPU verification should consume GPU candidates at a sustainable rate.
+The older measurements below describe one IDE/host, not a portable concurrency cap.
+They justify ownership and recovery, not serializing an entire mathematical programme.
 
 ## 2. The measurement (one project, one afternoon, same questions)
 
@@ -36,9 +38,10 @@ Two consequences that are easy to get wrong:
   estimate: `240` minutes does not mean the run will take four hours. Measured here, a
   frozen verification question costs 3–16 minutes. Budgeting "ten hours per agent"
   produced three runs of work.
-* **The bottleneck is the frozen-question inventory.** Freeze 30–50 questions before a
-  campaign starts. A queue of frozen questions drains faster than a person writes them,
-  and an empty queue is what actually stops a campaign early.
+* **The old campaign's bottleneck was its frozen-question inventory.** It prepared
+  30–50 questions; this is historical, not a launch threshold. Prepare useful ready
+  implications and conditional branches at the current frontier's granularity, then
+  refill as results arrive. Do not invent helper questions to meet a quantity target.
 
 The 8-hour window is the same shape at campaign scale: eight freeze waves (82 questions written
 during the window, on top of 24 frozen beforehand), 98 runs landed, a median close of minutes per
@@ -52,24 +55,31 @@ once at 22:59, each time fixed by writing the next wave rather than by restartin
    `tooling/launch-run.sh <slug>` is the reference implementation). The launcher holds the
    single-writer lock across `ledger.py open` and `ar init`, and refuses to initialise a run
    directory that already exists.
-2. **An ownership table**: which agent owns which slug. A slug has exactly one writer for
-   the whole campaign, and a delegate may read another run's record but never write it.
+2. **An ownership table**: which agent advances each slug's authoritative run state.
+   A run has one state owner. Artifact/probe workers may write explicitly assigned,
+   disjoint paths inside it; they never mutate another owner's claims, phase or ledger.
 3. **Shared resources, each with exactly one writer** — everyone else is read-only:
 
 | resource | single writer |
 |---|---|
 | the paper/note source, the ledger index (`ledger.py index --write`), the git repository, the archive | the integrator agent |
-| each run directory | that run's writer, inside `tooling/run-lock.sh <slug>` |
-| the cascade queue (append-only) | every producer appends; only the integrator consumes and marks |
+| each run's authoritative phase/claims/record state | that run's owner, inside `tooling/run-lock.sh <slug>`; artifact/probe workers own disjoint declared paths |
+| the cascade queue | locked appends or per-producer receipts; only the integrator consumes and marks |
 | any *other* shared document (a next-window draft file, a report, a handoff) | **one** writer — collect the blocks, write once |
 
-4. **A stop condition, in the prompt, in these words**: *"run N questions or exhaust the
-   budget, whichever comes first; when one run closes, launch the next; do not stop to
-   report, and do not wait for me."* A route table without this sentence is read as a
-   checklist — both queues in §2 stopped a third of the way in, for exactly this reason.
+4. **A worker-package bound and a campaign continuation rule.** A bounded worker route
+   returns its evidence or first gap and releases resources; the coordinator refills the
+   useful ready frontier. A route's N questions/time budget is not a campaign stop condition.
+   The campaign ends only at the current user's scope-defined stop or acceptance gate;
+   authorized full-plan execution follows `references/autonomous-execution.md`.
 5. **A restart procedure** (§4).
-6. **A language for the campaign's documents.** Write them in English -- briefs, handoffs, status blocks, assessment notes, the queue tables. The workflow is shared across machines and agents, and a bilingual document is the one a later agent cannot grep, diff or summarise. Two exceptions only: skill trigger aliases in a `description:` frontmatter, and a quoted artefact (a file name, a theorem's original wording, a verbatim user sentence), which keeps its own language and is marked as a quotation. Convert an existing non-English document when you touch it.
-7. **A scheduled tick, and its log.** A campaign that runs unattended is supervised by a
+6. **Document language.** The user's current requirement is English for all documents:
+   briefs, plans, handoffs, records, reports and memory. Preserve identifiers and quotation
+   provenance; historical raw sources remain evidence rather than rewritten translations.
+7. **Supervision within authorized scope.** A scheduler, detached watchdog, restart or
+   automatic export requires authorization covering that action; campaign execution alone
+   does not create it. The following tick arrangement is a historical option, not a
+   prerequisite. An unattended campaign with authorized scheduling is supervised by a
    **tick**: a read-only pass, roughly hourly, that reads liveness off the disk, computes an
    ACTION LIST, and writes exactly one block to `retro/TICKS.md`
    (`workflow/tick.md`). The reason it is part of the campaign's *preparation* rather than
@@ -77,8 +87,8 @@ once at 22:59, each time fixed by writing the next wave rather than by restartin
    without a pass that looks at the campaign as a whole, a dead lane and a compiling lane
    are indistinguishable until someone happens to read the queue. Name the campaign's knobs
    in `arl-tick.conf` -- including **`PDF_EXPORT_DIR`, the folder where a reader outside this
-   machine opens the paper**: the tick publishes the rendered PDF there and **overwrites the
-   copy of the same name** rather than versioning it, because a folder holding `paper-v3.pdf`
+   machine opens the paper** if export to that destination is independently authorized. Only
+   then does the integrator refresh the approved same-name copy, because a folder holding `paper-v3.pdf`
    beside `paper.pdf` is how a reader comes to cite a superseded result while believing it is
    current. Give the schedule an end -- a campaign that is over should stop ticking, and its
    last act should be to leave the shared copy current.
@@ -94,7 +104,12 @@ per resource, inside a lock) simply had not been applied to a file that felt lik
 not exempt: either name one writer for the document, or give each producer its own file and let the
 orchestrator concatenate.
 
-## 4. The instability is real, and it is the host, not the run
+## 4. Historical host instability and containment measurements
+
+The following dated observations and recipes concern the old IDE host. They are inactive as
+portable scheduling instructions: use `parallelism.md` for current rolling admission, supported
+job sessions and warm LSP; use `references/autonomous-execution.md` for continuation. Current
+authorization and explicit ownership are required for any recovery, restart or schedule.
 
 On the IDE host measured here the extension **host process crashes natively**:
 `Crash-Log/crash-report-main-*.json` records `childProcess.name=extensionHost-N`,
@@ -127,8 +142,8 @@ flat out**. So the crash is **bursty and not predicted by concurrency or by proc
 earlier "correlates with the number of live utility processes" statement in this file's history does
 not survive the data. Do not buy throughput with a causal theory of the crash.
 
-What *is* reproducible is the containment, in three layers, of which only the first two live outside
-the agent:
+The old host used the following containment layers. Detached and scheduled actions need
+current authorization; do not launch them merely by reading these examples:
 
 1. **A detached heartbeat.** `setsid nohup sh tooling/watchdog.sh &` — not in the extension host's
    process tree, so it keeps running when the host dies: one line every 300 s to `WATCHDOG.log`, a
@@ -161,14 +176,15 @@ every delegate prompt:
 
 1. **The run is already launched.** `ar init` has run; do not re-init, do not re-open the
    question, and never retype it — read it out of the record.
-2. **Do not stop at a phase boundary.** Phase completion is not a reporting point; the run
-   ends at `ledger.py close`.
-3. **Hold the single-writer lock for every write** (`tooling/run-lock.sh <slug>`); if it is
-   held, do something read-only instead — never wait, never preempt, never open a second
-   writer.
-4. **Context discipline**: never read a large file whole (locate with `grep -n`, then
-   `read_file` with `offset`/`limit`), truncate every command's output, and never dump a
-   directory tree or a large JSON. This is a crash mitigation, not a style preference.
+2. **Refill after each bounded assignment.** Phase completion alone is not campaign closeout;
+   unit-run close records that unit only. Whole-plan execution follows `autonomous-execution.md`.
+3. **Hold the single-writer lock for authoritative run-state writes**
+   (`tooling/run-lock.sh <slug>`); if held, choose disjoint ready work, never preempt.
+   Artifact/probe workers use their declared exclusive paths; verification reads completed
+   immutable inputs. Shared appends need locks or per-worker receipts.
+4. **Context discipline**: locate relevant sections with targeted search, then read the evidence
+   actually consumed. Bound routine output; complete source reading is appropriate where needed
+   for faithful audit. Preserve full owned logs on disk rather than flood worker context.
 
 Two further rules, both paid for:
 

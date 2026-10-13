@@ -13,7 +13,7 @@ Exit code 0 only if every check passes.
 import pathlib
 import sys
 
-Q3 = pathlib.Path("/home/kanghelyu/TRAE/arl-linux-bundle/ARL/runs/2026-09-27-dream-rsi-replay/Q3.md")
+Q3 = pathlib.Path("/home/andy-lyu/TRAE/arl-linux-bundle/ARL/runs/2026-09-27-dream-rsi-replay/Q3.md")
 text = Q3.read_text()
 flat = " ".join(text.split())          # whitespace-normalised, because the criterion is wrapped prose
 

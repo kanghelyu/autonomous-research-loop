@@ -11,7 +11,7 @@ change the workflow. Both belong here -- but only the second can be landed.
 
 - **severity**: low
 - **layer**: question
-- **evidence**: /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-degree3-determinant/review/SCOPE.md boundary decision 2; /home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-degree3-determinant/review/REVIEW.md
+- **evidence**: /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-degree3-determinant/review/SCOPE.md boundary decision 2; /home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-offlocus-degree3-determinant/review/REVIEW.md
 - **recorded**: 2026-09-25T01:22:55+08:00 by unknown
 
 **What happened.** The frozen question says qutrit sites with a rank-2 coupling matrix while row (FG) and M0 are 3x3 coupling matrices on qubit pairs. The run declares its reading: the contrast is between coupling-matrix dimensions.

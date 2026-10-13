@@ -5,7 +5,7 @@
 | opened | 2026-09-25T09:22:21+08:00 |
 | agent | unknown |
 | host | kanghelyu-ROG-Zephyrus-M16-GU603ZM-GU603ZM |
-| engine run directory | `/home/kanghelyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rank3-cubic-stratum-census` |
+| engine run directory | `/home/andy-lyu/TRAE/arl-linux-bundle/workspace-6ab0d4b1a90d7a89d0792494/ar-run-masa-rank3-cubic-stratum-census` |
 | status | closed |
 | terminal state | **SOLVED** |
 | closed | 2026-09-25T09:26:17+08:00 |

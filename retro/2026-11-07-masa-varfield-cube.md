@@ -93,4 +93,4 @@ two long trees are the blueprint for the shape of the argument, not an import.
   template, not to a run.
 - `ISSUE-1..4` (layer `question`): boundaries to carry forward with the `A-3` line in
   `LONG-TERM-PLAN.md`; the next run needing the reduced statements can instantiate them from
-  `/home/kanghelyu/lean-mathlib4/arl-scratch/masa-varfield-cube/C1.lean`.
+  `/home/andy-lyu/lean-mathlib4/arl-scratch/masa-varfield-cube/C1.lean`.

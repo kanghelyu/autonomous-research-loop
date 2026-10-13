@@ -1,23 +1,15 @@
 # Dispatch: the orchestrator and its sub-agents
 
 This is an execution reference. Planning and skill maintenance do not start this phase machine.
-The latest user scope, an actual budget limit or an unresolved dependency may end work before
-`ar finish`; preserve the honest unfinished state. Never report the scientific target complete
-merely to close a run. SKILL.md controls this boundary.
+Current user scope controls execution. A bounded route may return before `ar finish`; preserve
+its honest unfinished state and refill independent work. Full-plan voluntary closeout follows
+`references/autonomous-execution.md`, not a route budget or dependency blockage. SKILL.md routes modes.
 
-`SKILL.md` describes a single agent walking a phase machine. That works, and it has
-one measured cost: **the orchestrator's context fills with work that nobody will read
-again.** Ten thousand lines of Lean error output, twelve failed grid searches, a
-literature sweep that found three relevant paragraphs in forty papers — all of it
-lands in the one context that also has to hold the phase state, the gates, and the
-criteria. The agent then starts summarising its own history instead of working, and
-the summary is where the fidelity goes.
-
-This document specifies the fix: the orchestrator **plans, delegates, and records**,
-and the work happens in sub-agents with their own context windows.
-
-It is also the place where the fix's own failure modes are written down, because
-they are not the same failure modes as the single-agent loop's.
+Read workflow/runtime.md and the actual worker role before delegation. Bind the current
+task and consumed plan slice; the worker records its own current acknowledgment through
+scripts/task_guard.py before heavy commands (schema: references/task-guard.md).
+The orchestrator plans and integrates; workers return bounded owned evidence. Use separate
+contexts for independent implications/review, not overlapping copies of the same assignment.
 
 ---
 
@@ -62,10 +54,9 @@ The card is the default method; a worker may change methods on a documented scie
 but cannot silently change the question or promote a restricted result to the original goal.
 A short step-specific instantiation replaces repeated project-wide replanning.
 
-A sub-agent starts with a **fresh context window**. It has not seen the conversation,
-the earlier phases, the assumption ledger, or the files already read. The delegation
-message is the entire brief. Five parts are required, and the last two are the ones
-people leave out:
+Context inheritance differs by host. Make every brief self-contained: do not assume a worker
+received the conversation, current criteria, evidence or tool capabilities. Discover the actual
+host tools and inheritance mode. Five parts are required:
 
 1. **Objective** — what to produce, with the run's question verbatim.
 2. **Output format** — what comes back, and in what shape. Prefer *write a file,
@@ -77,35 +68,38 @@ people leave out:
    notices, because each of them believed the other had it.
 5. **The role note** — the per-role constraint that does not fit the four headings
    above: the literature instance's "one pass per core claim, and this is the command
-   that records it"; the formalizer's "you hold `mcp__lean-lsp__*` and must spend it".
+   that records it"; the formalizer's actual available Lean/LSP tools and required evidence.
    A note that exists only in `ar dispatch --json` is a note no delegate ever reads,
    so `delegation_message` now wraps it into the brief itself. A capability present in
    a role's tool list and absent from its brief is a capability the delegate will not
    use — see `pitfalls.md` item 46.
 
-Plus the two rules of this engine, restated in every brief because the sub-agent
-cannot read them anywhere else:
+Include these worker boundaries in each brief; prompt text does not enforce tool permissions:
 
-- **Never ask.** The question tool is removed from sub-agents by the harness, so the
-  rule is enforced and the *ledger* is the only outlet. A sub-agent that would ask
-  appends to `decisions.md` and continues.
+- **Resolve routine choices within the brief.** Send consequential ambiguity or unavailable
+  capability to the coordinator in an owned decision receipt; continue independent authorized
+  work. Honor the current user's no-question mandate where applicable. Do not claim the host
+  removed a question tool unless its actual toolset proves that. Shared appends require a lock.
 - **Never relax a criterion.** See §5.
 
-## 4. Effort is scaled, not fixed
+## 4. Scale to the useful ready frontier
 
-The dominant failure of multi-agent systems is not under-delegation. It is
-over-delegation: agents that spawn fifty workers for a question one worker could
-answer, burn the budget, and return fifty overlapping summaries. So the fan-out is a
-function of the phase's actual size:
+Read `workflow/parallelism.md` for DAG and joint-resource admission. Split genuinely independent
+implications/interfaces, not overlapping copies of the entire question. Fill useful host slots,
+including concurrent Lean-heavy agents when resources fit; keep independent review available.
+For computational workers read `references/gpu-compute.md`. CPU envelopes retain
+cpu_threads/memory_gib/agent_slots. A GPU envelope additionally sets compute_route to
+GPU_PILOT or GPU_READY and resources.gpu to device_uuid, lease_id, vram_gib,
+headroom_gib, backend, dtype and batch_size. GPU values are validated in the brief,
+but actual readiness, current source pins and lease ownership still need host receipts.
+BLOCKED_BACKEND is a plan disposition, not a launchable task. The Linux gpu_job helper
+can acquire the coordinator's device lock for an admitted command; it is not an agent
+launcher or a replacement for host CPU/RAM admission.
 
-| Situation | Fan-out |
-|---|---|
-| one fact, one claim, one artifact | 1 |
-| independent sub-questions (literature, per-claim artifacts) | one per sub-question, capped |
-| the whole question at once | never — divide it first, or the sub-agents overlap |
-
-The cap is `AR_MAX_SUBAGENTS`, default 6, and it is a cap on *this phase's* dispatch,
-not on the run. Raising it is a decision to spend, not a decision to be thorough.
+`AR_MAX_SUBAGENTS` (engine default 6) requests a per-role fan-out. It neither grants host slots
+nor enforces an aggregate across builder/formalizer roles, runs or nested agents. The host
+coordinator admits the aggregate under its actual cap and joint local resource budget. Increase
+the request for a larger capable host rather than treating 6 as an optimal research width.
 
 ## 5. The criteria freeze
 
@@ -164,21 +158,22 @@ a pre-outcome record or describe such an audit as prospective preregistration.
 
 ## 6. What the sources say, and what was taken from where
 
-Surveyed while building this layer. The numbers are the sources' own.
+Surveyed while building this layer. The numbers and harness formats below are historical
+source observations, not the current host's slot quota, tool allowlist or context inheritance.
 
 | Source | Taken | Left |
 |---|---|---|
 | **Anthropic, *How we built our multi-agent research system* (2025)** — orchestrator-worker: a lead agent spawns 3–5 sub-agents in parallel with separate context windows; sub-agents are "intelligent filters" that compress; a CitationAgent runs after the loop | the orchestrator-worker shape; separate context windows; the four-part delegation; effort scaling; parallel fan-out; *write artifacts to a filesystem and return references*; the failure list | web-search-specific heuristics; the synchronous-execution discussion |
 | **SakanaAI, The AI Scientist v1/v2** — v1: idea → novelty check → experiment → write-up → automated review → improvement. v2: *progressive agentic tree search guided by an experiment manager agent*; a failing node is marked buggy and triggers a debug branch | the experiment-manager pattern (one agent guides, workers execute); the buggy-node debug branch as a first-class path; the automated-review loop as a *separate* role | the template-based experiment harness; the ML-specific scoring |
 | **Agent Laboratory (Schmidgall et al.)** — three phases (literature review / experimentation / report writing) with role-specialised agents; separate `mlesolver` and `papersolver`; checkpointed state | phase-aligned role separation; separate solvers per work type (the reason this skill splits `arl-artifact-builder` from `arl-formalizer`); checkpointing | the co-pilot mode (this loop never asks) |
-| **CrewAI, hierarchical process** — a `manager_llm` or `manager_agent` coordinates, delegates and validates; *delegation is disabled by default to give users explicit control*; `max_iter`, rate limits | the manager-does-not-execute rule; **delegation off by default** — which is why `plan()` prints a plan rather than spawning anything; the iteration cap | the LLM-manager (this orchestrator is the host agent, not a third model) |
+| **CrewAI, hierarchical process** — a `manager_llm` or `manager_agent` coordinates, delegates and validates; *delegation is disabled by default to give users explicit control*; `max_iter`, rate limits | explicit delegation control — `plan()` prints a request rather than spawning; bounded worker routes | its manager implementation; the host coordinator may perform useful disjoint work |
 | **Claude Code sub-agents** — markdown + YAML frontmatter; `name`, `description`, `tools`, `model`, `maxTurns`; **fresh isolated context, no conversation history**; the description drives routing; nesting depth 3; concurrency 20; sub-agent output is scanned for instruction-shaped patterns | the file format in `agents/` (droppable into `~/.claude/agents/`); the fresh-context rule that forces the brief to be complete; `maxTurns` → the per-role turn budget; the routing-by-description discipline | the harness's per-call tool allowlist, which is not available here — see §7 |
 
 Two things in the sources that this layer does **not** copy, deliberately:
 
 - **A third model as manager.** The orchestrator here is the host agent in the main
   conversation. Adding an LLM manager would put a model between the run state and the
-  gates, and the gates are the only thing keeping the paper honest.
+  gates. Machine records and independent scientific assessments remain distinct.
 - **Sub-agents writing machine verdicts.** The engine owns those records. Independent mathematical
   and physical judgments remain necessary and must be reported with their evidence.
 
@@ -205,9 +200,9 @@ Delegation is not free. Three cases where the orchestrator should do the work in
    the phase state together is cheaper inline than briefed.
 2. **The task is one tool call.** Dispatching an agent to run `ar verify` costs more
    context than the command's output.
-3. **The work is a conversation with itself.** Frequent back-and-forth across phases
-   is the case sub-agents are worst at: they cannot see each other and the
-   orchestrator cannot steer them mid-flight.
+3. **No stable interface separates the work.** First specify the missing input/output contract;
+   then parallelize meaningful siblings. Host support for worker messaging and steering differs;
+   use available tools rather than assume workers cannot be steered.
 
 The published guidance is a cost multiple, not a preference: agents use roughly 4×
 the tokens of a chat, and multi-agent systems roughly 15×. Multi-agent is worth it
@@ -215,6 +210,12 @@ where the work genuinely divides and the value of the answer is high. A loop tha
 delegates because delegation is available is a loop that pays 15× for nothing.
 
 ## 9. Parallel dispatch
+
+The phase ordering below applies within each engine run. Independent runs pipeline asynchronously;
+claim siblings and alternative routes overlap where receipts and exclusive writes permit it.
+The engine still verifies its complete frozen artifact set; a local receipt does not skip a gate.
+Refill completed slots instead of waiting for the whole wave; candidate-dependent preparation
+remains conditional until its prerequisite is accepted. See `workflow/parallelism.md`.
 
 Independent sub-agents are spawned together, not sequentially. The orchestrator does
 not wait for one builder to finish before starting the next. The only wait points are
@@ -294,9 +295,9 @@ sub-question in `LITERATURE`, and once per core non-trivial claim in `EXECUTE`
 with `ar lit`. The artifact file must exist on disk when `ar lit` is called: a
 report is a claim about the literature, not evidence of having read it.
 
-The loop's guarantee is that a deliverable can never be reached through an un-surveyed
-phase. If the prior art for a proof was never looked up, the gate that would have
-certified the proof stays unmet.
+The engine checks recorded pass prerequisites, not whether a human or model actually read
+and understood every source. A recorded literature file still needs applicability and source
+evidence; a passing gate alone cannot establish a genuine survey or scientific correctness.
 
 ## 12. The delegation gate
 

@@ -157,7 +157,7 @@ needs.
 
 Exit codes: 0 pass, 1 fail, 2 `REFUSED`, 4 `SKIP`. `REFUSED` means a precondition for a
 trustworthy verdict is unmet; `SKIP` means the question is empty or undecidable here. Neither
-is a pass, and both are ordinary on this machine: `ar mathatlas profile` exits 2 because the
+is a pass. The following are historical host observations, requiring a current probe: `ar mathatlas profile` exits 2 because the
 snapshot's validator pins its own runtime before a profile verdict may be relied on, and
 `ar mathatlas retrieve` exits 4 for a query the ASCII tokenizer reduces to no terms -- which
 is what any Chinese query does. Read the stated reason rather than the code.
