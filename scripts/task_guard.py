@@ -18,7 +18,7 @@ import threading
 from parallel_jobs import invoke
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTRACTS = ('SKILL.md', 'workflow/runtime.md', 'workflow/parallelism.md')
+CONTRACTS = ('SKILL.md', 'workflow/runtime.md', 'workflow/parallelism.md', 'workflow/ledgers.md')
 
 
 def digest(path):
@@ -178,6 +178,10 @@ def main(argv=None):
             p.add_argument('--cwd', type=Path, required=True)
             p.add_argument('--max-log-bytes', type=int, default=5 * 1024 * 1024)
             p.add_argument('command', nargs=argparse.REMAINDER)
+    p = sub.add_parser('finish-round')
+    p.add_argument('--task', type=Path, required=True)
+    p.add_argument('--ack', type=Path, required=True)
+    p.add_argument('--round-id', required=True)
     p = sub.add_parser('checkpoint')
     p.add_argument('--state', type=Path, required=True); p.add_argument('--owner', required=True)
     p.add_argument('--wave', type=int, required=True); p.add_argument('--route', required=True)
@@ -192,6 +196,18 @@ def main(argv=None):
         report.update(acknowledged_at_utc=now(), declaration='I read the pinned task, plan slice and current contracts')
         write_new(args.out, report); print('ACK_RECORDED (agent declaration; reading comprehension unverified)'); return 0
     verify_ack(args.task, task, args.ack)
+    if args.action == 'finish-round':
+        from research_record import check_record, default_record
+        if task.get('round_id') != args.round_id:
+            raise ValueError('round_id must match the exact current task envelope')
+        record = default_record().resolve()
+        if task.get('research_record') and Path(task['research_record']).resolve() != record:
+            raise ValueError('task targets a private/wrong record; all agents must share one record')
+        campaign = task.get('campaign_root') or str(Path(task['plan_pin']['path']).parent.parent)
+        report = check_record(record, args.round_id, task['agent_instance'], campaign)
+        report.update(record=str(record), round_id=args.round_id,
+                      recording_gate='COMMITTED', scientific_acceptance='NOT_DECIDED')
+        print(json.dumps(report)); return 0
     if args.action == 'check':
         print('BINDINGS_CURRENT (not a launch or scientific acceptance)'); return 0
     if task.get('compute_route', 'CPU_ONLY') != 'CPU_ONLY':

@@ -2,7 +2,7 @@
 name: autonomous-research-loop
 description: Plan, audit, or execute mathematical and mathematical-physics research with source-bound evidence, independent review, faithful Lean support and measured CPU/GPU computation. Use for research programmes and project-wide review; maintenance and planning do not start research.
 metadata:
-  version: 4.14.1
+  version: 4.18.1
   agent_created: true
 ---
 
@@ -14,6 +14,7 @@ The latest user instruction selects planning, audit, execution or maintenance. A
 invocation, old handoff or installation grants no execution, takeover, scheduler or publication.
 A later stop or plan-only instruction preempts execution; checkpoint owned work safely.
 All documents must be in English; preserve notation, identifiers and attributed source evidence.
+A combined maintenance-and-research request authorizes both stated scopes; maintenance alone does not start research.
 
 | Request | Deliverable |
 |---|---|
@@ -25,10 +26,7 @@ All documents must be in English; preserve notation, identifiers and attributed 
 Workers first read [runtime contract](workflow/runtime.md), their role and bound task.
 Coordinators additionally read [parallelism](workflow/parallelism.md). Read only the relevant
 plan sections and policy below; do not preload the whole manual or historical corpus.
-Resolve the campaign from the explicit path/workspace before optional local defaults.
-The separate canonical engine is:
-
-    WS="${ARL_WORKSPACE:-$HOME/ARL}"
+Resolve the campaign from its explicit path/workspace. Engine: `WS="${ARL_WORKSPACE:-$HOME/ARL}"`.
 
 ## Non-negotiable scientific rules
 
@@ -39,21 +37,29 @@ provenance separately; invariant, fixed and operationally identifiable algebras 
 Project prohibitions on conjecture-dependent results still apply.
 Bind claims to consumed revisions. Lean compilation is separate from axioms and prose fidelity;
 finite evidence stays finite, and a classification needs its member set, not only a count.
-Independent review uses a different agent and exact inputs. Recheck changed consumers only.
+Independent review reconstructs the decisive implication on final pinned inputs under [evidence rules](references/evidence-rules.md); changed claims invalidate affected consumers until reviewed again.
 Prioritize missing scientific implications and usable manuscripts under [contribution delivery](references/contribution-delivery.md).
+
+Preserve the highest original aim and update the registered live manuscript after every major round under [contribution delivery](references/contribution-delivery.md); [program documents](references/program-documents.md) binds its archive, live source and phase restrictions.
 
 For continuous full-plan execution, stop voluntarily only on explicit user stop or acceptance
 of every original and added obligation. Route budgets trigger checkpoints/method changes;
 compaction and status questions preserve scope. Actual host interruption leaves an OPEN
 checkpoint; unsupported background continuation must not be promised.
 
+## Mandatory shared round record
+
+Read [the single-record contract](workflow/ledgers.md) before work. Every agent records each
+round's mathematics, physics, failures and open work in one shared English Markdown via
+`scripts/research_record.py`. Verify before returning or closing; unfinished work uses a checkpoint.
+
 ## Read the policy that owns the decision
 
 | Decision | Owner; read when needed |
 |---|---|
-| New/incomplete original goal | [Ultimate goal](references/ultimate-goal.md); reuse an adequate existing goal |
+| New/incomplete original goal | [Ultimate goal](references/ultimate-goal.md); reuse an adequate existing goal; MASA program documents [Program documents](references/program-documents.md) |
 | Plan, missing implication, fallback | [Research planning](references/research-planning.md) |
-| Task value, current status, scoped papers | [Contribution delivery](references/contribution-delivery.md) |
+| Task value, current status, major-round manuscript gate | [Contribution delivery](references/contribution-delivery.md) |
 | Bootstrap, continuation, stop | [Autonomous execution](references/autonomous-execution.md) |
 | Load acknowledgment, bounded commands, checkpoint consistency | [Runtime](workflow/runtime.md), [task guard](references/task-guard.md) |
 | Ready dependencies, host resources, launch receipts | [Parallelism](workflow/parallelism.md) |

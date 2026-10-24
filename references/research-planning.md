@@ -12,6 +12,8 @@ State what an answer would change: a mathematical classification, obstruction, q
 physical identifiability result or experimentally distinguishable prediction. Preserve the author's
 original goal, but distinguish aspiration, current milestone and already-established facts.
 
+For the MASA campaign, program-documents.md registers the immutable initial skeleton, analytic packet and live programme manuscript. Follow the opening current-decision and queue pointers in PLAN-ULTIMATE.md (currently Section 48 and 48.3); Section 39 preserves the original aim/DAG and Sections 37-38 the earlier evidence/registration. Every original sensible Target Theorem remains represented as a research obligation, even when only a restricted case is proved. False or ill-posed formulations carry explicit repairs without erasing the broader question. The no-Lean phase is a scheduling restriction, not deletion or discharge of the formalisation inventory.
+
 For each proposed contribution state:
 
 - the exact objects, domain, quantifiers and equivalence relation;
@@ -48,6 +50,8 @@ optimisers are different output problems. Classification needs members, not agre
 Formalisation supports the science. Plan statement fidelity and model composition around the claims
 actually used. Do not choose a new helper lemma because it is easy to compile, require Lean for every
 ordinary rigorous theorem, or mistake declaration growth for mathematical progress.
+
+Use two connected scales of DAG. The programme DAG retains the full chain from physical input and admissible algebras through existence, symmetry-aware uniqueness, quantitative stability and criterion compatibility to dynamics, records, reconstruction and thermodynamic consistency. The execution DAG expands only the first unresolved arrows into actionable route cards. A restricted milestone must name the programme edge it informs and the hypothesis/quantifier gap still separating it from the original target. Hard long-term nodes are not an undifferentiated backlog: each keeps a first missing implication, a plausible primary route, a genuinely different alternative when available, a decisive negative outcome, and named manuscript sections/consumers. Conditional downstream analysis is allowed with its assumptions visible; it becomes accepted only after its inputs are accepted at the consumed revisions.
 
 ## 3. Build the physical spine separately
 
@@ -100,9 +104,7 @@ closure needed for a scoped decision; an incomplete historical audit remains exp
 open without blocking unrelated papers. Task-derived physical objectives retain their
 extra operational inputs and do not automatically close natural-class provenance.
 
-Use one current plan. Include a compact status map, one primary milestone and a dependency-aware
-queue with a specific deliverable, acceptance condition, failure/stop condition and next alternative
-for each live route. Preserve the remaining project inventory as explicit secondary/long-term goals.
+Use one current plan with the original aim and complete mandatory-conjunct map, a compact status/DAG view, the current scientific milestone and a dependency-aware ready queue. Each live route specifies a deliverable, acceptance condition, falsifying outcome, different fallback and next consuming implication. Retain the broader programme as explicit routes with dependencies and first gaps, not as goals silently superseded by the current paper. Every major-round route card identifies the passage of the registered programme manuscript that must be rewritten before its manuscript-integration gate closes; contribution-delivery.md owns that writing gate. Plan changes route work and acceptance; the one shared scientific record owns round derivations and failures.
 
 Separate scientific tasks from accompanying literature, evidence, formalisation and manuscript work.
 Specify which tasks can run independently and which depend on a result that does not yet exist. Plan

@@ -714,6 +714,16 @@ def main(argv=None):
     if not (ws / "WORKFLOW.md").is_file():
         sys.exit("ERROR: %s is not an ARL workspace (no WORKFLOW.md). "
                  "Set --workspace or $ARL_WORKSPACE." % ws)
+    from research_record import default_record
+    shared_record = default_record().resolve()
+    shared_root = shared_record.parent
+    in_shared_workspace = ws.resolve() == shared_root or shared_root in ws.resolve().parents
+    read_only = args.cmd == 'check' or (args.cmd == 'index' and not args.write)
+    if in_shared_workspace and not read_only:
+        print('RECORDING_REFUSED: per-run Markdown ledgers are retired here; '
+              'append the full round to the one shared RESEARCH-RECORD.md through '
+              'scripts/research_record.py. Existing history remains readable.', file=sys.stderr)
+        return 2
     rc = args.func(ws, args)
     return rc if isinstance(rc, int) else 0
 

@@ -82,6 +82,11 @@ Include these worker boundaries in each brief; prompt text does not enforce tool
   removed a question tool unless its actual toolset proves that. Shared appends require a lock.
 - **Never relax a criterion.** See §5.
 
+The brief also binds the one shared research-record path and a unique round_id. Every
+worker writes its full bounded contribution there, then returns the committed entry ID/hash.
+Older role-specific report/Markdown paths do not override workflow/ledgers.md. No private
+narrative Markdown is created; raw code/data and machine artifacts retain exclusive roots.
+
 ## 4. Scale to the useful ready frontier
 
 Read `workflow/parallelism.md` for DAG and joint-resource admission. Split genuinely independent

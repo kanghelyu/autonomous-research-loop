@@ -7,6 +7,9 @@ It teaches the agent to write the goal at the user's requested granularity befor
 dispatching research. A request for planning authorizes planning, not execution.
 Do not replace an adequate existing goal: for MASA, inspect its current
 `records/PLAN-ULTIMATE.md` and amend only the authorized, missing planning detail.
+The registered program skeleton and proof packet bind through
+[program-documents.md](program-documents.md); Sections 38-39 of `PLAN-ULTIMATE.md`
+bind the archived evidence and operative highest-goal/manuscript contract.
 
 ## 1. Preserve the scientific aim and its level
 
@@ -29,6 +32,8 @@ Keep four levels distinct:
 A completed campaign does not complete the lifetime portfolio. A publishable partial
 paper does not close the campaign's remaining conjuncts. Paper submission or journal
 acceptance is separate from mathematical correctness and physical significance.
+Every major research round also passes the selective programme-manuscript writing gate in
+[contribution delivery](contribution-delivery.md); that gate preserves the broader aim.
 
 ## 2. Calibrate granularity to the user and the actual frontier
 

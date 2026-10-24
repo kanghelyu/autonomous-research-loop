@@ -4,6 +4,9 @@ Select scope in SKILL.md first. Only authorized execution opens an engine run; p
 audit and maintenance do not inherit its phase machine. Scientific acceptance and whole-plan
 completion remain distinct from gate/terminal flags. Read workflow/runtime.md before dispatch.
 Campaign priorities and product integration follow [contribution delivery](references/contribution-delivery.md).
+Every major research round updates the affected argument or surviving gap in the registered
+live programme manuscript under that owner policy, including substantive partial and negative
+results. This writing gate is distinct from scientific acceptance and programme completion.
 
 ## Read the section for the current decision
 
@@ -25,7 +28,9 @@ Rule owners: scope/continuation/stop in references/autonomous-execution.md; star
 in workflow/runtime.md; dependency/resource admission in workflow/parallelism.md; numerical
 routing in references/gpu-compute.md; claim schema/gates in references/protocol.md; edit/freeze
 and unit details in references/unit-workflow.md; evidence in references/evidence-rules.md.
-Records use workflow/ledgers.md; restructuring uses workflow/workspace.md and maintenance.md.
+Every agent's round narrative uses the single English Markdown in workflow/ledgers.md;
+legacy per-run Markdown names below describe historical engine compatibility, not a license
+to split new scientific records. Restructuring uses workflow/workspace.md and maintenance.md.
 
 A worker returns its bound result/residual and frees a slot. The root integrates reviewed
 inputs and continues the original plan. No terminal state or route budget closes a larger

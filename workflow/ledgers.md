@@ -1,90 +1,123 @@
-# The ledgers: what every agent must write, and where
+# One shared scientific record for every agent
 
-A run that reaches `SOLVED` and leaves no record has taught the workflow nothing and
-cannot be audited. Recording is therefore a **step of the loop**, not a courtesy, and it
-happens in one place for every agent on the machine: the workspace `~/ARL`.
+User instruction, 2026-10-16: after every round, preserve the important mathematics,
+physics, failed attempts, evidence and open work in **one English Markdown** in ARL.
+Every agent uses that same file. This supersedes older per-run narrative ledgers,
+private reports, Q/R/A Markdown packets, computation diaries and "write no records"
+rules. Scientific scope, acceptance, user stops and the no-Lean instruction remain intact.
 
-## The three directories
+## The only narrative target
 
-    ~/ARL/runs/<run-id>/        the record of one run
-    ~/ARL/issues/registry.jsonl one line per issue, across all runs
-    ~/ARL/retro/<run-id>.md     the retrospective of one run
+On the current host: `D:/ARL/RESEARCH-RECORD.md`. Never select a campaign- or agent-specific
+copy. `ARL_RESEARCH_RECORD` is permitted only for an explicitly authorized host mapping;
+all agents on that host must resolve the same shared file. Isolated software tests may
+use a temporary record that is not a research record or deliverable.
 
-`<run-id>` is `YYYY-MM-DD-<slug>`, unique across agents: two agents running on the same
-day must not collide, and a slug derived from the question is what makes the ledger
-readable a month later.
+Existing historical Markdown is preserved as evidence, not deleted or silently rewritten.
+Existing plans remain execution routers; add pointers and necessary queue state there,
+not duplicate scientific round narratives. Manuscript sources, code, raw data, machine
+registries and temporary stdin JSON are artifacts, not additional narrative records.
+Do not create new REPORT.md, REVIEW.md, RECORD.md, ISSUES.md, OUTPUTS.md, Q.md, R.md,
+A.md, per-round notes or retrospectives for scientific work. Put those sections here.
+When an old template asks for one, use its fields inside the shared round entry.
 
-### `runs/<run-id>/`
+## What counts as a round
 
-| file | what goes in it |
-|---|---|
-| `RECORD.md` | the question verbatim, the anchored criterion, the terminal state, the gates and their evidence, where the engine run directory is |
-| `ISSUES.md` | every issue the run found, one heading each, with the layer it belongs to and the evidence |
-| `OUTPUTS.md` | every deliverable: path, sha256, one-line verdict -- the record of what was produced, not a copy of it |
+A bounded scientific attempt, literature comparison, independent review, computation,
+integration or manuscript pass that reaches an outcome or yields to another agent.
+Every participating worker records its own contribution before returning; the root records
+its integration by citing the committed worker entry IDs, without copying their proofs.
+An interruption or unrecorded substantive material leaves the round OPEN at a checkpoint.
+Do not wait until a context limit to preserve a long derivation or failed route.
 
-### `runs/registry.jsonl` and `issues/registry.jsonl`
+## Required scientific content
 
-Append-only JSON lines; the human `README.md` tables in `runs/` and `issues/` are
-**generated** from them and never edited by hand. A run event line:
-`{"event","id","ts","agent","host",...}`. Append-only does not guarantee concurrent safety.
-Use one actual append lock, or separate owned worker receipts ingested by one integrator;
-that integrator owns index regeneration. Verify script locking rather than assume it.
+Each completion contains the exact question and scope; objects, notation, domains,
+quotients and quantifiers; precise claims with assumptions; derivations sufficient to
+reconstruct nontrivial steps; and named unresolved implications instead of invented proofs.
+Record physical preparation/evolution/readout, observables and decision task, utilities,
+units and normalization, approximation parameters, validity regimes, timing and error
+bounds, extra controls and priors. State explicitly when no new physics was introduced.
 
-## The commands
+Preserve failed methods, counterexamples, negative and inconclusive results, instrument
+defects, corrections and their effect on dependent claims. Distinguish a mathematical
+failure from a computation or measurement defect. Record computation commands, versions,
+parameters, exact tested member sets or artifact bindings, outputs, errors and reproducibility
+limits. Sources need exact versions/locators and consumed-file hashes. Literature searches
+state their scope; absence of a hit is not a novelty proof.
 
-The ledger has one tool. Use it rather than editing the files by hand: the tool writes
-the per-run markdown, the registry line and the index together, so they cannot disagree.
+Distinguish candidate, finite evidence, conventionally reviewed restricted proof, historical
+kernel evidence, refuted and OPEN. A review receipt, hash, compilation or record entry is
+not mathematical acceptance. Preserve prior versions through dated append-only corrections.
+State changed artifacts, downstream dependencies, first open implication, next action,
+resumption conditions, coverage reviewed and material not checked. A summary or path list
+does not replace a substantive derivation; existing long derivations may be pinned to an
+entry or exact archived source in this same Markdown instead of copied again.
+
+## Write and completion gate
+
+Use `scripts/research_record.py`, never direct appends or editor replacement. It uses an OS
+lock, SHA-256 chain, fsync and read-back; duplicate retries are idempotent. A failed lock,
+source mismatch, incomplete section, changed entry or unrecorded-material declaration
+refuses completion. Do not work around it by writing another Markdown. Preserve unfinished
+work with `checkpoint`, report the recording failure honestly and repair it before closure.
+
+The coordinator binds `round_id`, exact agent, campaign and this record path in each task.
+The worker loads SKILL.md, runtime and this contract at a safe checkpoint, then:
 
 ```sh
-AL="$ARL_WORKSPACE/scripts/ledger.py"        # default workspace: ~/ARL
-
-$AL open    --id 2026-09-20-lbg-hsmi --question "<the question, verbatim>" --run-dir /path/to/engine/run
-$AL record  --id <run-id> --terminal-dir /path --summary "one line: what the run established"
-$AL issue   --id <run-id> --title "<the defect>" --severity high --layer engine --evidence "<file:line or run path>"
-$AL outputs --id <run-id> --path <deliverable> --note "verified, SOLVED"
-$AL retro   --id <run-id>                  # create retro/<run-id>.md from the template
-$AL close   --id <run-id>                  # mark the run closed in the index
-$AL index   --write                        # regenerate runs/README.md and issues/README.md
-$AL check                                  # exit 1 if any run is missing a record, an issue list or its retrospective
+python "$WS/scripts/research_record.py" begin --round-id ROUND --agent AGENT --campaign CAMPAIGN --scope "Exact task"
+python "$WS/scripts/research_record.py" append --input -
+python "$WS/scripts/research_record.py" check --round-id ROUND --agent AGENT --campaign CAMPAIGN
+python "$WS/scripts/task_guard.py" finish-round --task TASK --ack ACK --round-id ROUND
 ```
 
-## When each one is written
+`append` reads UTF-8 JSON from stdin. Required strings: `round_id`, `agent`, `campaign`,
+`scope`, `outcome`, `mathematics`, `physics`, `attempts`, `evidence`, `changes`, `open_items`,
+`next_actions`, `coverage_statement`. Required `sources` is a list of absolute `path`, exact
+`sha256`, and `role`; [] needs an explicit source-free explanation. `coverage` contains
+`declared_complete: true`, `unrecorded_material: []`, and an honest `not_checked` list.
+Outcome is OPEN, PARTIAL, PROVED-RESTRICTED, CANDIDATE, REFUTED, MAINTENANCE, NO-CHANGE or
+ARCHIVAL-BACKFILL. It describes scientific scope, not the success of the append operation.
+Use `checkpoint` instead of `append` for unfinished work, with a distinct `checkpoint_id`
+and explicit unrecorded/unfinished material. Checkpointing never closes the round.
 
-The order is the point: the record is opened **before** the run, so the run id exists
-when the questions start, and the gaps are visible if the run is interrupted.
+Return the committed entry ID, SHA-256 and recording check alongside the scientific result.
+`task_guard.py finish-round` verifies the task's exact agent/campaign/round and committed
+completion after current contract acknowledgments. The shared record is the sole permitted
+exception to exclusive worker output roots; only the locked helper writes it.
 
-1. `open` at `ar init`, in the same turn. The question is copied verbatim -- a retyped
-   question is a paraphrase, which is the drift `anchor.json` exists to detect.
-2. `issue` the moment a defect is seen. A defect observed during a run but written
-   down afterwards is a defect that will be half-remembered; the evidence is the file
-   that was open at the time.
-3. `outputs` after `ar render`, with the hash.
-4. `record` and `retro` after `ar finish` has fixed the terminal state.
-5. `close` last. **A run is not finished until `close` has run**, in the same sense that
-   `ar render` before `ar finish` is not a deliverable: the state it reports is not yet
-   fixed.
+## Backfill and readable retrieval
 
-## What `check` refuses
+Do not close another agent/window's round under its identity merely because an artifact
+exists, a round is old, or a process appears idle. A missing ROUND-END is evidence of an
+unclosed record, not evidence that its substantive content was preserved. Backfill uses
+the backfiller's own identity and a new round, cites the original entry and marks missing
+derivations/coverage UNKNOWN. The original owner completes its round or explicitly
+acknowledges a source-bound completion. Administrative archival closure requires explicit
+user authority and cannot certify substantive completeness or scientific acceptance.
+If an earlier backfill has already closed an owner's round, preserve it and append the
+owner's substantive continuation/correction under a new round ID; never rewrite history.
 
-`$AL check` is the mechanism behind the requirement -- a ledger requirement nothing
-enforces is a preference. It fails when:
+Backfill is retrospective. Put a readable English synthesis and unresolved conflicts first,
+retain complete core derivations, and bind historical source snapshots with SHA-256.
+Deduplicate identical source bytes while retaining every source path. Large legacy payloads,
+including original non-English evidence, may be encoded losslessly in a source ZIP block
+inside this same Markdown; they are source bytes, not newly authored prose or a claimed
+English translation. The synthesis, explanations and new entries are entirely English.
+Specify corpus roots, exclusions, capture revisions and limits of semantic review.
 
-- a run directory exists but is missing `RECORD.md`, `ISSUES.md` or `OUTPUTS.md`;
-- a run is `closed` and has no `retro/<run-id>.md`;
-- a line in `runs/registry.jsonl` names a run id with no directory, or a directory has
-  no opening event;
-- the generated `runs/README.md` / `issues/README.md` no longer match the registry
-  (someone hand-edited the index, or ran `close` without `index --write`).
+`check --archives` verifies embedded ZIP digests and every deduplicated source snapshot.
+`tail --count 5` displays recent entry metadata without loading the entire archive into a
+model context. `show --id ENTRY --max-chars 16000` reads a bounded entry range and labels
+truncation; use `--offset-chars` for subsequent ranges. `source --sha256 HASH` returns exact archived source bytes to stdout.
+No auxiliary Markdown index, mirror or per-agent record is generated.
 
-The weekly maintenance job runs `check` first, because a weekly review over an
-incomplete ledger produces confident conclusions from missing data.
+## Legacy compatibility and limits
 
-## Boundaries
-
-- An agent writes **its own run's** record. It does not edit another run's record, ever:
-  a run's account is evidence about the run, and evidence that can be edited afterwards
-  is not evidence. (The one exception: a reviewer correcting a factual error, recorded
-  as an appended correction line, not a rewrite.)
-- The ledger is not a scratch pad. `decisions.md`, `progress.log`, `claims.jsonl` and
-  the failure archive belong to the *engine run directory*; the ledger holds what a
-  later reader or the weekly job needs, not the run's working state.
+`scripts/ledger.py` and historical `runs/`, `issues/`, `retro/` remain readable evidence.
+Their old per-run Markdown writers are retired for this shared-record workspace. No
+engine gate, registry row, retrospective or old template substitutes for this round gate.
+The checker validates declared structure, identities and stored bytes. It cannot prove
+that an agent disclosed every idea, that all historical sources were interpreted, or that
+the mathematics is true. Report those limits explicitly; never advertise absolute coverage.

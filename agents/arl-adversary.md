@@ -11,7 +11,11 @@ Read current SKILL.md, workflow/runtime.md, your bound task and exact plan slice
 Use workflow/parallelism.md for the coordinator's shared admission and receipts.
 Acknowledge current contracts/task pins through scripts/task_guard.py before heavy work;
 use its bounded CPU runner or the admitted pool; GPU uses references/gpu-compute.md.
-Write English documents in exclusive paths, preserve original scope and source bindings,
+Read workflow/ledgers.md; all scientific round narratives go to its ONE shared English Markdown.
+Use scripts/research_record.py, return its committed entry ID/hash, and pass task_guard.py
+finish-round before returning. Old per-role Markdown/report instructions below are superseded.
+Only code/data artifacts use exclusive paths; the locked shared append is the sole exception.
+Preserve original scope and source bindings,
 and return actual evidence/residuals to the integrator. Candidate dependencies stay conditional.
 Worker completion is not programme completion; scope/stop follows references/autonomous-execution.md.
 Use references/contribution-delivery.md: name the changed implication, exact residual and

@@ -36,6 +36,12 @@ faithful OPEN report and supporting repair. Acceptance of a review that correctl
 OPEN does not accept the theorem. Defining a residual proposition does not prove it.
 Repairing a premise/interface releases only consumers of that accepted repair.
 
+Before promotion apply evidence-rules.md and the claim-acceptance.md packet. A review
+heading never overrides an unresolved correctness/scope defect. Substantive repairs need
+independent review at the final hashes, followed by the integrator's affected-consumer
+check. Missing or stale receipts leave the claim REVIEW_REQUIRED. A finite counterexample
+or restricted theorem changes only the original obligation it actually decides.
+
 For physical claims keep the bridge explicit: admitted preparation/evolution/readout
 and decision task -> utility -> actual optimization domain -> selected algebra or
 identifiability conclusion. State additional controls, priors, resources and losses.
@@ -61,14 +67,15 @@ admitted scientific work retains its immutable inputs and frozen criterion.
 
 ## Scientific closure and usable manuscripts
 
-Track these separately. An accepted target-bearing result triggers one integrator to
-update the existing claim map and affected manuscript, check the nearest source's exact
-scope, rebuild affected dependencies, inspect changed rendered pages/cross-references,
-and bind delivered output to source/input revisions. A clean old log is not a current
-build receipt. A source/PDF timestamp mismatch triggers reconciliation, not an automatic
-mathematical verdict. Rebuild all consumers actually affected by an input change.
+Scientific acceptance, programme-manuscript integration and journal release are separate gates. A major round is one that changes a principal statement, resolves or materially reshapes a named programme gap, establishes a consequential negative result, changes the physical information/model contract, or integrates a coherent dependency-closed result into a principal argument. Routine helper checks, unchanged status, repeated samples and formatting alone are not major rounds. Every major round, including a partial or negative one, ends with a selective update of the affected gap and argument in the registered live programme manuscript. Do not wait for the full programme or a journal-ready paper to be complete.
+
+The integrator rewrites the affected passage at journal standard: exact hypotheses and domain, a readable statement and decisive proof or an accessible proof-home reference, the physical protocol and validity regime where relevant, nearest-source attribution, and the precise surviving implication. An accepted restricted result is inserted at its proved scope beside the stronger open target; it does not replace that target. A failed route changes the gap discussion and next mathematical question, not the original goal merely because it is hard. A genuinely false or ill-typed formulation is corrected with the decisive counterexample or typing defect, while preserving the broader sensible selection, stability, reconstruction or obstruction question. Do not paste round logs, worker status, campaign controls, every failed calculation or unreviewed claims into the manuscript.
+
+Workers return bounded LaTeX patches and exact source/record bindings; one integrator owns the live manuscript. Before closing the integration gate, reconcile changed claims and consumers, verify the consumed proof/source scope, rebuild affected documents, inspect the changed rendered pages and cross-references, and bind source/PDF revisions. A clean historical log is not a current receipt. If the compiler or a needed external input is unavailable, preserve the completed source passage and state the exact pending build/input gate; do not advertise journal readiness. The next dependent manuscript release waits for that gate. Independent useful research is not made conditional on an unrelated publication defect. Current phase restrictions, including an explicit no-Lean instruction, remain binding.
 
 A scoped paper can be completed while an unrelated flagship/generalization stays OPEN.
+
+Such delivery never downgrades the flagship or turns the live programme manuscript into a finite-result-only paper. Keep every original mandatory conjunct represented in its intended mathematical/physical scope, together with its first unresolved implication and a dependency route toward it. Select the ready frontier by consequence for that original aim, rather than by ease of proving a small lemma or ease of releasing a paper.
 Preserve the original goal and every mandatory plan obligation; paper delivery does not
 close them. Split papers only around distinct contributions, not collections of helpers.
 An apparatus paper needs a reproducible methodological result with a meaningful baseline,
@@ -80,3 +87,12 @@ residual; affected product/build state; actual ownership and returned/active wor
 work is valuable when it resolves a named uncertainty or enables a consumer, but is not
 automatically a scientific milestone. Follow authorized execution/stop rules without
 creating a scheduler, new research scope or external publication permission.
+
+## Preserve each round in the shared scientific record
+
+Follow workflow/ledgers.md. Every agent writes substantive mathematics, physical assumptions,
+derivations, failed routes, evidence and open implications into the same English Markdown.
+This is a scientific deliverable, not an optional process diary. Record accepted and rejected
+work before handing it off; keep contradictions visible until a source-bound review resolves
+them. Manuscript prose may be selective; the shared record preserves the supporting work.
+Current plan pointers and scientific acceptance remain separate from recording completeness.
