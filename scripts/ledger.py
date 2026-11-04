@@ -22,7 +22,7 @@ Usage
 -----
     AL="$ARL_WORKSPACE/scripts/ledger.py"
 
-    $AL open    --id 2026-09-20-lbg-hsmi --question "<verbatim>" --run-dir /path/to/run
+    $AL open    --id 2026-01-01-example --question "<verbatim>" --run-dir /path/to/run
     $AL issue   --id <run-id> --title "..." --severity high --layer engine \
                 --evidence "file:line" --false-verdict "..."
     $AL outputs --id <run-id> --path paper/paper.pdf --note "SOLVED"

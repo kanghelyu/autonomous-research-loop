@@ -26,7 +26,7 @@ Keep compact, durable continuation state in the campaign's existing checkpoint a
 
 Remain in the active session while a meaningful authorized action is ready:
 
-1. Refill the dependency-ready frontier using `workflow/parallelism.md`; admit disjoint agents and local jobs under joint capacity, reserving review. Select the highest-value dependency-ready scientific implication from the current plan. Record only its missing implication, source applicability, intended result and failure test; reuse existing sources and evidence rather than rebuilding the whole inventory.
+1. Refill the dependency-ready frontier using `workflow/parallelism.md`; admit disjoint agents and local jobs under joint capacity, reserving review. Select the highest-value dependency-ready scientific implication from the current plan. Record only its missing implication, source applicability, intended result and failure test; reuse existing sources and evidence rather than rebuilding the whole inventory. A fired family or escalation trigger, and a stalled route awaiting technique transfer, outrank another instance of the same family under [generalization](generalization.md) and [technique transfer](technique-transfer.md).
 2. For meaningful numerical tasks, apply `references/gpu-compute.md`: reuse a validated
    GPU route or run a bounded useful pilot under joint CPU/RAM/VRAM admission. Verify
    backend operation and bind the device lease; overlap candidate production with fitting

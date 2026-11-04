@@ -30,7 +30,7 @@ model weights. Those are **machine state, not knowledge**: they are gigabytes, t
 machine, they are already reachable through environment variables, and putting them in a shared tree
 would make the tree impossible to clone, diff or review -- which is the only reason it can be shared
 at all. Choose storage from current user policy and actual available space. The historical
-Windows profile placed `ELAN_HOME`, Mathlib and runs on a data drive (`D:\lean\...`) via
+Windows profile placed `ELAN_HOME`, Mathlib and runs on a data drive (`$HOME/lean/...`) via
 `AR_LAKE` / `AR_MATHLIB` / `--run`; that is not a portable ban on the system drive.
 The text workspace may sit anywhere its attachment resolves. The same goes for heavy run artifacts (Lean sources, artifact tables, `lake`
 build products): the run directory stays wherever `ar init --run DIR` pointed, and the workspace
@@ -81,7 +81,7 @@ about the engine, and the one line in the pointer is what keeps the two apart.
 |---|---|
 | the workspace | `$ARL_WORKSPACE`, defaulting to `$HOME/ARL` |
 | the workflow | `$ARL_WORKSPACE/WORKFLOW.md` |
-| this repository | `https://github.com/kanghelyu/autonomous-research-loop` (private) |
+| this repository | `https://github.com/kanghelyu/autonomous-research-loop` (upstream repository) |
 
 The workspace is a git clone of that repository. It is the only copy: every agent's
 skill directory holds a **symlink** to it or a minimal routing pointer. Check both the

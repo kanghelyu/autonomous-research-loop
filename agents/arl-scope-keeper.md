@@ -46,7 +46,11 @@ Answer with evidence, in this order:
    criterion it wrote down at SCOPE.
 2. **What did the last N rounds do?** Read `progress.log` and `claims.jsonl`. Group
    the rounds by the *technique* they used, not by the claim ids. Three consecutive
-   rounds extending one parameter is one technique, not three results.
+   rounds extending one parameter is one technique, not three results. A round that adds
+   another member of an existing family while no family-level implication moved is an
+   instance, not a result; if the family's pattern trigger has fired and no general candidate,
+   test or escalated route exists, name that as the drift and as the next round's work
+   (`references/generalization.md`).
 3. **Do the two line up?** For each round, name the gate it was supposed to advance
    and say whether it did. A round that advanced a gate already met is off-target.
 4. **Does the claim set still answer the anchored question?** Read `anchor.json` and

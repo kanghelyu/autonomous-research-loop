@@ -484,9 +484,9 @@ itself on the HTML path that is being tested. `(?:\(s\))?` is the intended group
 Verified against all four rendered forms: `6 phase transition(s), 1 iteration(s)`,
 `Phase transitions: 6. Iterations: 1.`, `- phase transitions: 6`, and a text with no count at
 all (which must still be reported as "does not state the phase count").
-## 20. The MathAtlas bridge would have written bytecode into the vendored snapshot
+## 20. A vendored-module bridge would have written bytecode into the snapshot
 
-**What the code did.** `mathatlas_bridge._load` imports the vendored modules with
+**What the code did.** A bridge loader imports the vendored modules with
 `importlib.util.spec_from_file_location(...).exec_module`. `SourceFileLoader` writes a
 `__pycache__` directory beside the source unless `sys.dont_write_bytecode` is set, and
 the first version of the bridge did not set it.
@@ -494,13 +494,13 @@ the first version of the bridge did not set it.
 **Why it looked fine.** The agent environment exports `PYTHONDONTWRITEBYTECODE=1`, so
 every run in the environment where the bridge was written left the snapshot clean. The
 invariant held for reasons that had nothing to do with the code. On a stock machine the
-first `ar mathatlas retrieve` creates
-`mathatlas/pipelines/experiment_local_v1_0/__pycache__/`, and the snapshot is no longer
+first bridge call creates
+`<vendor>/pipelines/experiment_local_v1_0/__pycache__/`, and the snapshot is no longer
 the thing it is claimed to be.
 
 **False verdict it produces.** The snapshot's stated property is "byte-identical to the
 reviewed fork". One bridge call is enough to make that false, and no check reports it:
-`scripts/check_docs.py` deliberately ignores `__pycache__` when verifying the snapshot
+a snapshot checker deliberately ignores `__pycache__` when verifying the tree
 against its manifest, because a bytecode cache is not part of any reviewed source set
 and refusing it would fail on every machine that has ever imported the tree. The claim
 would therefore rot while the checker printed `OK` — the exact shape of item 16, a
@@ -1217,7 +1217,7 @@ rewriting them to satisfy a new check is the defect item 45 already records.
 
 ## 48. Every gate prerequisite lived in the CLI, and a wrapper stepped around all of them
 
-**What happened.** Found in a real run tree (`ar-run-masa-uniqueness`, 799 minutes of
+**What happened.** Found in a real run tree (`run-example`, 799 minutes of
 work), not in a test: `G0`..`G6` all `true`, `gate_evidence` `None`, and on disk no
 `literature.jsonl`, no `dispatch.jsonl`, no `criteria.freeze.json`, no `anchor.json`.
 Every guard added between v1.3.0 and v1.6.0, absent.
@@ -1371,7 +1371,7 @@ sessions themselves, four of them inside one afternoon:
     21ae8ff  09-18 12:54  Autonomous research loop: unattended question-to-paper pipeline
     67c98d7  09-18 13:01  README: point the install instructions at the real repository URL
     007371d  09-18 13:43  Fix false FAIL from the deliverable phase-count post-condition
-    660e75d  09-18 19:50  Add the MathAtlas bridge ...
+    660e75d  09-18 19:50  Add the vendored bridge ...
     b5dbfc1  09-18 21:24  Restore ten locally-recorded defects and add two more
     ce8eae1  09-18 22:41  Add defect 33: a criterion computed from the wrong variables
     354cc8a  09-19 15:56  Add the orchestrator/sub-agent dispatch layer (v1.1.0)
@@ -1421,7 +1421,7 @@ shape one field over. The projection still omitted **`comment`** and **`gaps`**,
 practice those are where a claim's argument, its scope caveats, and its assertion about
 *what the machine-checked content establishes* all live.
 
-Claim **C13** of `ar-run-masa-uniqueness`, field by field:
+Claim **C13** of `run-example`, field by field:
 
 | field | frozen? | content |
 |---|---|---|
@@ -1512,7 +1512,7 @@ theorem.
 
 **What happened.** `ch_counterexample` read two keys out of the search's output table --
 `counterexample` and `scope` -- and returned `PASS` when the first was null. Nothing checked
-that the search **could** have found something. Measured on `ar-run-masa-uniqueness`: **28 of
+that the search **could** have found something. Measured on `run-example`: **28 of
 36 claims declared a counterexample search**, and the channel's whole guarantee was "the
 script ran and printed null".
 
@@ -1678,7 +1678,7 @@ measured against, and a baseline taken after the fault is not a baseline.**
 
 ## 60. A run that has reached its terminal state can still be running: two scripts outlived their run, and the kernel's OOM killer intervened
 
-**What happened.** After `ar-run-masa-onebond` reached its terminal state (`SOLVED`, 20:23), two of
+**What happened.** After `run-example` reached its terminal state (`SOLVED`, 20:23), two of
 its compute processes were still alive: a sympy resultant over symbolic parameters (`python3 p7.py`,
 run from a scratch directory in `/tmp`) and a `python3 -` fed from stdin -- each pegged at 100 % CPU,
 the first holding **6.3 GB RSS (41.6 % of RAM)**, for 1 h 22 m with no output since 20:22. Their

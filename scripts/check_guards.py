@@ -160,7 +160,7 @@ CASES = [
                "ar finish   --run DIR\nar frobnicate --run DIR"),
      CHECK, "but it is not a subcommand"),
     ("the contract corpus grown past its budget",
-     append_case("references/mathatlas.md", "\n" + "x\n" * 3000),
+     append_case("references/protocol.md", "\n" + "x\n" * 3000),
      CHECK, "over the 2500-line budget"),
     ("the ledger contract's template list no longer matches the tool",
      rename_case("workflow/templates/MAINTENANCE.md", "workflow/templates/MAINTENANCE.md.gone"),

@@ -12,7 +12,7 @@ State what an answer would change: a mathematical classification, obstruction, q
 physical identifiability result or experimentally distinguishable prediction. Preserve the author's
 original goal, but distinguish aspiration, current milestone and already-established facts.
 
-For the MASA campaign, program-documents.md registers the immutable initial skeleton, analytic packet and live programme manuscript. Follow the opening current-decision and queue pointers in PLAN-ULTIMATE.md (currently Section 48 and 48.3); Section 39 preserves the original aim/DAG and Sections 37-38 the earlier evidence/registration. Every original sensible Target Theorem remains represented as a research obligation, even when only a restricted case is proved. False or ill-posed formulations carry explicit repairs without erasing the broader question. The no-Lean phase is a scheduling restriction, not deletion or discharge of the formalisation inventory.
+When a campaign registers program documents, `program-documents.md` binds their bytes, states their scientific role and routes every downstream consumption. Resolve the opening current-decision and queue pointers in the campaign plan on each planning pass; do not cache a current section number in a policy, prompt or handoff. Resolve tool permissions from the latest applicable user ruling and its campaign amendment, separately from authorization to execute this task. Every original sensible Target Theorem remains represented as a research obligation, even when only a restricted case is proved. False or ill-posed formulations carry explicit repairs without erasing the broader question; a phase restriction never deletes or discharges the formalisation inventory.
 
 For each proposed contribution state:
 
@@ -106,6 +106,8 @@ extra operational inputs and do not automatically close natural-class provenance
 
 Use one current plan with the original aim and complete mandatory-conjunct map, a compact status/DAG view, the current scientific milestone and a dependency-aware ready queue. Each live route specifies a deliverable, acceptance condition, falsifying outcome, different fallback and next consuming implication. Retain the broader programme as explicit routes with dependencies and first gaps, not as goals silently superseded by the current paper. Every major-round route card identifies the passage of the registered programme manuscript that must be rewritten before its manuscript-integration gate closes; contribution-delivery.md owns that writing gate. Plan changes route work and acceptance; the one shared scientific record owns round derivations and failures.
 
+When a route repairs a refuted or superseded bound, bind the surviving formula, normalization, parameter range and consumed hypotheses in its card; keep a legacy task name only as an identifier. A formalisation step closes only its encoded implication: expose remaining real/complex, representation, estimator and model-composition bridges before calling it the last gap. Separate dependency-ready implementation from preparation conditional on an unreviewed bridge.
+
 Separate scientific tasks from accompanying literature, evidence, formalisation and manuscript work.
 Specify which tasks can run independently and which depend on a result that does not yet exist. Plan
 proof/physics attacks before large computation. Constrain the smallest meaningful pilot before scaling
@@ -141,6 +143,8 @@ Before delivery check these substantive questions:
 5. Is novelty compared on the same inputs and equivalence relation, with search limits disclosed?
 6. Are original goals preserved without pretending partial results complete them?
 7. Is the requested plan actually delivered without silently running its research program?
+8. Is every family of accepted instances represented by a general candidate, its test and its
+   escalated route, rather than by more instances ([generalization](generalization.md))?
 
 ## 7. From plan to execution
 

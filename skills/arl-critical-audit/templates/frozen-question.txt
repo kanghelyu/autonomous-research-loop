@@ -1,0 +1,32 @@
+FROZEN QUESTION — <slug>
+id: <YYYY-MM-DD>-<slug>
+Lane: <symbolic with Lean | symbolic | finite>   (`AR_LAKE`/`AR_MATHLIB` must be exported; a `SKIP` is not a pass)
+Scope: <kernel where the statements allow it | symbolic over the declared domain | finite at the named parameters>
+Aiming at: <the named sentence of the target this run advances, not a residue of an earlier table>
+Moves: <one paragraph: what is already on record, what this run is supposed to close, and what it must cite rather than redo>
+
+LEDGER CHECK (§11.5): `grep <slug> $ARL/runs/registry.jsonl` -> <N> hits   (0 hits = this question is not already answered)
+
+THE QUESTION. <One paragraph. Nouns, quantifiers, the regime. If the question is already sharp, do
+not rewrite it — a rewrite that only reorders words makes the run look like it did work.>
+
+DELIVERABLES.
+(1) <exactly what must exist at the end, as a file kind and a location>
+(2) <what must be reported per statement: the label it corresponds to and the exact list of
+    hypotheses carried, including the implicit ones>
+(3) <what must be named as still open, and in the form that makes it checkable>
+(4) <an honest per-statement status: kernel / only-statement / not-attempted — with the failing goal
+    printed for anything not kernel>
+
+BOUNDARY. <What this run is explicitly NOT doing. Statement-level formalization is not a proof;
+every claim carries its kernel status; `sorry` is never silent — it is reported with its count and
+its location.>
+
+SUBSTANCE (also written into anchor.json at SCOPE, hashed with the freeze):
+  S1 non-triviality: <one sentence>
+  S2 depth:          <one sentence>
+  S3 completeness:   <one sentence>
+  S4 consequence:    <one sentence>
+
+Copied at `ar init`. Do not retype it anywhere: it is the same string `anchor.json` holds, and a
+paraphrase is the drift the anchor exists to detect.

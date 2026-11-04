@@ -20,6 +20,14 @@ and why that control distinguishes the claimed conclusion from a weaker nearby o
 Independent implementation alone is insufficient when both routes make the same logical
 substitution. Use the applicable obligations below; document why an omitted one is irrelevant.
 
+For a real/complex or representation bridge, retain the structure used by the printed
+problem. Complex-linearity alone does not make Hilbert-Schmidt inner products of images
+of Hermitian inputs real, so it does not justify equality of the full complex operator
+norm and the norm restricted to Hermitian inputs. Prove the needed preservation/real-form
+identity at the consumed hypotheses; a finite probe of maps cannot establish it for all
+maps. A false universal bridge leaves a valid theorem on the encoded space intact while
+its transfer to the printed model remains REVIEW_REQUIRED.
+
 Any unresolved correctness or scope defect blocks the affected claim, regardless of an
 ACCEPT/PASS-WITH-NOTES heading. A non-correctness editorial note may remain with a reason.
 After a substantive repair, review the final repaired statement and proof at their new
@@ -33,6 +41,88 @@ promoting a principal scientific claim. It checks completeness, revision binding
 declared review blockers; it cannot prove mathematics or detect a dishonest declaration.
 Its output is ELIGIBLE_FOR_INTEGRATION, never mathematical PASS. Record the actual review
 derivation in the single shared record, not a new per-claim narrative Markdown.
+
+## Lean checks: bundled base, no added axioms, complete proofs
+
+The standing requirement for all future formalisation is complete, end-to-end
+formalisation of the original mathematical target, with no unproved mathematical
+premises left for a reader to accept. Formalising representative lemmas, a numerical
+certificate, an abstract interface or only the final step does not satisfy this target.
+The full chain of definitions, existence/well-definedness results, reductions, bridges,
+every quantified case and every requested conclusion must be covered by checked Lean
+proofs, including all non-bundled prerequisites back to the permitted bundled base.
+
+Completion is unconditional with respect to added premises: if the requested conclusion
+is `C`, exporting `H -> C` leaves the task OPEN until `H` is proved and `C` is obtained
+without that extra premise. This includes hypotheses inherited from another file,
+unproved conjectures, assumed existence/regularity/consistency, and data or certificates
+asserted correct only by external code or prose. The original theorem's explicitly
+stated domain hypotheses must be faithfully formalised, not silently removed or enlarged;
+an application to concrete objects must prove that those objects satisfy them. A
+conditional or abstract result may be supporting work, never completed formalisation of
+an unconditional target. Required assumptions of an imported bundled theorem must also
+be discharged at its use; the permitted bundled foundations below are the only axiom base.
+
+Every Lean check starts only from the libraries shipped with the pinned Lean toolchain
+(for example `Init`, `Std` and `Lean`). Mathlib and other third-party proof or tactic
+libraries are not part of that base. Do not import them directly, through a local wrapper,
+or through precompiled artifacts. A module name alone proves no provenance: resolve the
+entire import closure to actual paths and pin the toolchain, bundled libraries and every
+local source/build input. Use an isolated project/search path with no external packages;
+rebuild owned local modules from the audited sources. Do not shadow or patch bundled
+modules, alter the kernel, or reuse unverifiable `.olean` files. Local definitions and
+lemmas are allowed only when their full dependency closure satisfies these same rules.
+
+Missing mathematics is work to do. Define the original objects faithfully and prove every
+missing lemma and bridge from the permitted base; a cited paper or an unavailable library
+theorem is not a Lean proof. Preserve the original domain, hypotheses, quantifiers,
+conclusion and entire conjunction. Do not replace the target with a finite example,
+weaker statement, tautology or a model whose fields already assume the desired conclusion.
+An abstract theorem may use the original hypotheses; any new mathematical hypothesis,
+`class`/`structure` field, instance or parameter requires a proved instantiation for the
+original objects before the original claim can be accepted. An implication from an
+unproved premise is conditional progress, never a discharge of that premise.
+
+No self-created axioms or postulates are permitted anywhere in the submitted local source
+closure, including unused declarations, wrappers, opaque declarations without a checked
+body, or assumptions disguised as definitions/instances. Ban `sorry`, `admit`, `sorryAx`,
+`native_decide`, compiler-trust/native-evaluation axioms, and any unsafe or external
+mechanism used in place of a kernel-checked proof. Do not suppress diagnostics or change
+checks to conceal these. Ordinary proof-producing tactics and kernel-reduced `decide`
+are allowed when they come from the permitted base and leave fully checked proof terms.
+Lean's bundled foundational axioms `propext`, `Classical.choice` and `Quot.sound` may be
+used and must be reported by their actual dependency sets; they are not permission to
+introduce additional axioms. Verify their bundled origin, not just a matching printed name.
+
+Acceptance requires all of the following on the final pinned inputs:
+
+1. Compile the named target and every owned dependency with the unmodified toolchain;
+   keep the actual command, environment/import-path bindings, diagnostics and source hashes.
+2. Obtain Lean's own hole diagnostics and per-declaration `#print axioms` evidence for
+   the target and all locally introduced declarations, including helpers, definitions,
+   instances and generated declarations that can carry proof dependencies. Reconcile the
+   inventory against the elaborated environment, including namespace/private/modifier
+   cases; do not let an incomplete regex silently omit a declaration. Parse both an empty
+   axiom set and the nonempty form; missing, unknown or unparsed results are NOT-CHECKED.
+   Report the exact sets and reject every axiom outside the three bundled foundations.
+   Source scans are supplementary checks, never the authoritative hole/axiom counts.
+3. Have an independent reviewer check the full statement and dependency/instantiation
+   obligations against the original claim, including hidden hypotheses and vacuity.
+   Require no residual obligations, conditional dependencies or NOT-CHECKED portions of
+   the original target before calling it completely formalised. Deliver the complete
+   source closure, exact toolchain/environment pins, final exported theorem names and
+   reproducible checking instructions/logs so an independent mathematician can rerun the
+   kernel check and inspect the correspondence with the stated mathematics. A status
+   label, informal consensus or compiled fragment cannot establish this level of truth.
+
+Do not skip a dependency, proof branch, import/axiom audit or fidelity check to save time,
+tokens or effort. Reuse evidence only for identical bound inputs and complete coverage.
+If a required step remains unavailable or unfinished, retain the exact obligation as
+OPEN/PARTIAL and continue authorized target-preserving work; no PASS or "kernel verified"
+claim is permitted for that obligation. A timeout, SKIP, source scan or exit code zero
+does not satisfy it. This rule supersedes older Mathlib-based examples and temporary-hole
+advice. The legacy `lean_kernel` channel does not itself audit the full import closure or
+per-declaration axiom sets; its PASS alone cannot establish acceptance under this contract.
 
 ## Required tests follow the claimed conclusion
 

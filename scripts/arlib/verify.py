@@ -572,7 +572,7 @@ def ch_prose_vs_scope(claim, channels) -> dict:
     finite table is not a proof of the theorem the *same claim's comment* asserts. Both
     are fidelity checks between a claim and its evidence.
 
-    Measured on a real ledger, claim C13 of `ar-run-masa-uniqueness`: the frozen `latex`
+    Measured on a real ledger, claim C13 of `run-example`: the frozen `latex`
     is a true statement about one instance (`diag(3,2,1)`, `spec = {-24,...}`), the
     unfrozen `comment` presents that instance as "THE SINGLE COMPUTATIONAL INGREDIENT OF
     THE GENERIC-UNIQUENESS THEOREM" and sketches an inference that does not hold, the

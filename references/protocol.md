@@ -132,7 +132,7 @@ Eleven, in three groups plus one fidelity check:
   finite table is not a proof of the theorem the *same claim's* `comment` asserts. It fails
   only below `symbolic` strength and is waived by a `lean` block, so a claim whose identity
   was decided symbolically over its declared domain is entitled to proof wording, and the
-  full demonstration on a real ledger is `ar-run-masa-uniqueness`: 12 of 36 claims fail it,
+  full demonstration on a real ledger is `run-example`: 12 of 36 claims fail it,
   including C13, whose frozen `latex` is a true statement about one instance while its
   unfrozen `comment` calls that instance "THE SINGLE COMPUTATIONAL INGREDIENT OF THE
   GENERIC-UNIQUENESS THEOREM". The 13 claims the *declared-kind* check flags but this one
@@ -353,159 +353,97 @@ channel that catches each one:
 | unable to debug silent failure | `lean_obligations`, `counterexample_search` | every obligation is enumerated; silence is not an outcome |
 | environment constraint mismatch | `determinism` (timeout/exit recorded) | a script that cannot run is a recorded failure, not a pass |
 
-## Lean verification granularity and cost
+## Lean verification base and evidence
 
-The question this section answers: the kernel check is slow, so how large should a unit of
-checking be? The answer follows from *where* the time goes, which is not where it looks.
+Read [the Lean-check acceptance contract](evidence-rules.md) before any formalisation
+or Lean check. Only the pinned Lean distribution libraries (such as `Init`, `Std`,
+`Lean`) and source-audited local definitions/proved lemmas are permitted. Mathlib
+and other third-party proof/tactic libraries are forbidden, including indirect
+imports and prebuilt artifacts. Older Mathlib-based examples and host setup notes
+do not override this rule.
 
-**Three sub-costs, and only one of them is the file.** A `lake env lean f.lean` invocation:
+The fixed completion target is the entire original theorem and its full proof chain.
+For an unconditional target `C`, a theorem `H -> C` is incomplete until `H` is proved
+and `C` exported without that extra premise. Discharge original-domain hypotheses
+for concrete applications and every missing bridge or instantiation. Deliver enough
+source and checking instructions for independent reproduction; partial or conditional
+formalisation never counts as complete. See the evidence owner for the exact gate.
 
-| phase | typical cost | what changes it |
-|---|---|---|
-| **build** Mathlib (produce the oleans) | absent if they exist; hours if they do not | `.lake/build/` present and current for the pinned toolchain; `lake exe cache get` |
-| **load** Mathlib's oleans into the process | seconds to minutes, and it dominates | how much of the library the file's imports reach |
-| **elaborate** the file itself | milliseconds | the file |
+Use an isolated dependency-free project and the pinned, unmodified Lean executable.
+Resolve actual transitive module paths; do not rely on import names or a clean
+top-level file. Rebuild owned dependencies from the audited sources and bind source,
+toolchain and environment hashes. `lake env lean FILE` is suitable only when that
+Lake project and its resolved search path satisfy the same permitted-base rule.
+A Mathlib checkout or an existing `AR_MATHLIB` setting is not a valid checking
+environment under this contract. Legacy engine discovery may still require it;
+that limitation must be disclosed, never bypassed by importing the forbidden base.
 
-So "every compile rebuilds Mathlib" is two mistakes in one sentence: it is not a rebuild, it is a
-reload; and it is not per-compile by design, it is per-**process**. Lean's incremental machinery
-lives in a long-lived process (the language server); a one-shot `lean` invocation starts from the
-oleans every time, because an elaboration environment is not serializable across processes. That
-is a genuine design property, and it means the unit to economise on is the invocation.
+A check has separate obligations: compilation, a complete inventory of local
+declarations and their Lean-reported axiom sets, actual import provenance, and
+independent fidelity to the original statement. Source-token scans, a successful
+build, the legacy `lean_kernel` PASS, or an unavailable LSP check cannot substitute
+for any of these. The evidence owner defines the permitted bundled foundations
+and the rejection of holes, added axioms and compiler-trusting evaluation.
 
-**Cheapest first, and each one is independent:**
+A proof or audit that did not finish stays OPEN/PARTIAL with its exact residual.
+Timeout, resource exhaustion and SKIP establish no theorem and no refutation.
+Do not install Mathlib, downgrade the claim's kind, weaken the target or relabel
+the missing check to make the result green. Respect current host/tool permissions.
 
-1. **Do not repeat an invocation whose inputs have not changed.** The engine caches compiles on
-   (content, toolchain identity, Mathlib path, lake binary, timeout) and persists them in the
-   run's `lean/.compile-cache.jsonl`, which is what makes a repair round cost what the round
-   changed rather than what the run contains. Measured on a stub compiler over three passes of
-   six files: 18 invocations without the persisted cache, 9 with it.
-2. **Load less per invocation.** A narrow import (`import Mathlib.Foo.Bar`) loads a fraction of
-   `import Mathlib`. This is free of semantic risk: an unreachable name is a loud compile error,
-   never a weaker theorem. It is an authoring decision, so it is in the formalizer's brief.
-3. **Do not pay for a question the language server can answer.** Drafting against the LSP costs
-   seconds per question; the same question asked through `lake env lean` costs a full load. The
-   battery is the *independent* instrument, not the drafting instrument.
-4. **Batch, and bisect on failure.** Where several claims' files share an import block, one
-   invocation can cover all of them -- but only if a failure can still be attributed to a claim.
-   The policy is therefore: compile coarse, and on failure split the batch in half and recurse,
-   which pays the coarse price when everything passes and the fine price only where the error is.
-   Bisection needs each claim's declarations to be self-contained and name-isolated (per-claim
-   namespaces), and the batch file then becomes a derived artifact that must be recorded like any
-   other, since the per-claim file is the unit of evidence. Not implemented: recorded as an engine
-   proposal in `issues/registry.jsonl` with the measurement above, for the weekly review to weigh.
-5. **Admit parallelism under a joint budget.** Native threads, effective CPUs, private/shared
-   memory, active services and existing jobs all matter; use `workflow/parallelism.md`. Old
-   laptop RSS observations are historical, not per-worker private costs or modern caps.
+## Lean verification cost and resources
 
-**What is not a fix.** Deleting `.lake/build` to "clean" and rebuilding; running `lake build` before
-each verification pass; or reaching for a smaller toolchain. The first two make the build cost
-reappear, which is the expensive one.
+Use a warm LSP on exclusively owned files when available. Prefer narrow bundled
+imports, reuse evidence only for identical pinned sources/toolchain/import closure,
+and rerun affected checks after edits. The cache key must include every actual local
+and bundled dependency used; the presence of a stored log or an old compile is
+insufficient. Cost savings must preserve every proof and audit obligation.
 
-**A `SKIP` is about availability.** With no toolchain the Lean channels report `SKIP` and the
-unit run degrades to `PARTIAL`; this is not a mathematical refutation. Respect an intentional
-no-install policy in current user scope/LOCAL.md. Where installation is already authorized,
-repair that missing prerequisite under the shared resource/build lease; do not ask again.
-Otherwise record the limit and continue independent ready work. Four different causes
-produce it, with four different cures, and the SKIP text names all four because they have been
-confused for each other in practice: nothing installed; installed but Mathlib not built
-(`lake exe cache get`); installed and built but `AR_LAKE`/`AR_MATHLIB` unset and outside the
-auto-search globs; or all of it present **and invisible to the process** -- a sandbox that does not
-mount the home directory, or a different `HOME`. The last one is worth checking with `ls` from the
-same process, because a toolchain that exists and cannot be seen looks exactly like a toolchain
-that is not there.
+Follow workflow/parallelism.md for joint CPU, native-thread, memory and mutable-build
+leases. Distinct owned files may compile concurrently when their inputs/outputs
+are isolated. Do not repeatedly rebuild an unrelated project for lemma lookup.
+Build an owned dependency only when needed, without racing another writer.
 
-**Outcome classes, and why they are not the same failure.** Every kernel verdict carries
-`evidence.outcome`, because five different things can happen to a formal claim and they have five
-different repairs:
-
-| `outcome` | what it means | the repair | the verdict |
-|---|---|---|---|
-| `ok` | compiled, no `sorry`, no user axiom, statement pinned | -- | `PASS` |
-| `sorry` | the proof is not closed | close the goal | `FAIL` |
-| `errors` | the file does not compile | the mathematics, or the names | `FAIL` |
-| `heartbeats` | elaboration was cut off at the budget | `ar triage --cause threshold`: smaller `simp` set, a `have`, fewer hypotheses | `FAIL` |
-| `recursion` | the recursion bound was reached | the same, or a definition that unfolds too far | `FAIL` |
-| `timeout` | the compile did not finish in wall-clock seconds | nothing yet: the bound is the machine's | **`SKIP`** |
-
-The last row is the one that used to be missing: a compile that never finished raised out of the
-channel, out of the battery and out of the CLI, so the most expensive case -- a proof that does not
-finish -- was the one case that killed the run and recorded nothing. It is now a `SKIP` with the
-measurement, exactly as an unfinished symbolic decision is, and for the same reason: an unfinished
-computation is evidence of nothing.
-
-**Two bounds, and they are not interchangeable.** `maxHeartbeats` measures *work*, so it is
-machine-independent: passing 200000 heartbeats here and failing there is not possible, which is what
-keeps a verification log reproducible. Wall-clock is the opposite -- the same file passes on a fast
-machine and fails on a slow one -- so it is used only as a backstop for the case heartbeats cannot
-catch. That case is real and it is worth naming: elaboration is semi-decidable (higher-order
-unification over metavariables, Miller), so heartbeats do bound it; the kernel's definitional
-equality is decidable (strong normalisation), so a *kernel* reduction cannot loop -- but its cost
-can be non-elementary, and it spends no heartbeats while it runs. A term too large for the kernel is
-therefore the one thing that reaches the wall-clock timeout, and it is why `maxHeartbeats 0` is
-refused outright by `scan_source`: removing the bound does not widen a legitimate proof, it removes
-the only thing that makes elaboration stop.
-
-**Measure the tax, do not guess it.** `AR_LEAN_BASELINE=1` makes the engine compile a file
-containing exactly the target's import lines and record the seconds as
-`evidence.import_baseline_s`, next to the compile's own duration and the difference between them
-(`evidence.elaboration_s`). It is off by default because it costs one extra invocation per import
-set per run. Turn it on for one run when the question is "is my proof slow or is my import slow?",
-and note that the answer is usually the import: a full `import Mathlib` baseline is tens of seconds
-against milliseconds of elaboration, which is what makes the narrow-import rule in the formalizer's
-brief worth more than any proof-level optimisation.
-One caveat when measuring it by hand: the **first** invocation after a reboot also reads gigabytes
-of oleans from disk, so a single measurement mixes I/O with load. Run it twice and take the second.
-
-**`lake build` is not a check.** It compiles the project and everything downstream of anything that
-changed, which is minutes to hours of work that says nothing about the claim in front of you. The
-engine uses `lake env lean FILE`, one file, one verdict. Use `lake build` once when installing, and
-never as a way to "make sure".
+Keep explicit finite elaboration and wall-clock bounds and actual diagnostics.
+If a bound is reached, inspect the real goal, split the proof, change a
+target-preserving method or justify a finite budget adjustment under the resource
+policy. Never disable checking or drop a hypothesis/conclusion to save effort.
 
 ## Strategy ladder for unclosed Lean obligations
 
-Ordered by cost. "Not in Mathlib" is never a terminal answer; step 4 is to write
-the missing object from scratch.
+Discover the actual Lean/LSP tools. Retrieval results are usable only when their
+declarations and implementations belong to the permitted dependency closure.
+External search can suggest a mathematical argument, but it supplies neither an
+allowed import nor a proved missing lemma. A remembered name is not retrieval.
 
-Discover the formalizer's actual tools. Use the available Lean/LSP retrieval, diagnostics and
-verification tools; the names below are examples, not a promise that every host exposes them.
-If absent, use scoped local source/signature inspection and bounded Lean checks with equivalent
-evidence, record the capability limit, and continue. A remembered lemma name is not retrieval.
-
-1. **Retrieve the lemma.** `lean_loogle` (search by type shape), `lean_leansearch`
-   (search by meaning), `lean_leanfinder` (semantic), `lean_local_search` (this
-   project), then `lean_state_search` or `lean_hammer_premise` against the open
-   goal itself. Confirm the exact name, namespace and signature with
-   `lean_declaration_file` / `lean_hover_info` before writing it down.
-2. **Read the goal, then try several tactics at once.** `lean_goal` after
-   elaboration — the goal Lean shows is frequently not the goal you expected — and
-   `lean_multi_attempt` with the obvious candidates (`rfl`, `simp`, `omega`,
-   `norm_num`, `positivity`, `linarith`, `ring`, `aesop`, `exact?`) in a single
-   call rather than one file edit each. `lean_diagnostic_messages` returns the
-   errors and warnings at the exact position.
-3. Split the goal into local `have` statements and close them one at a time.
-4. **Write the missing definition or lemma from scratch.** Give a minimal
-   `def` / `structure` / `instance`, then prove the lemmas needed. Definitions
-   may not use `sorry`; lemmas may temporarily, but every one must be
-   discharged before the claim counts.
-5. **Confirm with `lean_verify`** that the theorem you *named* is the one that got
-   proved, and that nothing leans on `sorry` or an unintended axiom. A bare
-   `lake env lean` exit code does not answer this question — in Lean 4.35 a file
-   full of `sorry` exits 0.
-6. Still open: record the obligation precisely (goal state, the retrieval calls
-   and strategies tried, why each failed), mark it OPEN, and downgrade the parent
-   claim to `PARTIAL`.
+1. Retrieve the exact declaration, namespace, source and signature from the
+   bundled libraries or audited local modules; inspect every typeclass assumption.
+2. Read the actual goal and diagnostics. Try distinct proof-producing tactics
+   available in that base, using jointly budgeted multi-attempt tools if supported.
+   Unavailable third-party automation is not permission to import its library.
+3. Split the goal into local `have` statements and prove every branch and bridge.
+4. Write missing definitions faithfully and prove missing lemmas from the permitted
+   base. Do not use temporary `sorry`/`admit`, new axioms or assumed conclusions.
+   Extra instance/structure assumptions need a proved instantiation for the
+   original objects before the original claim can close.
+5. Compile final pinned inputs; obtain the named theorem's diagnostics, complete
+   per-declaration `#print axioms` evidence and actual import closure. Use
+   `lean_verify` when available as additional evidence, followed by independent
+   statement-fidelity review. Follow evidence-rules.md for coverage and axiom origin.
+6. If still open, record the precise goal, retrieved sources, attempted methods and
+   diagnostics, mark the obligation OPEN and the parent PARTIAL, and continue
+   authorized target-preserving work or checkpoint under the existing stop rules.
 
 ## Forbidden moves
 
-- silently leaving `sorry` in place;
-- weakening the statement until it compiles;
-- switching to a different, easier proposition;
-- declaring success without a compile;
-- editing the original statement instead of the Lean statement;
-- relaxing a channel threshold to make a failing check pass;
-- writing a lemma or instance name with no retrieval call or diagnostic behind it;
-- re-deriving a tactic-and-context failure already recorded in the failed-strategy
-  memory.
+- importing Mathlib or another third-party library, including through wrappers;
+- introducing custom axioms, holes, native_decide or compiler-trust shortcuts;
+- assuming the result through hypotheses, instances, definitions or structure fields;
+- skipping proof branches, dependency proofs, import/axiom audits or fidelity checks;
+- weakening the statement or replacing it with an easier or finite proposition;
+- declaring success from compilation alone or from an incomplete/legacy channel PASS;
+- editing the original statement or frozen checks to make a failing check pass;
+- writing a non-obvious lemma/instance name with no retrieved source or diagnostic;
+- repeating a recorded tactic-and-context failure without new information.
 
 
 ## Anti-fabrication summary

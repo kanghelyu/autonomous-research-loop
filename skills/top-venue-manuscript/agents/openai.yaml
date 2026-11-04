@@ -1,0 +1,6 @@
+interface:
+  display_name: "Top-venue manuscript"
+  short_description: "Turn finished results into a top-journal paper"
+  default_prompt: "Use $top-venue-manuscript to turn these established results into a submission-ready manuscript: claim hierarchy, front matter, roadmaps, notation ledger, evidence appendix, and a preservation receipt."
+policy:
+  allow_implicit_invocation: false

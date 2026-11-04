@@ -58,9 +58,9 @@ else
         printf '           fix: %s -m pip install sympy   (or a venv, then export AR_PYTHON=...)\n' "$PY"
     fi
     if "$PY" -c 'import numpy' >/dev/null 2>&1; then
-        ok "numpy present (only needed by the optional ar mathatlas surfaces)"
+        ok "numpy present (optional numerical helper)"
     else
-        warn "numpy absent: fine for the loop, needed only for ar mathatlas"
+        warn "numpy absent: optional; the core loop does not need it"
     fi
 fi
 

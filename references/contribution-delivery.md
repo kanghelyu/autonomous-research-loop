@@ -13,8 +13,12 @@ Bind the exact domain/quantifiers, method and different fallback, falsifying con
 independent reviewer, exclusive paths and real resource allocation. A helper needs a
 named consuming implication. An audit needs a particular uncertainty it can decide.
 Do not fill capacity with easy declarations, repeated samples or unchanged status prose.
+A task that only adds another member of an existing family is admitted only with that family's
+general-candidate test under [generalization](generalization.md); instances alone change no quantifier.
 
 Choose a ready frontier by consequence, dependency release, plausible novelty and cost.
+A fired family or escalation trigger outranks further instances of that family
+([generalization](generalization.md)).
 Preserve useful physical/provenance work and independent review while mathematical work
 runs. Use actual host capacity and count root/nested agents under that host's semantics;
 role names are not additional slots. Refill when useful inputs or workers become available.

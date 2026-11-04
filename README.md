@@ -6,6 +6,41 @@ selects planning, audit, execution or skill maintenance. Installation alone star
 Read [SKILL.md](SKILL.md) for mode selection and the policy routing map. Version metadata
 lives there; scientific progress and receiver adoption require separate receipts.
 
+## Research skill suite
+
+The repository root is the `autonomous-research-loop` engine. The companion research skills live
+under `skills/`; each is standalone, with its own `SKILL.md`, references and scripts. Install one by
+copying `skills/<name>/` into your agent's skills directory, or by pointing the skills directory at
+`skills/`.
+
+| skill | use |
+|---|---|
+| `arl-critical-audit` | environment preflight, audit gates and read-only corpus measurement for an ARL run |
+| `arl-window-watchdog` | decide whether a self-driving IDE window is genuinely working and take over if not |
+| `computation-audit` | design, run or audit a computation that supports a research claim, with provenance |
+| `exact-rational-instrument` | exact-arithmetic verdicts over a declared finite or rational domain |
+| `lean-kernel-evidence` | verify that a Lean 4 / Mathlib formalisation proves what it claims |
+| `literature-check` | verify a theorem, citation, notation translation or bounded novelty claim against sources |
+| `lwp-protocol` | freeze-before-claim protocol for a lightweight research unit |
+| `lwp-research-unit` | pointer to the LWP expert package and its four memorable checks |
+| `manuscript-integrate` | integrate a validated result, correction or referee response into a manuscript |
+| `math-paper-craft` | turn existing results or notes into a coherent research article |
+| `proof-audit` | adversarially audit a proof, derivation, diagram or theorem dependency |
+| `proofread-math` | conservative grammar, typography and notation proofreading for mathematical prose |
+| `publication-standard` | portable campaign output, admission and evidence contract |
+| `research-attempt` | one bounded proof, reduction, counterexample search or supporting computation |
+| `research-init` | initialize or migrate an AI-assisted research repository's agent architecture |
+| `research-program` | pursue or close out a research programme across several routes |
+| `research-retrospective` | reconcile claims, evidence and failed routes, then recommend next moves |
+| `research-state` | append-only ledger for claims, evidence revisions and research routes |
+| `standing-order` | admission and evidence discipline for a lightweight research unit |
+| `top-venue-manuscript` | turn an established body of results into a top-venue manuscript |
+
+`publication-standard` and `standing-order` are portable templates: fill their `<...>` placeholders
+from the campaign before the first round. The suite deliberately ships no campaign run records, no
+machine-specific absolute paths and no vendored third-party snapshots. The engine's `LOCAL.md` is
+created per host by `install/attach.sh` and is gitignored; see [workspace](workflow/workspace.md).
+
 ## One canonical engine
 
 Use `$ARL_WORKSPACE`, default `$HOME/ARL`. Attached skills resolve to that complete tree;
@@ -42,6 +77,10 @@ Read detailed workflow sections only when the phase router requests them.
   user's requested granularity for a new/incomplete goal. Reuse an adequate existing goal.
 - [Research planning](references/research-planning.md) develops one current campaign plan,
   mathematical and physical dependency spines, routes, acceptance and useful failure tests.
+- [Generalization](references/generalization.md) owns the trigger that turns accumulated
+  instances into one stated general candidate, with its test and its escalated route.
+- [Technique transfer](references/technique-transfer.md) owns the bounded pass that finds a
+  published method for a stalled implication, with its hypotheses, mapping and adaptation test.
 - [Autonomous execution](references/autonomous-execution.md) owns scope, bootstrap,
   persistent continuation, manual stop, whole-plan closeout and real host interruptions.
 - [Evidence rules](references/evidence-rules.md) distinguish finite/universal, exact/approximate,
@@ -49,7 +88,7 @@ Read detailed workflow sections only when the phase router requests them.
 - [Parallelism](workflow/parallelism.md) owns the ready frontier, actual aggregate agent
   slots, exclusive writers, independent review, joint resource allocation and launch receipts.
 
-MASA is one campaign in the long-term automatic-research programme. Its scientific plan
+A campaign is one line of work in the long-term research programme. Its scientific plan
 does not replace the ultimate goals of future topics. Continuous execution closes only on
 manual user stop or acceptance of every authorized original/added plan obligation.
 
@@ -72,7 +111,7 @@ must join children and must not daemonize or create detached child sessions.
 ## GPU computation
 
 [GPU workload selection](references/gpu-compute.md) guides useful numerical offload,
-including RTX 3080 Ti, while exact proofs retain their evidence requirements.
+including consumer CUDA GPUs, while exact proofs retain their evidence requirements.
 `scripts/gpu_probe.py` checks hardware and the selected interpreter; `--smoke` explicitly
 runs a tiny synchronized CUDA operation. A smoke pass establishes backend operation only.
 `scripts/gpu_job.py` runs an already-admitted foreground command under a shared Linux
@@ -104,7 +143,6 @@ match or an open GUI. Supervision cannot override the scientific plan or seize l
 
 `references/pitfalls.md`, `workflow/lessons.md`, `references/author-relaxation.md`, replay
 records and dated LOCAL sections preserve source-bound history. They are not competing
-live resource or stop policies. The optional [MathAtlas bridge](references/mathatlas.md)
-retains its vendored governance and does not enter scientific verification.
+live resource or stop policies.
 
 All documents are English; original identifiers, notation and source evidence are retained.

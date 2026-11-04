@@ -161,9 +161,18 @@ ROLES = {
         "never": ["write Lean without a retrieval call or a compiler diagnostic behind "
                   "every lemma name",
                   "weaken the statement to make it compile", "sorry", "a custom axiom",
+                  "Mathlib or third-party imports, including through wrappers",
+                  "hide an unproved conclusion in hypotheses, instances or structure fields",
+                  "native_decide or another compiler-trusting proof shortcut",
                   "claims.jsonl", "any verdict"],
         "max_turns": 80,
-        "note": "inspect the tools actually available. Prefer a warm Lean LSP for "
+        "note": "read references/evidence-rules.md: start only from the pinned Lean "
+                "toolchain's bundled libraries. Require complete end-to-end formalisation "
+                "of the original target with no unproved extra premises; conditional "
+                "theorems and checked fragments cannot count as completion. Prove missing dependencies, audit the "
+                "complete actual import closure and per-declaration axiom sets, and retain "
+                "unclosed obligations as OPEN/PARTIAL. Legacy channel PASS alone does not "
+                "meet this contract. Inspect the tools actually available. Prefer a warm Lean LSP for "
                 "retrieval, goal/diagnostic feedback and parallel tactic trials when "
                 "supported. Local source search plus bounded `lake env lean` feedback "
                 "is valid when LSP is unavailable; independent milestone compiles may "

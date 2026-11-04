@@ -313,21 +313,31 @@ def progress_key(ledger: dict) -> str:
 
 
 STRATEGY_LADDER = [
-    "`exact?` / `apply?` / `rw?` -- let Lean find the existing Mathlib lemma.",
-    "`aesop` / `simp` / `omega` / `norm_num` / `positivity` / `linarith` automation.",
+    "Read references/evidence-rules.md: use only the pinned Lean distribution libraries "
+    "and audited local definitions/proved lemmas; no Mathlib or third-party imports, even transitively.",
+    "Complete the entire original target and all prerequisites/bridges, with no unproved extra "
+    "premises. An unconditional target C is not completed by H -> C until H is proved and C exported. "
+    "Return a reproducible full source closure, not only selected checked fragments.",
+    "Retrieve the exact lemma and its source/signature from that permitted closure.",
+    "Read actual goals; try proof-producing tactics available in the bundled toolchain. "
+    "Every result must pass the kernel; no native_decide or compiler-trust shortcuts.",
     "`#check` / `exact?` to pin down the exact lemma name and its typeclass assumptions; "
     "a missing instance is a frequent cause of failure.",
     "Split the goal into local `have` statements and close them one at a time.",
-    "If the definition or lemma is absent from Mathlib, write it from scratch: give a minimal "
-    "`def` / `structure` / `instance`, then prove the lemmas you need. Definitions may NOT use "
-    "`sorry` (otherwise the statement is meaningless); lemmas may temporarily, but every one "
-    "must be discharged before the claim counts.",
+    "If the definition or lemma is absent from the bundled base, write it from scratch: give a faithful "
+    "`def` / `structure` / `instance`, then prove every needed lemma without axioms or temporary "
+    "sorry/admit. Prove any required instantiation; do not assume the conclusion in a field or hypothesis.",
+    "Compile final pinned inputs, audit actual transitive module origins and per-declaration "
+    "axiom sets, and obtain independent statement-fidelity review; legacy channel PASS alone is insufficient.",
     "Still open: record the obligation precisely (goal state, strategies tried, why each failed), "
     "mark it OPEN, and downgrade the parent claim to PARTIAL.",
 ]
 
 FORBIDDEN_MOVES = [
-    "silently leaving `sorry` in place",
+    "using `sorry` / `admit`, custom axioms, native_decide or other unverified proof shortcuts",
+    "importing Mathlib or third-party libraries, directly or through a local module or prebuilt artifact",
+    "assuming a missing theorem through new hypotheses, instances or structure fields",
+    "skipping a dependency proof, import/axiom audit or fidelity check to save effort",
     "weakening the statement until it compiles",
     "switching to a different, easier proposition",
     "declaring success without a compile",

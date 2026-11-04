@@ -58,6 +58,14 @@ registering nothing: it looks like work.
    afterwards, the gaps section becomes a list of excuses; written now, it is a
    specification.
 
+## Families of claims
+
+If the question is one member of a family of same-shape results, the claim set carries either the
+general statement at its honest grade, or a written reason the general statement is not available.
+A general candidate enters the plan as an OPEN route with a falsifier and one decisive test; it is
+never registered as a verified claim, and an additional instance `k+1` is not registered without
+that test (`references/generalization.md`).
+
 ## The kind must match the words
 
 `kind` is not a label you attach after writing the statement; it is a commitment

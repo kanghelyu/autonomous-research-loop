@@ -17,7 +17,7 @@ import gpu_probe as g
 
 class ProbeTests(unittest.TestCase):
     def test_inventory(self):
-        p = subprocess.CompletedProcess([], 0, 'GPU-test, RTX 3080 Ti, 12288, 10000, 595.99.02\n', '')
+        p = subprocess.CompletedProcess([], 0, 'GPU-test, Example GPU, 12288, 10000, 595.99.02\n', '')
         with patch.object(g.subprocess, 'run', return_value=p):
             self.assertEqual(g.inventory()['devices'][0]['free_mib'], 10000)
 

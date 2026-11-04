@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mathematical Paper Craft"
+  short_description: "Develop precise, coherent mathematical research articles"
+  default_prompt: "Use $math-paper-craft to turn my existing results and proofs into a complete English research article for the intended journal, preserving theorem strength and identifying unresolved issues."

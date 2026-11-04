@@ -8,7 +8,7 @@ rules. Scientific scope, acceptance, user stops and the no-Lean instruction rema
 
 ## The only narrative target
 
-On the current host: `D:/ARL/RESEARCH-RECORD.md`. Never select a campaign- or agent-specific
+Default: `$ARL_WORKSPACE/RESEARCH-RECORD.md`, or the path in `ARL_RESEARCH_RECORD`. Never select a campaign- or agent-specific
 copy. `ARL_RESEARCH_RECORD` is permitted only for an explicitly authorized host mapping;
 all agents on that host must resolve the same shared file. Isolated software tests may
 use a temporary record that is not a research record or deliverable.

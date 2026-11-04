@@ -16,7 +16,7 @@ Machine observations and proposed memory budgets belong in LOCAL.md.
 | Fixed-width integer or finite-field enumeration | Offload only with proven range/overflow bounds and independently validated modular arithmetic; ordinary floating-point kernels are not exact arithmetic. |
 | Lean elaboration/kernel checking, arbitrary-precision rationals, general SymPy elimination, branch-heavy small searches | Keep on CPU unless a specific implemented GPU algorithm demonstrates benefit and preserves semantics. |
 
-For MASA-style work, batches of commutators, norms and spectral diagnostics or numerical
+For density-matrix and commutator-heavy work, batches of commutators, norms and spectral diagnostics or numerical
 parameter screening can be useful GPU candidates. Exact locus classification, rational
 extrema and prose-to-Lean fidelity still need their original evidence path. Never discard
 regions or candidates solely because an uncertified numerical filter labels them impossible.
@@ -155,7 +155,7 @@ coordinator decision; the helper performs no hidden retry or research scheduling
    Use an existing compatible CuPy, PyTorch, JAX or specialized solver environment where
    available. Consult its current official support documentation when choosing packages;
    do not change system drivers or shared environments as an implicit research prerequisite.
-2. On RTX 3080 Ti, verify backend support for compute capability 8.6/sm_86. Its 12 GB
+2. On a 12 GB consumer GPU, verify backend support for compute capability 8.6/sm_86. Its 12 GB
    memory makes bounded batches and device-resident reuse preferable to oversized arrays.
    A batch may be limited by a solver's workspace rather than by the input arrays: measured
    2026-10-08, batched FP64 `torch.linalg.eigvalsh` requested about 0.518 MiB *per batch

@@ -46,8 +46,7 @@ logs alone and are **collision-free by construction**: every key carries its row
 ordinal — `r0` for the root, `d<NNNN>`/`x<NNNN>` for the Nth row of the dispatch and
 provenance logs, and `c<NNNN>:<claim id>` for a claim. The claim branch needs the
 ordinal because a claim's own `id` is **not unique within a run**: two corpus runs
-repeat claim ids (`ar-run-masa-independent-lean-audit` and
-`ar-run-masa-pair-locus-finer-axis-grid`, each 6 claim rows over 4 distinct ids), so a
+repeat claim ids (each 6 claim rows over 4 distinct ids), so a
 key of the form `c:<id>` would **drop rows while the node count still agreed**. The
 number of rows the ordinal disambiguated is printed per run as
 `claim_key_collisions_resolved`, with the colliding ids as a member set.
@@ -463,7 +462,7 @@ human, so the machine proposes and the ratification is recorded.
   challenger that would visit an unrecorded branch scores identically to one that
   would not (§5). The pool is the incumbent's reachable set by construction.
 - **The engine's numbers are not the paper's.** The pool here is **372** trees of **≤ 43**
-  nodes (seven runs exceed 31; the largest is `ar-run-masa-certificate-attack` at 43 —
+  nodes (seven runs exceed 31; the largest is `run-example` at 43 —
   printed by `ar replay corpus`); the paper reports hundreds of thousands of
   propose–evaluate cycles. No comparison of magnitudes is made, and none is meaningful.
 - **The round/batch dimension is derived, not recorded** (§6).

@@ -221,7 +221,7 @@ but it is recorded as a shrink, with the issue that names what was not answered.
 campaign does not make a theorem unconditional: the target's hypothesis disappears only
 when the runs that discharge it have closed, not when the campaign around them has.
 
-## 9. Two clauses of the battery a lane reads wrong (landed from `2027-10-12-masa-pnorm-band`)
+## 9. Two clauses of the battery a lane reads wrong (landed from `run-example`)
 
 **The falsification channel cannot make a claim verified.** `counterexample_search` is
 deliberately outside the set of channels that satisfy the battery's independent requirement: it
@@ -272,3 +272,9 @@ faster than it produces results, so an empty `CLAIMED/` feels like failure and a
 progress. Neither is evidence. The only thing that distinguishes a substance-bearing wave from a
 residue-closing one at launch time is the `Moves:` line, which is why the freeze template requires it
 and why a wave that cannot fill it should not be launched.
+
+The queue-level counterpart of that drift is owned by
+[generalization](../references/generalization.md): a wave that adds another instance to a family while
+no family-level implication moved is the same defect the `Moves:` line refuses. Escalating the family,
+or transferring a published technique into a stalled route, is a legitimate answer to "what makes this
+wave worth running"; another instance is not.

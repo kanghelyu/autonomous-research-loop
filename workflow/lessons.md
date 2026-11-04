@@ -21,8 +21,8 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
 | `Matrix.trace_sum` does not fire under a `∑` with `rw` | the goal stays stuck at "trace of a sum" | `simp only [Matrix.trace_sum]` |
 | `simp` returns the **un-normalised goal without an error** when it hits its step limit | looks exactly like "a missing lemma" | trim the simp set; isolate the identity in a scratch file first (two minutes there beat several blind recompiles) |
 | an inequality that holds **only by integrality** (`|S| < n ⟹ |S| ≤ n-1`) is unreachable for `linarith` over ℝ | `linarith` fails, or the statement gets weakened into something provable but wrong | prove it in `Nat` (`omega`) and cast once with `exact_mod_cast`; `Nat.cast_sub` must be rewritten in the **hypotheses** as well as the goal, or the arithmetic sees two forms |
-| `Function.update_same` / `Function.update_noteq` **do not exist** under those names in this Mathlib; they are `Function.update_self (a) (v) (f) : update f a v a = v` and `Function.update_of_ne (h : a ≠ a') (v) (f) : update f a' v a = f a` | a `∃`-witness built with `Function.update` fails to elaborate, and the error reads as a missing binding | use the two names above; note `update_of_ne` wants `a ≠ a'` in that order (`i ≠ j`, not `j ≠ i`). Cost one compile round in run `2026-10-03-masa-onebody` |
-| the `∑ i in s, f i` binder is **not parsed** in some files of this workspace, while `∑ i, f i` and `∑ i ∈ s, f i` are | `unexpected token 'in'; expected ','` at the `in`, which reads like a syntax error in the *body* | write the sum over the whole index type and move the `if` inside the summand (`∑ i, (if i = j then 0 else m i ^ 2)`) instead of using `Finset.sum_erase_add`. Cost one compile round in run `2026-10-03-masa-onebody` |
+| `Function.update_same` / `Function.update_noteq` **do not exist** under those names in this Mathlib; they are `Function.update_self (a) (v) (f) : update f a v a = v` and `Function.update_of_ne (h : a ≠ a') (v) (f) : update f a' v a = f a` | a `∃`-witness built with `Function.update` fails to elaborate, and the error reads as a missing binding | use the two names above; note `update_of_ne` wants `a ≠ a'` in that order (`i ≠ j`, not `j ≠ i`). Cost one compile round in run `run-example` |
+| the `∑ i in s, f i` binder is **not parsed** in some files of this workspace, while `∑ i, f i` and `∑ i ∈ s, f i` are | `unexpected token 'in'; expected ','` at the `in`, which reads like a syntax error in the *body* | write the sum over the whole index type and move the `if` inside the summand (`∑ i, (if i = j then 0 else m i ^ 2)`) instead of using `Finset.sum_erase_add`. Cost one compile round in run `run-example` |
 | `if_pos` / `if_neg` are deprecated (warnings, not errors) in this Mathlib | the compile is noisy and a strict-lint setup would stop | `ite_eq_left` / `ite_eq_right` |
 
 ## The engine's conventions
@@ -35,11 +35,11 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
 | `ar exec` requires the artifact script to write `$AR_OUT` | the artifact is silently absent (`wrote_output=False`) | write to `os.environ["AR_OUT"]` |
 | a driver that `cd`s and then calls `ar` by a relative path | whole stretches of the phase chain silently do not run | call `sh "$WS/scripts/ar"` by absolute path |
 | the HYPOTHESIS phase without its `ar lit` pass | G2 refuses | record every phase's `ar lit` before closing its gate |
-| `ar finish` **fixes** the terminal state at the moment it runs, and G7 is derived from `anchor.json` | a run whose claims all pass but whose discharge (`ar anchor --met`) is recorded *after* `ar finish` is written down as `PARTIAL` and stays that way until `ar finish` is run again (demonstrated by run `2026-09-30-masa-maxrelation`: PARTIAL -> `--met` -> re-`finish` -> SOLVED) | order: `ar anchor --met` -> `ar finish` -> `ar render`; if the order was already broken, re-run `ar finish` (it recomputes via `decide_terminal`) |
+| `ar finish` **fixes** the terminal state at the moment it runs, and G7 is derived from `anchor.json` | a run whose claims all pass but whose discharge (`ar anchor --met`) is recorded *after* `ar finish` is written down as `PARTIAL` and stays that way until `ar finish` is run again (demonstrated by run `run-example`: PARTIAL -> `--met` -> re-`finish` -> SOLVED) | order: `ar anchor --met` -> `ar finish` -> `ar render`; if the order was already broken, re-run `ar finish` (it recomputes via `decide_terminal`) |
 | the Lean channels return **SKIP**, not FAIL, when mathlib is not discovered — and `find_mathlib()` does not look in `~/lean-mathlib4` | a battery run reports every claim `verified` at a *reduced* scope (`finite`), with nothing red; `G7` is the only guard | set `AR_MATHLIB`/`AR_LAKE` explicitly, or invoke the engine through the bundle's `ar-linux`, which now resolves all four and prints each substitution on stderr: `export AR_MATHLIB="$HOME/lean-mathlib4" AR_LAKE="$HOME/.elan/bin/lake"`. **The cause is not merely "a non-interactive shell does not source `~/.bashrc`"** — it is that `~/.bashrc` *returns* at its own head (`case $- in *i*) ... *) return`), so this host's exports at its line 118, and `setup-linux.sh`'s step 5 which writes them below that return, are both unreachable from any shell an agent runs. Re-run `ar verify` and check that `lean_kernel=PASS`, not `SKIP`
-| `AR_PYTHON` unset silently disables **every symbolic channel** | the engine takes whichever `python3` is first on `PATH`; here that is `~/.workbuddy/binaries/python/versions/3.13.12/bin/python3`, which has no `sympy`, so `ar` warns once and every identity claim stays `open` — and a run with an `open` claim cannot reach a terminal state, so an end-to-end fixture reads as broken engine code rather than as an unset variable (measured 2026-09-25: `install-check.sh` 13 passed / 4 failed with nothing exported, 20 passed / 1 failed with the four supplied; two of those four failures were this one cause) | export `AR_PYTHON=/usr/bin/python3` (3.14, sympy 1.14.0 and numpy present), or invoke through `ar-linux`, which probes for sympy instead of trusting `PATH` |
+| `AR_PYTHON` unset silently disables **every symbolic channel** | the engine takes whichever `python3` is first on `PATH`; that interpreter may have no `sympy`, so `ar` warns once and every identity claim stays `open` — and a run with an `open` claim cannot reach a terminal state, so an end-to-end fixture reads as broken engine code rather than as an unset variable (measured 2026-09-25: `install-check.sh` 13 passed / 4 failed with nothing exported, 20 passed / 1 failed with the four supplied; two of those four failures were this one cause) | export `AR_PYTHON=/usr/bin/python3` (3.14, sympy 1.14.0 and numpy present), or invoke through `ar-linux`, which probes for sympy instead of trusting `PATH` |
 | `ar exec --script` resolves the path against the **caller's** cwd, not the run root | `exit=2`, `wrote_output=False`, and then a `FileNotFoundError` from the provenance layer | pass an absolute script path |
-| dispatch lines are keyed to the phase the run is **in** when they are recorded, and a phase's gate checks its own key | roles recorded "early" (while still in the previous phase) leave the gate refusing with "the roles the plan asks for in the X phase were neither dispatched nor declared inline", although they were recorded minutes earlier (cost two gate refusals across runs `2026-09-30-masa-maxrelation` and `2026-10-01-masa-critical-tie`) | record each phase's roles **after** `ar phase --to <that phase>`; if the gate already refused, move back with `ar phase --to <that phase>`, re-record, close the gate, and advance again |
+| dispatch lines are keyed to the phase the run is **in** when they are recorded, and a phase's gate checks its own key | roles recorded "early" (while still in the previous phase) leave the gate refusing with "the roles the plan asks for in the X phase were neither dispatched nor declared inline", although they were recorded minutes earlier (cost two gate refusals across two measured runs) | record each phase's roles **after** `ar phase --to <that phase>`; if the gate already refused, move back with `ar phase --to <that phase>`, re-record, close the gate, and advance again |
 
 ## Method
 
@@ -63,22 +63,21 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
 - **`linarith` cannot multiply by a variable.** A step like "multiply `J^2 adj(S) = h^2 |S|` by
   `n`, then use `h^2 n = J^2 (n-1)`" must be written as a `calc` chain of `ring`/`rw` steps, and
   the resulting equality `J^2 * X = J^2 * Y` is cancelled with `mul_left_cancel₀ (ne_of_gt hJ2)`.
-  Cost a compile round in run `2026-10-01-masa-critical-tie` (and is the third nonlinear
+  Cost a compile round in run `run-example` (and is the third nonlinear
   cancellation to cost one in this project).
 - **A `≠` goal cannot be rewritten like an equation.** `rw [hlin] at hcon` fails when `hcon` is a
   `≠` hypothesis or the goal is `a ≠ b`; the difference form is what the lemmas match. Go through
   `sub_eq_zero` (`have hsub : a - b = 0 := sub_eq_zero.mpr hcon`, rewrite in `hsub`, and close with
   `sub_eq_zero.mp`), or `rw [ne_eq, sub_eq_zero]`. Cost three rounds in run
-  `2026-10-02-masa-thin-exception`.
+  `run-example`.
 - **"Avoid finitely many values" has a one-line proof.** For a finite `F : Finset ℝ` and `δ > 0`,
   `∃ s, 0 < s ∧ s < δ ∧ s ∉ F` follows from `Set.Ioo_infinite` plus `Set.Finite.subset` by
   contradiction. Prefer it to `Finset.min'` over the positive elements: `min'`'s nonemptiness
   argument is not interchangeable with a membership witness, and the avoidance form is what a
   generic-perturbation argument actually needs (it is `exists_pos_lt_notMem` in the run
-  `2026-10-02-masa-thin-exception`'s file).
+  `run-example`'s file).
 - **A numeric check's teeth must be shown to fire on the case where the phenomenon is absent.**
-  Three runs in a row now (`2026-10-02-masa-thin-exception`, `2026-10-03-masa-onebody`,
-  `2026-10-04-masa-rh-skeleton`) the first version of the numeric channel passed while one of its
+  Three measured runs in a row, the first version of the numeric channel passed while one of its
   "teeth" was structurally unable to bite: a predicate that skipped the very site it was asked
   about, a sub-count that relied on random sampling landing within `1e-9` of a maximum in dimension
   three (it never does), and an inflated-constant test whose violating direction was *sampled* —
@@ -92,7 +91,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
 - **`linarith` cannot cancel a positive factor either.** `c * rho <= 0` with `c > 0` does not give
   `rho <= 0` by `linarith` alone (the cancellation is a multiplication); use
   `le_of_mul_le_mul_left h (by positivity)` — same wall as the "`linarith` cannot multiply by a
-  variable" entry above, cost one round in `2026-10-04-masa-rh-skeleton`.
+  variable" entry above, cost one round in `run-example`.
 - **Registered declarations must be self-contained: no section variables.** The statement extractor
   reads the *source text* of a declaration, so binders that come from a `variable` command never
   reach the claim's statement, and the claim is registered with a statement that is not the
@@ -102,21 +101,21 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   *before* the docstring, not after it. Two more toolchain details from the same file: the adjoint
   notation `ᴴ` is `scoped`, so `open scoped Matrix` comes first, and a `trans` step's sub-proofs go
   in the order (target = left, right = target), not the reverse. Cost four compile rounds in run
-  `2026-10-07-masa-ecv`; the false verdict of the old habit is a claim whose registered statement
+  `run-example`; the false verdict of the old habit is a claim whose registered statement
   silently lacks the ambient binders of its declaration.
 - **A teeth family must actually violate its hypothesis.** Two copies of one idempotent are not a
   non-orthogonal pair in any way the map can feel: `p_1 = p_2 = E_11` makes the map `2·(projection)`,
   which is still bimodular, so the "teeth" residual is exactly zero. Check each teeth family by
   reading its residual before shipping it — here `p_1 = E_11`, `p_2 = E_11 + E_12` (idempotent, of
   trace one, `p_1 p_2 ≠ 0`) gives `0.86`. Third application of the teeth discipline in this project
-  and the first where the teeth themselves were the defect: run `2026-10-07-masa-ecv`.- **An ambient space that only *looks* compact.** In a drop/genericity proof one reaches for
+  and the first where the teeth themselves were the defect: run `run-example`.- **An ambient space that only *looks* compact.** In a drop/genericity proof one reaches for
   `isCompact_univ` + `IsCompact.of_isClosed_subset`; that is wrong the moment the ambient space is
   `ι → ℝ × ℝ` (a function space over a non-compact codomain — `ℝ` is not compact). Compactness has
   to come from the *admissible set*: here `isCompact_pi_infinite` with the disk
   `Icc(-1,1) × Icc(-1,1)` per site, so the product of disks is compact by Tychonoff on a finite
   index set and the closed admissible subset inherits it. The false verdict of the habit is a
   "minimum on a compact set" for a set that is not compact — the minimum may not exist at all.
-  Cost one compile-failing draft and a rewritten compactness paragraph in run `2026-10-08-masa-rh-graph`.
+  Cost one compile-failing draft and a rewritten compactness paragraph in run `run-example`.
 - **Derive the margins from strictness; never assume them on top of it.** When an anchored question
   asks for a strictly positive per-site margin *and* a unique strict maximiser, the two are not
   independent: the single-flip identities (`V(S+{i}) - V(S) = A_i(S) - b_i` and the erase form) turn
@@ -125,7 +124,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   every channel — the defect is invisible to the battery because the claim is *true*, just weaker.
   Two lines of Mathlib (`Finset.sum_insert` + `Finset.mem_erase`) materialise the identities; do it
   before registering, and let the teeth show what a vanishing margin costs. Caught in the claim's
-  `gaps` in run `2026-10-08-masa-rh-graph`, at the cost of one prototype rebuild.
+  `gaps` in run `run-example`, at the cost of one prototype rebuild.
 - **Self-contained registered declarations have a lower bound: user definitions that call each
   other.** The rule "no section variables in a registered declaration" is about the statement text
   the extractor reads. Applying it to *every* declaration in the file breaks on a different wall:
@@ -137,7 +136,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   docstring), close the section, and write only the registered claims with their own binders. If the
   claims must stay inside the section, record in the claim text that the ambient binders come from
   the section — otherwise a reader of `claims.jsonl` sees free `ι, κ`. Cost two full attempts in run
-  `2026-10-08-masa-rh-graph`; the engine's own channels pass either way, which is why it is a
+  `run-example`; the engine's own channels pass either way, which is why it is a
   *recording* defect rather than a verification one (issue ISSUE-1 of that run, engine layer).
 - **Historical resource interpretation, superseded:** the one-Lean-worker recommendation
   in this entry was corrected by the shared-mmap measurement below. Current admission follows
@@ -162,7 +161,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   numeric or counterexample channel cannot wire it per claim: adding the field moves the hashed
   criteria, which is the one move the freeze exists to catch. Decide the whole channel spec at
   `HYPOTHESIS`, or record the numeric evidence at run level with `ar exec --artifact ID` and say in
-  the review and the deliverable that it is run-level. Cost run `2026-10-09-masa-ce-unique` its
+  the review and the deliverable that it is run-level. Cost run `run-example` its
   per-claim numeric channel; the criterion's wording ("a numeric channel") then had to be reported
   as a wording gap rather than quietly reinterpreted.
 - **Attribute compiler errors to generated replicas by line range, not by searching the message for
@@ -171,10 +170,10 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   statement, because Lean's messages quote line numbers and goal states, not declaration names. That
   is the exact inverse of the truth and it would have produced the verdict "all four claims are
   trivially provable". Record each replica's line span when the file is generated and attribute
-  errors by range; the corrected probe in run `2026-10-09-masa-ce-unique` reports no weak tactic
+  errors by range; the corrected probe in run `run-example` reports no weak tactic
   closing any statement.
 - **Check the *shape* of a Mathlib lemma, not just its existence.** A predicate being present does
-  not mean the corollary you need is reachable. Run `2026-10-11-masa-forest` needed "an acyclic graph
+  not mean the corollary you need is reachable. Run `run-example` needed "an acyclic graph
   on `k` vertices spans at most `k-1` edges, on every vertex subset". Mathlib carries
   `SimpleGraph.IsAcyclic`, `IsAcyclic.induce`, `IsAcyclic.isTree_connectedComponent` and
   `IsTree.card_edgeFinset` (each *component* of an acyclic graph is a tree with `#V-1` edges), but
@@ -193,10 +192,10 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   — i.e. the run carries a criterion that does not mention any of its claims, and no gate in the chain
   notices. Recovery is to re-register with absolute paths and re-freeze *before* `ar verify`. Always
   pass absolute paths to `--json`, and always run `ar dispatch --check` immediately after the freeze.
-  Found in run `2026-10-11-masa-forest`; the same ordering trap as the channel-spec lesson above.
+  Found in run `run-example`; the same ordering trap as the channel-spec lesson above.
 - **`if_pos`/`if_neg` are deprecated in this Mathlib; use `ite_eq_left`/`ite_eq_right`.** A file that
   splits `if` conditions by hand (which the edge-count and vertex-functional manipulations do a lot)
-  collects one deprecation warning per use — twenty of them in run `2026-10-11-masa-forest`'s first
+  collects one deprecation warning per use — twenty of them in run `run-example`'s first
   draft — and the run's standard is zero warnings. Also place `omit` per declaration by inspecting
   what that declaration actually uses: `ecount` needs `DecidableEq ι` but not `Fintype ι`, `gfun` the
   reverse, and a lemma with no `ι` at all needs all three omitted, or the unused-section-variable
@@ -207,7 +206,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   domain type (`Fin 3 → ℝ`), and the failure surfaces far away as "function expected at y but this
   term has type Fin 3" — pointing at the first use of `y i`, not at the `ext`. Use
   `refine LinearMap.ext fun y => ?_` when the goal is an equality of linear maps. Cost run
-  `2026-10-12-masa-dim` several compiles; the misleading error is what makes it expensive.
+  `run-example` several compiles; the misleading error is what makes it expensive.
 - **A `where`-defined `LinearMap`'s structure literal is not unfolded by `simp only [P]`.** After
   `refine LinearMap.ext fun y => ?_` the goal is `{ toFun := fun y => ... } y = { toFun := ... } y`,
   and neither `simp only [P]` nor `simp only [P, LinearMap.coe_mk, AddHom.coe_mk]` reduces it (the
@@ -221,10 +220,10 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   `Finset.sum_congr` fails with a type mismatch that does not mention the rewrite. The fix is not
   `nth_rewrite` or `conv` but a different proof: `Finset.exists_ne_zero_of_sum_ne_zero` on the squared
   length gives a coordinate where the vector is nonzero, and cancelling there is shorter and immune to
-  the scope problem. Found in run `2026-10-12-masa-dim`.
+  the scope problem. Found in run `run-example`.
 - **`mul_le_mul`'s third argument is the nonnegativity of the *left* factor of the product bound, and
   elementary scalar facts an arithmetic prover will not find must be named.** Three separate stumbles
-  in run `2026-10-13-masa-composite`, all of the same shape: (i) `nlinarith` does not discover the
+  in run `run-example`, all of the same shape: (i) `nlinarith` does not discover the
   square-of-a-sum splitting `(A+B)^2 <= 2A^2 + 2B^2` from nothing — supplying `sq_nonneg (A - B)`
   makes it immediate; (ii) `mul_le_mul a b c d : a * c <= b * d` requires `c` and `b` nonnegative in
   that order, and the first draft had the two nonnegativity proofs swapped, which fails with an
@@ -234,7 +233,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   inequality is used more than once, state it as a named `have` with the exact form the prover needs,
   rather than expecting the prover to assemble it from the hypotheses.
 - **A numeric-channel check that never fires is not a check, and random sampling is not a way to
-  reach a measure-zero family.** The C2 check of run `2026-10-13-masa-composite` was written as a
+  reach a measure-zero family.** The C2 check of run `run-example` was written as a
   sample over random coupling directions, testing the transverse case `c . u = 0` — which random
   pairs essentially never satisfy. The first run reported a sentinel `-1e9` with a count of zero, i.e.
   a green light from a check that examined nothing. This is the *third* occurrence of the same defect
@@ -244,7 +243,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   make `pass` require a positive count. Any check whose family is defined by an equality constraint
   must be *constructed*.
 - **A reused numeric script carries the *previous* run's epistemic state in its prose.** Run
-  `2026-10-16-masa-reduction` closed the very reduction whose conclusion run `2026-10-14-masa-rh-general`
+  `run-example` closed the very reduction whose conclusion run `run-example`
   had checked only numerically, and it first reused that run's `rh_general_check.py` unchanged — whose
   `boundary` field still said "the reduction is NOT kernelized in this run". That sentence was true of
   the earlier run and false of this one, so the artifact would have *disclaimed* the claim the run
@@ -253,7 +252,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   the new claim set before recording the artifact. The same script is reused across a whole family of
   runs, so this will recur.
 - **`Finset.strongInductionOn` is the induction principle for a "peel until nothing is removable"
-  recursion, and the empty case is usually not free.** In run `2026-10-17-masa-cycle` the core of a
+  recursion, and the empty case is usually not free.** In run `run-example` the core of a
   set is reached by repeatedly deleting a site of degree at most one, and the motive is an inequality
   between surpluses. The induction must be on the *cardinality* (`Finset.erase_ssubset` gives
   strictness, `Finset.card_erase_of_mem` with `Nat.cast_sub` moves the cardinality drop to `ℝ`), not
@@ -265,7 +264,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
 - **Two identifiers that look standard and do not exist, or point the other way.** `Subset.refl` is
   not a name (the `⊆` on `Finset` has no `.refl` projection) — write the reflexivity as
   `fun x hx => hx`. And `le_of_not_lt` does not exist; from `h : ¬ 1 < a` to `a ≤ 1` the move is
-  `not_lt.mp h`. Both cost a compile each in run `2026-10-17-masa-cycle`, and both were caught in the
+  `not_lt.mp h`. Both cost a compile each in run `run-example`, and both were caught in the
   first `parallel_lean.sh` pass because the failure report prints the two errors directly.
 - **On `Fin n → ℝ` the inner-product instances do not resolve, so `Submodule.orthogonal` and the
   `⟪·,·⟫` notation are unavailable on the coefficient space; reach for the cross product instead.**
@@ -274,23 +273,23 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   dimension statement about a three-dimensional coefficient space does not typecheck at all. The route
   that does is `LinearAlgebra/CrossProduct.lean`: `dot_self_cross` and `dot_cross_self` put the cross
   product in the kernel, `cross_cross_eq_smul_sub_smul` plus `crossProduct_ne_zero_iff_linearIndependent`
-  put everything else in the line. Found in run `2026-10-18-masa-union`, where the orthogonal route
+  put everything else in the line. Found in run `run-example`, where the orthogonal route
   cost two compiles before it was abandoned. The general rule: when a statement is about a concrete
   `Fin n`-indexed space, check which instances are registered before choosing the abstract route —
   the abstract one may not exist on the type you have.
 - **The dot product's name is `dotProduct`, unqualified, and `v ⬝ᵥ w = ∑ i, v i * w i` by `rfl`.**
   `Matrix.dotProduct` is not a name (the constant is not in the `Matrix` namespace), and the notation
   `⬝ᵥ` is `dotProduct`. So a lemma bridging the dot product to the coefficient sum is `rfl`, not a
-  `simp` with a namespace-qualified name — the first attempt in run `2026-10-18-masa-union` used
+  `simp` with a namespace-qualified name — the first attempt in run `run-example` used
   `simp [Matrix.dotProduct]` and got "unknown constant" plus "`simp` made no progress".
 - **Compute an artifact's hash in the same command that writes the ledger's `outputs` line.** Run
-  `2026-10-17-masa-cycle` and then run `2026-10-18-masa-union` each mistyped a sha256 into
+  `run-example` and then run `run-example` each mistyped a sha256 into
   `ledger.py outputs`; the rendered `OUTPUTS.md` deduplicates by path and is correct, but
   `issues/registry.jsonl` keeps the superseded value with no marker. Two consecutive occurrences make
   this a workflow defect rather than one mistyping: the fix is to pipe `sha256sum` into the same
   invocation, never to retype the digest. The engine-side half (deduplicate the output event by
   `(id, path, artifact)`) is filed at layer `ledger`.
-- **A numeric channel's `pass` must assert its own sample count.** Run `2026-10-19-masa-generic`'s
+- **A numeric channel's `pass` must assert its own sample count.** Run `run-example`'s
   channel reported `pass: false` because its check D failed, which is the good outcome; but its
   `pass` condition never mentioned `TRIALS`, so a version of the same channel that silently sampled
   nothing would have been indistinguishable from one that sampled 200 instances. This is the general
@@ -305,14 +304,14 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   occurrences is evidence about the workflow rather than about any one run: the durable fix is a
   single shared generator for the model, and until it exists, the `ns >= 2` guard must be re-checked
   whenever a channel is copied between runs.
-- **Three API facts that cost compiles in run `2026-10-19-masa-generic`.** `Fintype (ι → Fin 3)` is
+- **Three API facts that cost compiles in run `run-example`.** `Fintype (ι → Fin 3)` is
   not synthesized from `[Fintype ι]` alone — `DecidableEq ι` is required (it comes from `Pi.fintype`).
   The lemma is `Fintype.piFinset_univ`, not `Finset.piFinset_univ`. And `Finset.sum_sub_distrib` does
   not see through a product: `∑ x, a x * (b x - c x)` must first be rewritten by
   `Finset.sum_congr`/`mul_sub`, or the whole thing done by `simp only [mul_sub,
   Finset.sum_sub_distrib, ...]`.
 - **A check whose claim is that a set is SMALL must report the size it found, not only an upper bound
-  it satisfied.** Run `2026-10-20-masa-thin`'s numeric channel asked that the grid tie count be at
+  it satisfied.** Run `run-example`'s numeric channel asked that the grid tie count be at
   most two, and on 200 random instances the count is *always zero* — so the check was a statement
   about the empty set and its `pass` was `true`. The claim it was supposed to corroborate is that the
   tie set is *finite*, and "finite" is satisfied by the empty set; the check therefore had to exhibit
@@ -321,7 +320,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   root that breaks the tie (`135` of `135`). This is the fifth occurrence of the same family of defect
   (runs 17, 21, 24, 30, 31) and the sharpest form of the rule: **an upper bound is satisfied by the
   empty set, so a check must report a member.**
-- **Two API facts that cost compiles in run `2026-10-20-masa-thin`.** `Finset.mem_ne_of_mem_erase` does
+- **Two API facts that cost compiles in run `run-example`.** `Finset.mem_ne_of_mem_erase` does
   not exist — the lemma giving `a ≠ b` from `a ∈ s.erase b` is `Finset.ne_of_mem_erase`. And
   `Set.Finite.biUnion` takes the indexed family *implicitly*: write `h.biUnion (fun i hi => hfin i hi)`
   rather than `h.biUnion T hfin`, which fails with "`T` has type `σ → Set ℝ` but is expected to have
@@ -361,7 +360,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   idle, CPU PSI 0.00. A "cool machine" complaint is a workload observation until `idle` and the
   governor state say otherwise.
 - **A representation that cannot express the object's ZERO makes every vanishing claim untestable.**
-  Run `2026-10-21-masa-poly`'s numeric channel represented a polynomial as a dictionary from monomials
+  Run `run-example`'s numeric channel represented a polynomial as a dictionary from monomials
   to coefficients and *kept* the entries whose coefficient had cancelled, so the zero polynomial was
   reported as non-zero and the check "with equal assignments the polynomial is zero" could not fire.
   The fix is to drop the cancelled monomials before returning, and the tooth that caught it is the
@@ -369,7 +368,7 @@ synthetic `.keep` activity and host-crash workarounds below are historical, inac
   set, and a container that keeps its trivial elements makes the zero element unrepresentable.** This
   is the fifth occurrence of the check-vacuity family (runs 17, 21, 24, 30, 31, 32).
 - **`∑ i, f i - g` does not extend the binder past the minus.** In `tiePoly` (run
-  `2026-10-21-masa-poly`) the field part was written `∑ i, (X ..)^2 - (X ..)^2` and the second term
+  `run-example`) the field part was written `∑ i, (X ..)^2 - (X ..)^2` and the second term
   fell *outside* the sum, giving "unknown identifier `i`" at the second occurrence. The sum's body must
   be parenthesized: `∑ i, ((X ..)^2 - (X ..)^2)`.
 - **`omit [Foo] in` goes BEFORE the docstring, not between the docstring and the declaration.** Written
@@ -403,7 +402,7 @@ equal to the cross term of the square). **Check, for every kernel attribution, t
 statement quantifies over** — a word like "general" is where a refutation hides.
 
 **3. An assembly run's conclusion can be weaker than the paper's wording.** Run
-`2026-10-23-masa-tie-unique`'s Z4 gives the inclusion of the exceptional set in the tie union **without**
+`run-example`'s Z4 gives the inclusion of the exceptional set in the tie union **without**
 restricting the pairs to the active labels; the theorem needed the restricted form, which is a three-line
 argument on top of Z2 and V3, not a kernel claim. The run recorded the gap as its ISSUE-2, which is what
 made the paper's proof honest. **An assembly claim that is *slightly* weaker than the target is the norm;
@@ -464,7 +463,7 @@ the probe overwrite the recorded baseline, and `probe_sensitivity` then compares
 and reports *"byte-identical under perturbation; suspected hardcoding"* for a script that computes
 honestly. **Use `--artifact <NAME>.probe` for the probe run** (ids ending `.probe` / `.rerun_a` /
 `.rerun_b` are ephemeral by design). Fixed in the runbook; recorded as ISSUE-3 of
-`2026-10-31-masa-two-qubit-coupled`.
+`run-example`.
 
 **2. The template's `roundtrip.informal` placeholder produces a false FAIL for the second wave in a
 row.** `roundtrip_compare` requires every numeral of `roundtrip.original_nl` to appear in
@@ -501,7 +500,7 @@ theorem is missing.**
 truncates a declaration at its first continuation line, so a signature split over two lines is read only
 in part — and the anchor check can then "pass" while verifying a fragment of the statement. **One-line
 signatures are an interface, not a style.** Filed at layer `engine` by
-`2026-11-03-masa-density-pullback` (its ISSUE-5); both runs of the wave were rewritten to single lines.
+`run-example` (its ISSUE-5); both runs of the wave were rewritten to single lines.
 
 **2. An "in both directions" claim has an exhaustive leg that needs the uniqueness hypothesis.** For the
 graph family the forward leg (a cube maximiser lifts to a projective maximiser) holds unconditionally,
@@ -526,16 +525,16 @@ existing run directory: a second session's `ar init --run <dir>` resets an in-fl
 second session can repeat for the same id. So nothing in the engine keeps two concurrent firings apart;
 the only protection is that each firing *looks before it writes*.
 
-The ninth wave hit this twice. On R59 (`2026-11-16-masa-assembly-regime-thin`) two sessions drove the same
+The ninth wave hit this twice. On R59 (`run-example`) two sessions drove the same
 run directory concurrently and each overwrote the other's `mkclaims.py` and numeric script (that run's
 ISSUE-2, severity high). On the next firing, the other session had already opened R60
-(`2026-11-17-masa-rh-n3-search`, `open` + `ar init` at 04:11:11, `review/SCOPE.md` 04:11:36,
+(`run-example`, `open` + `ar init` at 04:11:11, `review/SCOPE.md` 04:11:36,
 `review/LITERATURE.md` 04:12:29, phase HYPOTHESIS at 04:12:35) and was writing it, so the later firing
 **yielded**: it wrote nothing into that directory, took no lock it did not hold, and reported instead.
 
 **The rule, which the launch recipe should carry:** before a run, `grep <id> runs/registry.jsonl`, read the
 run dir's `run.json` phase and the age of the last beat in `progress.log`, and take an exclusive lock on
-the run id (`flock -n /tmp/masa-run-<id>.lock -c '<launch recipe>'`, the same device the Lean compiles
+the run id (`flock -n /tmp/run-<id>.lock -c '<launch recipe>'`, the same device the Lean compiles
 already use) — then, if the id is already recorded, or the last beat is younger than ~30 minutes, or the
 lock is taken, **move to the next unclaimed run, or yield and report**. Never call `ar init` on a directory
 that exists. Never let two firings reach the landing cascade at once: the note has exactly one writer, and
@@ -700,7 +699,7 @@ issue ledger with `--layer engine`, per the layer boundary in `WORKFLOW.md`.
   "some verified and some open" half of the `PARTIAL` row is unreachable from the CLI; a run with an
   unrepairable open claim stays in flight until the wall clock forces `EXHAUSTED`. A run that reaches
   that state says which of the two it is in and files it (`--layer engine`) -- do not let a positive
-  result be rendered as a negative one. Demonstrated by run `2027-10-11-masa-exception-orbit` (ISSUE-1).
+  result be rendered as a negative one. Demonstrated by run `run-example` (ISSUE-1).
 - *The weak-tactic probe.* `roundtrip.too_weak_probe` replicates the **last** declaration in the file,
   so every other registered statement gets no probe and its "no weak tactic closes it" is unbacked.
   Build one replica per weak tactic per registered name locally, and attribute compiler errors to

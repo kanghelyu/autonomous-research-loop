@@ -22,7 +22,7 @@ Read the named section and its consumed dependencies; do not preload the full ma
 | VERIFY / REVIEW | The verification battery; Statement fidelity: the round-trip loop |
 | PAPER / close unit | Recording the run; The retrospective; actual remaining claims/gates |
 | CLI / prerequisites | Commands; Prerequisites |
-| Optional supervision / MathAtlas | Only the corresponding named section, within authorization |
+| Optional supervision | Only the corresponding named section, within authorization |
 
 Rule owners: scope/continuation/stop in references/autonomous-execution.md; startup/commands
 in workflow/runtime.md; dependency/resource admission in workflow/parallelism.md; numerical
@@ -35,6 +35,16 @@ to split new scientific records. Restructuring uses workflow/workspace.md and ma
 A worker returns its bound result/residual and frees a slot. The root integrates reviewed
 inputs and continues the original plan. No terminal state or route budget closes a larger
 scientific target. A real host interruption preserves an OPEN checkpoint and honest limits.
+
+## Escalation from local results
+
+A run that only adds members to a family has not widened a quantifier. Apply
+[generalization](references/generalization.md) before the next same-shape instance: it requires
+one stated general candidate (quantifiers, class, hypotheses, grade), a falsifier with teeth, one
+decisive test and an escalated route that outranks further instances. After a route stalls,
+[technique transfer](references/technique-transfer.md) owns the single bounded pass: exact
+hypotheses, object mapping, the step that breaks, the interface still to prove, one adaptation
+test. A restricted result stays evidence at its own scope and never discharges the general target.
 
 ## Layout
 

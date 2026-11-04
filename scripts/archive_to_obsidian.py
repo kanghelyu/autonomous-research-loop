@@ -31,7 +31,7 @@ for f in sorted(glob.glob(os.path.join(ARL, "runs", "*", "RECORD.md"))):
 idx = ["---", "tags: [ARL, 科研, 索引]", "---", "",
        "# ARL 科研运行记录（索引）", "",
        "自动科研引擎（ARL / autonomous-research-loop）每次 run 的**记录与教训**归档。",
-       "引擎本体在 `~/下载/ar-linux-bundle/ARL`；项目文档在 `masa-selection-2026-09-20`。", "",
+       "Engine: `$ARL_WORKSPACE`; campaign documents: `<campaign-root>`.", "",
        "## 运行总览", "",
        "| run | 终端状态 | verified | 记录 |", "|---|---|---|---|"]
 for rid, term, n in rows:

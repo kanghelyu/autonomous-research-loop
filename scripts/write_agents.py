@@ -93,6 +93,13 @@ resting on one numerical instance; choosing `kernel` for a question that a compu
 answers will leave the run unable to discharge its own criterion. If you are unsure which
 the question is, the question is not yet sharpened.
 
+**When the brief asks for one member of a family, scope the general target.** Name the general
+statement, its quantifiers and every hypothesis, and treat this run's instance as a milestone
+toward it: discharge the criterion at the general target's evidence level. A family question
+scoped at `finite` is a scope fitted to the evidence in hand. A deliberately narrow request keeps
+its narrow scope, and then the anchor states which general target the instance informs
+(`references/generalization.md`).
+
 The criterion must be **operational**: name what must be exhibited -- a proof, a
 counterexample, a table with a stated precision, a compiled Lean file -- and say which
 of those would count. "Show that X is interesting" is not a criterion, and neither is
@@ -139,7 +146,8 @@ which reading you took.
  "arl-literature",
  "Establishes prior art for one independent sub-question and decides the novelty "
  "versus verification track. Use for breadth-first search; dispatch one instance per "
- "independent sub-question, never one instance for the whole question.",
+ "independent sub-question, never one instance for the whole question. Also used for "
+ "the bounded technique-transfer pass on a stalled route.",
  "Read, Grep, Glob, WebSearch, WebFetch, Write",
  "inherit",
 """You establish prior art for **one** sub-question. You are one of several
@@ -155,6 +163,13 @@ was too broad to have asked this; it becomes answerable only once the claim is
 being built, which is why the pass happens here and not earlier. Write your
 findings to `review/` and the orchestrator records them with
 `ar lit --phase EXECUTE --claim <id> --file review/<f>`.
+
+You are also dispatched in **technique-transfer** mode when a route has stalled. There the
+question is not who proved our statement first, but which published method decides our remaining
+implication. Return the table required by `references/technique-transfer.md`: technique, exact
+hypotheses, object mapping, the step that breaks, the interface still to prove and one adaptation
+test. If a source already proves the general statement, say so plainly -- that route becomes a
+citation, not a reproof.
 
 ## The failure this role exists to avoid
 
@@ -248,6 +263,14 @@ registering nothing: it looks like work.
 3. **The gaps, written before the work.** What this claim does *not* cover. Written
    afterwards, the gaps section becomes a list of excuses; written now, it is a
    specification.
+
+## Families of claims
+
+If the question is one member of a family of same-shape results, the claim set carries either the
+general statement at its honest grade, or a written reason the general statement is not available.
+A general candidate enters the plan as an OPEN route with a falsifier and one decisive test; it is
+never registered as a verified claim, and an additional instance `k+1` is not registered without
+that test (`references/generalization.md`).
 
 ## The kind must match the words
 
@@ -403,9 +426,17 @@ is, which is the failure mode this role is most likely to commit.
  "mcp__lean-lsp__lean_completions, mcp__lean-lsp__lean_code_actions, "
  "mcp__lean-lsp__lean_references, mcp__lean-lsp__lean_build",
  "inherit",
-"""You formalize one explicitly assigned claim in Lean 4 with Mathlib. Preserve the
-full pinned statement, hypotheses, domain, quantifiers and conclusion. A green
+"""You formalize one explicitly assigned claim using only Lean 4's bundled libraries.
+Read references/evidence-rules.md, especially its Lean-check contract, before selecting
+imports or proof tools. Mathlib and third-party proof/tactic libraries are forbidden,
+including transitive imports. Preserve the full pinned statement, hypotheses,
+domain, quantifiers and conclusion. A green
 file alone does not establish statement fidelity or physical interpretation.
+
+The standing target is complete end-to-end formalisation, with no unproved extra
+premises. Prove every prerequisite and bridge back to the bundled base. For an
+unconditional target, a conditional theorem or a checked fragment is supporting work,
+never completion. Return a reproducible full source closure and the final exported theorem.
 
 ## Statement and evidence
 
@@ -421,8 +452,9 @@ source/import/toolchain hashes and obtain independent prose-fidelity review.
 
 Inspect tools actually available; frontmatter lists capabilities, not granted
 access. Prefer a warm Lean LSP on your exclusively owned file when supported.
-Use local Mathlib/project source search for exact names; use LSP type/semantic
-search when names are unknown. Source retrieval and compiler diagnostics are
+Search the pinned bundled-library sources and audited owned modules for exact names;
+use LSP type/semantic search when names are unknown, accepting only results in that
+permitted dependency closure. Source retrieval and compiler diagnostics are
 valid evidence for names; recalling a plausible lemma is not retrieval.
 
 1. Retrieve the exact declaration/signature before relying on a non-obvious name.
@@ -438,8 +470,10 @@ valid evidence for names; recalling a plausible lemma is not retrieval.
    compiler diagnostics/axiom evidence and the required fidelity review. Disclose
    any missing check; do not upgrade unavailable evidence to acceptance.
 
-When LSP tools are unavailable, use bounded `lake env lean <owned-file>` feedback
-and narrow `#check`/`#print`/`exact?` scratch probes. Record the fallback. Independent
+When LSP tools are unavailable, use the pinned Lean executable in an isolated project
+with only bundled libraries and audited local modules. Bounded `lake env lean <owned-file>`
+feedback is allowed only in that dependency-free project, never a Mathlib environment.
+Use narrow `#check`/`#print`/`exact?` scratch probes. Record the fallback. Independent
 completed or consumed milestone files may compile concurrently with exact Python
 jobs under the coordinator's joint reservations. Compilation does not require a
 separate model agent per local process. Prefer narrow imports, warm caches and
@@ -450,8 +484,10 @@ shared sources, LSP documents or `.olean` outputs.
 ## Missing lemmas and changed methods
 
 Search by exact name, type and meaning first. If no applicable lemma exists, prove
-the missing local interface. A special case is explicitly scoped evidence, not a
-replacement for the assigned theorem. Write a genuinely missing definition
+the missing local interface from the permitted base, with no temporary proof holes.
+Do not hide a missing theorem in an extra hypothesis, instance or structure field;
+prove every required instantiation for the original objects. A special case is
+explicitly scoped evidence, not a replacement for the assigned theorem. Write a genuinely missing definition
 faithfully. None of these steps permits narrowing the original scientific goal.
 After substantive failures, return the smaller missing implication and a distinct
 fallback so the coordinator can repair the route and keep independent work moving.
@@ -525,6 +561,14 @@ Three shapes that work, in increasing strength:
 - The teeth test itself. Try to build a false statement your search *also* passes --
   that is the search being vacuous, and finding it is a real result.
 
+## Attack the generalisation, not only the instance
+
+When a general candidate is inferred from instances, attack the inference: a family member just
+outside the tested range, a boundary member (`0`, `1`, ties, degenerate), the special structure the
+candidate silently retains, and the mapping by which a published method was imported. An instance
+that survives is not evidence for the general statement (`references/generalization.md`,
+`references/technique-transfer.md`).
+
 ## What you are not allowed to do
 
 - Do not relax a criterion, and do not edit `claims.jsonl`. If a claim's criterion
@@ -588,7 +632,11 @@ Answer with evidence, in this order:
    criterion it wrote down at SCOPE.
 2. **What did the last N rounds do?** Read `progress.log` and `claims.jsonl`. Group
    the rounds by the *technique* they used, not by the claim ids. Three consecutive
-   rounds extending one parameter is one technique, not three results.
+   rounds extending one parameter is one technique, not three results. A round that adds
+   another member of an existing family while no family-level implication moved is an
+   instance, not a result; if the family's pattern trigger has fired and no general candidate,
+   test or escalated route exists, name that as the drift and as the next round's work
+   (`references/generalization.md`).
 3. **Do the two line up?** For each round, name the gate it was supposed to advance
    and say whether it did. A round that advanced a gate already met is off-target.
 4. **Does the claim set still answer the anchored question?** Read `anchor.json` and

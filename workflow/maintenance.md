@@ -11,6 +11,13 @@ self-contained prompt for that host is in `install/WEEKLY-PROMPT.md`. Apply this
 only to currently authorized maintenance; do not create its schedule or publish merely by
 reading it. An explicit maintenance task can cover this work without a weekly automation.
 
+Read workflow/ledgers.md before work. In the shared-record workspace, every participating
+agent records its substantive maintenance contribution through scripts/research_record.py
+in the same English record and checks its committed entry before returning. Legacy
+maintenance notes, retrospective files and issue registries below are historical inputs,
+not new output targets. A bounded explicit task inspects the current plan/evidence and
+relevant history; it need not repeat a weekly census or a whole-corpus review.
+
 ## Preconditions
 
 The job is unattended and must not be able to wedge a run:
@@ -43,7 +50,7 @@ $AL check                     # interpret expected in-flight missing outputs sep
 # $AL index --write           # authorized integrator only; omit in read-only mode
 python3 scripts/check_shared.py   # does every agent still point at this workspace?
 python3 scripts/check_docs.py     # do the docs still agree with the engine?
-python3 scripts/check_guards.py   # does every guard still refuse what it was written to?
+# Run check_guards.py only in an isolated tree when the affected guards need testing.
 python3 scripts/write_agents.py --check
 python3 scripts/tests/test_anchor.py
 python3 scripts/tests/test_delegation_gate.py
@@ -54,7 +61,13 @@ python3 scripts/tests/test_lean_path.py   # the compile cache, on a stub: needs 
 A failure here is a finding; repair it only within authorized ownership/mutation scope: a weekly review over an incomplete ledger, or over docs that no longer match
 the engine, produces confident conclusions from missing data.
 
-## Step 2 -- read the week, and then the whole corpus
+## Step 2 -- read current evidence and relevant history
+
+Start with the shared record's bounded tail/show retrieval and the canonical plan's
+opening decision/queue pointers. Bind the consumed entries and source hashes, not the
+whole growing record. Resolve phase/tool permissions from the latest applicable user
+amendment. Historical notes cannot reinstate a lifted restriction. The legacy material
+below can explain a defect; its old per-run files are not current completion requirements.
 
 Material, in this order:
 
@@ -154,7 +167,7 @@ harness said so.
   worded.
 - **Workflow-doc changes** the retrospective could have landed but did not: same
   procedure, smaller battery.
-- **Deferred findings** stay in the issue ledger with a note saying why. An issue that
+- **Deferred findings** stay in the shared record with their sources and reason. An issue that
   is neither landed nor explicitly deferred is the one that gets re-discovered.
 - **A new defect entry** in `references/pitfalls.md` carries its false verdict, and then
   the spelled-out count in `README.md` must be extended in the same commit --
@@ -169,10 +182,18 @@ Verify an authorized remote update by the changed blobs rather than assume a suc
 push proves the entire tree identical. Otherwise record publication as NOT AUTHORIZED.
 The repository is private; an unauthenticated 404 does not prove an absent repository.
 
-Then write `retro/MAINTENANCE-<date>.md` from `workflow/templates/MAINTENANCE.md`: the
-starting HEAD, the health check results, the clusters, what was landed, what was
-rejected and why, what was deferred, the version bump, and commit/publication status if any. Append its
-one-line entry to `retro/CHANGELOG.md`.
+Put the starting HEAD and dirty-state scope, health checks, supported changes, rejected
+alternatives, deferred findings, version and publication state in this agent's shared-record
+entry. Use the locked append/check procedure in workflow/ledgers.md, outcome MAINTENANCE
+or NO-CHANGE as appropriate; unfinished work uses checkpoint. Do not create a new
+retro/MAINTENANCE file or append a second narrative to CHANGELOG. Return the committed
+entry ID/hash, exact owned diff and validation limits. Preserve existing historical files.
+
+When another live integrator owns the plan or manuscript, keep its active task identities
+and scientific inputs intact. Apply disjoint authorized policy corrections; stage a
+source-bound patch for its next safe checkpoint instead of overwriting its state. The
+patch records its base revision and remaining review/build gates; it is not an applied
+plan revision or a receiver's reload acknowledgment.
 
 ## Step 6 -- escalate exactly one message
 
@@ -184,7 +205,7 @@ of these is true:
 - a durable convention changed, so it belongs in their memory rather than in a diff;
 - the job could not land it because a run was in flight, and the finding is severe.
 
-Otherwise the note in `retro/` **is** the report. A weekly job that always needs a human
+Otherwise the committed shared-record entry **is** the report. A weekly job that always needs a human
 is a weekly interruption with a cron expression.
 
 ## The failure mode to avoid

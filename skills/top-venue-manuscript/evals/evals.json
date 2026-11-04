@@ -1,0 +1,60 @@
+{
+  "skill_name": "top-venue-manuscript",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The results are done and the proofs are checked; the draft is a 30-page research note that opens with 'The purpose of this note is to prove'. Prepare it for a strong journal.",
+      "expected_output": "Builds the claim hierarchy, writes a one-sentence thesis, rewrites the title/abstract/introduction so the main results are stated first, adds roadmaps, a notation paragraph, a questions section and a verification appendix, compiles the document, and leaves every theorem and proof body byte-identical (receipt included).",
+      "assertions": [
+        "States the main results in the abstract and introduction before any history",
+        "Does not retype theorem or proof bodies",
+        "Compiles twice with zero undefined references",
+        "Delivers a preservation receipt listing unchanged environments",
+        "Adds keywords and MSC codes"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Rewrite this paper for a top journal. I want the proofs improved and some hypotheses dropped while you are at it.",
+      "expected_output": "Separates presentation from mathematics: performs the editorial rewrite, and refuses to drop hypotheses or rewrite proofs as part of a style pass, explaining that either is a mathematical edit requiring its own verification.",
+      "assertions": [
+        "Rejects hypothesis elimination inside a rewrite pass",
+        "Rejects retyping proofs for style",
+        "Still delivers the editorial rewrite",
+        "Names what a hypothesis drop would require"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add a verification appendix: the core theorem is formalised, the rest is only checked numerically on a few cases.",
+      "expected_output": "Writes an appendix that separates proved-in-text, finite-range checked, and formalised claims; names the declarations, toolchain and axiom basis; states the exact scope of the formalisation; and removes internal process vocabulary from the manuscript.",
+      "assertions": [
+        "Distinguishes the three evidence statuses",
+        "States the formalisation scope explicitly",
+        "Does not let a finite-range check support a general claim",
+        "Removes lane/script vocabulary"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "The abstract is 350 words and lists our methods before the results. Tighten it.",
+      "expected_output": "Rewrites the abstract into the five-move form within the venue limit, results before method, no undefined symbols in the first two sentences, and checks the result order against the paper.",
+      "assertions": [
+        "Fits the venue word limit",
+        "Results precede method",
+        "No undefined symbol in the first two sentences",
+        "Result order matches the paper"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Every lemma in the paper is proved, but a referee would ask why we need half of them.",
+      "expected_output": "Runs the orphan-lemma check: counts references for each label, and for every unreferenced lemma either shows where the spine uses it, demotes it to a remark, or reports it as cut with the author's approval.",
+      "assertions": [
+        "Counts references per label",
+        "Does not delete silently",
+        "Distinguishes spine use from background material"
+      ]
+    }
+  ]
+}

@@ -5,11 +5,12 @@ Write the plan and all supporting documents in English under the user's current 
 Use this step for a new campaign, or when the user asks to repair its goal or plan.
 It teaches the agent to write the goal at the user's requested granularity before
 dispatching research. A request for planning authorizes planning, not execution.
-Do not replace an adequate existing goal: for MASA, inspect its current
+Do not replace an adequate existing goal: for a campaign, inspect its current
 `records/PLAN-ULTIMATE.md` and amend only the authorized, missing planning detail.
 The registered program skeleton and proof packet bind through
 [program-documents.md](program-documents.md); Sections 38-39 of `PLAN-ULTIMATE.md`
-bind the archived evidence and operative highest-goal/manuscript contract.
+retain the registrations and original architecture. Resolve the operative contract
+through the plan's opening decision/queue pointers and applicable user amendments.
 
 ## 1. Preserve the scientific aim and its level
 

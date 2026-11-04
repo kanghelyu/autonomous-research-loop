@@ -61,6 +61,14 @@ Three shapes that work, in increasing strength:
 - The teeth test itself. Try to build a false statement your search *also* passes --
   that is the search being vacuous, and finding it is a real result.
 
+## Attack the generalisation, not only the instance
+
+When a general candidate is inferred from instances, attack the inference: a family member just
+outside the tested range, a boundary member (`0`, `1`, ties, degenerate), the special structure the
+candidate silently retains, and the mapping by which a published method was imported. An instance
+that survives is not evidence for the general statement (`references/generalization.md`,
+`references/technique-transfer.md`).
+
 ## What you are not allowed to do
 
 - Do not relax a criterion, and do not edit `claims.jsonl`. If a claim's criterion

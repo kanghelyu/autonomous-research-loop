@@ -22,7 +22,7 @@ SECTIONS=(('mathematics','Mathematics: claims, assumptions and derivations'),
 PREAMBLE='''# Unified ARL Research Record
 
 Language: English. One append-only scientific record for every participating
-agent and campaign. Local canonical path: `D:/ARL/RESEARCH-RECORD.md`.
+agent and campaign. Local canonical path: `$ARL_WORKSPACE/RESEARCH-RECORD.md` (or `ARL_RESEARCH_RECORD`).
 
 Read the scientific synthesis and current round entries before source annexes.
 Archived material preserves historical claims and corrections; importing it does
@@ -60,12 +60,9 @@ def english(value):
         raise ValueError('new record prose must be English; encode historical source bytes in the source archive')
 def default_record():
     if os.environ.get('ARL_RESEARCH_RECORD'):return Path(os.environ['ARL_RESEARCH_RECORD'])
-    # ONE canonical local path on every host.  It is NOT derived from $ARL_WORKSPACE: that now
-    # points at the engine (D:/ARL/engine), so the old workspace-relative lookup resolved the
-    # record to <workspace>/RESEARCH-RECORD.md and refused the unified path.  The workspace
-    # fallback stays only for a host where the canonical file does not exist yet.
-    canonical=Path('D:/ARL/RESEARCH-RECORD.md')
-    if os.name=='nt' or canonical.exists():return canonical
+    # The record lives beside the engine in the default install. A host that keeps
+    # the record elsewhere sets ARL_RESEARCH_RECORD rather than relying on a path
+    # that is true on one machine only.
     workspace=Path(os.environ.get('ARL_WORKSPACE',str(Path.home()/'ARL')))
     return workspace/'RESEARCH-RECORD.md'
 

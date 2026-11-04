@@ -93,14 +93,8 @@ def run_excluded(tree: dict) -> bool:
     cases two ways (``best = None`` for one, ``best = 0`` for the other) would be a
     defect the criterion does not permit.
 
-    Measured: **10** corpus runs have no scored claim — the 3 all-unscored
-    (``ar-run-masa-math-klocal-per-term-charge``,
-    ``ar-run-masa-pair-locus-finer-axis-grid``,
-    ``ar-run-masa-region-certificate-reimplementation-exact``) and the 7 claim-less
-    (``ar-run-masa-cubic-half-field-canonical``,
-    ``ar-run-masa-formal-pilot-small-inequalities``, ``ar-run-masa-gap-algebra``,
-    ``ar-run-masa-monotonicity-not-claimed``, ``ar-run-masa-onebond-all-axes``,
-    ``ar-run-masa-per-site-domination``, ``ar-run-masa-twosite-general-coupling``).
+    Measured: **10** corpus runs have no scored claim -- 3 all-unscored and 7
+    claim-less -- so the pool excludes both kinds.
     """
     return not any(n["kind"] == "claim" and not n.get("unscored") for n in tree["nodes"])
 

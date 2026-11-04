@@ -13,8 +13,6 @@ Checked:
      subcommand is documented.
   4. Every relative path the docs tell the reader to expect inside a run
      directory is actually created by `Run.create`.
-  5. The vendored MathAtlas snapshot matches its own manifest exactly, and every
-     `ar mathatlas <surface>` in the docs is real, and vice versa.
   6. The number of entries in `references/pitfalls.md` matches the count the
      README states about it.
   7. `agents/*.md` is byte-identical to what `scripts/write_agents.py` generates
@@ -33,14 +31,14 @@ Checked:
      documented instruction becomes a plausible-looking lie.
 
 Run it after touching the channel set, the gate set, the CLI surface, the run
-layout, the vendored MathAtlas snapshot, the sub-agent definitions, or anything the
-pointer resolves to:
+layout, the sub-agent definitions, or anything the pointer resolves to:
 
     python scripts/check_docs.py            # exit 0 = consistent
 """
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 import sys
@@ -246,62 +244,6 @@ def check_layout(text: str) -> None:
             problems.append(f"docs promise `{p}` in a run directory but init does not create it")
 
 
-def check_mathatlas(text: str) -> None:
-    """The vendored snapshot and the bridge surface must agree with the docs.
-
-    Two distinct failure modes, both silent without this check:
-
-    * the snapshot is *partial or polluted* -- a file the review manifest lists
-      is absent, or the tree carries files the manifest never reviewed. The
-      vendor's own checker validates only the listed files and is content to
-      ignore extras, which is right for its own boundary but wrong for a
-      snapshot whose whole claim is "byte-identical to the reviewed fork".
-    * a bridge surface is added or renamed without the docs following, so the
-      agent reads about a subcommand that does not exist.
-    """
-    root = ROOT / "mathatlas"
-    manifest_p = root / "share_manifest.json"
-    if not manifest_p.is_file():
-        problems.append("mathatlas/ has no share_manifest.json -- snapshot missing")
-        return
-    try:
-        manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        problems.append(f"vendored share_manifest.json is unreadable: {exc}")
-        return
-    if manifest.get("schema") != "mathatlas.source_share_manifest.v1":
-        problems.append("vendored manifest declares an unexpected schema")
-
-    declared = set(manifest.get("files") or [])
-    if not declared:
-        problems.append("vendored manifest declares no files")
-    for name in sorted(p for p in declared if not (root / p).is_file())[:8]:
-        problems.append(f"vendored manifest lists `{name}` but the file is absent")
-
-    on_disk = {p.relative_to(root).as_posix() for p in root.rglob("*")
-               if p.is_file() and "__pycache__" not in p.parts}
-    for name in sorted(on_disk - declared)[:8]:
-        problems.append(f"vendored tree contains `{name}`, which the manifest never reviewed")
-
-    # Nested subcommands are invisible to check_cli, which only walks the
-    # top-level subparsers, so the bridge needs its own pass.
-    choices = arcli.build()._subparsers._group_actions[0].choices  # noqa: SLF001
-    mm = choices.get("mathatlas")
-    if mm is None:
-        problems.append("no `mathatlas` subcommand is registered")
-        return
-    real = set(mm._subparsers._group_actions[0].choices)  # noqa: SLF001
-    for surface in sorted(real):
-        if not re.search(rf"ar mathatlas {re.escape(surface)}\b", text):
-            problems.append(f"`ar mathatlas {surface}` exists but is not documented")
-    for m in re.finditer(r"ar mathatlas ([a-z][a-z-]+)", text):
-        if m.group(1) not in real:
-            line = text[:m.start()].count("\n") + 1
-            problems.append(
-                f"docs reference `ar mathatlas {m.group(1)}` (line {line}) "
-                f"but it is not a subcommand")
-
-
 def check_pitfalls(text: str) -> None:
     """The defect log and the count the docs claim about it must agree.
 
@@ -420,9 +362,16 @@ CONTRACT_FILES = (
     "workflow/lessons.md", "workflow/campaigns.md", "workflow/maintenance.md",
     "workflow/parallelism.md", "workflow/workspace.md", "workflow/tick.md",
     "workflow/retrospective.md", "workflow/ledgers.md", "workflow/archive-obsidian.md",
-    "references/protocol.md", "references/dispatch.md", "references/mathatlas.md",
+    "references/protocol.md", "references/dispatch.md",
+    "references/generalization.md", "references/technique-transfer.md",
 )
 LOG_MAX_LINES = {"references/pitfalls.md": 2200, "workflow/lessons.md": 800}
+
+#: Per-file ceilings for the policy documents added in 4.19.0. The corpus budget above catches
+#: aggregate growth, not the single file that grows until agents skip it -- which is the failure
+#: the generalization/technique-transfer split (*one owner per decision, short enough to read when
+#: the decision arises*) was built to avoid. Raising a ceiling is a deliberate edit here.
+POLICY_MAX_LINES = {"references/generalization.md": 110, "references/technique-transfer.md": 110}
 
 
 def check_skill_size() -> None:
@@ -502,6 +451,17 @@ def check_corpus_size() -> None:
                 f"{rel} is {n} lines, over its {cap}-line ceiling. It is a log, so growth "
                 f"is expected -- but a ceiling is what stops 'it is only a log' from "
                 f"becoming an exemption. Fold what has been superseded, or raise it here")
+    for rel, cap in POLICY_MAX_LINES.items():
+        p = ROOT / rel
+        if not p.is_file():
+            problems.append(f"{rel} is a policy owner and does not exist")
+            continue
+        n = len(p.read_text(encoding="utf-8").splitlines())
+        if n > cap:
+            problems.append(
+                f"{rel} is {n} lines, over its {cap}-line ceiling. It owns one decision: "
+                f"move rationale to its log or split a second decision into a new owner "
+                f"document, and raise the ceiling here deliberately if the decision grew")
     # the two logs are ceilings of their own, and `workflow/lessons.md` is counted in both,
     # so subtract it once to keep the total about rule-bearing text
     total -= len((ROOT / "workflow/lessons.md").read_text(encoding="utf-8").splitlines()) if (ROOT / "workflow/lessons.md").is_file() else 0
@@ -524,7 +484,7 @@ HOME_PATH_RE = re.compile(r"/(?:Users|home)/(?!YOU\b|USER\b|<)[A-Za-z0-9._-]+/")
 #: `$` inside the path itself is a shape rather than a path, and is skipped.
 POINTER_PATH_RE = re.compile(
     r"`(?:\$WS/|\$ARL_WORKSPACE/|\$\{ARL_WORKSPACE\}/|\./)?"
-    r"(WORKFLOW\.md|(?:workflow|references|scripts|agents|install|examples|mathatlas)/[\w./-]+)`")
+    r"(WORKFLOW\.md|(?:workflow|references|scripts|agents|install|examples)/[\w./-]+)`")
 
 
 def check_pointers() -> None:
@@ -550,17 +510,22 @@ def check_pointers() -> None:
         problems.append('SKILL.md carries no `WS="${ARL_WORKSPACE:-$HOME/<dir>}"` pointer, '
                         'so there is nothing for the agent to resolve')
     else:
-        ws = pathlib.Path.home() / m.group(2)
-        if not ws.is_dir():
-            problems.append(f"SKILL.md points at {ws}, which does not exist")
-        elif not (ws / "WORKFLOW.md").is_file():
-            problems.append(f"SKILL.md points at {ws}, which holds no WORKFLOW.md")
+        candidates = [pathlib.Path.home() / m.group(2), ROOT]
+        if os.environ.get("ARL_WORKSPACE"):
+            candidates.insert(0, pathlib.Path(os.environ["ARL_WORKSPACE"]).expanduser())
+        ws = next((p for p in candidates if (p / "WORKFLOW.md").is_file()), None)
+        if ws is None:
+            problems.append(
+                "SKILL.md points at no workspace holding WORKFLOW.md; checked "
+                + ", ".join(str(p) for p in candidates)
+                + ". Clone the skill at $HOME/<dir>, set ARL_WORKSPACE, or run it "
+                  "from a complete skill tree")
 
     for path, name in ((skill_p, "SKILL.md"), (ROOT / "WORKFLOW.md", "WORKFLOW.md")):
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8")
-        markdown_paths = re.findall(r"\]\(((?:workflow|references|scripts|agents|install|examples|mathatlas)/[\w./-]+|WORKFLOW\.md)(?:#[^)]*)?\)", text)
+        markdown_paths = re.findall(r"\]\(((?:workflow|references|scripts|agents|install|examples)/[\w./-]+|WORKFLOW\.md)(?:#[^)]*)?\)", text)
         for rel in sorted(set(POINTER_PATH_RE.findall(text)) | set(markdown_paths)):
             if not (ROOT / rel).exists():
                 problems.append(f"{name} names `{rel}`, which does not exist")
@@ -641,7 +606,6 @@ def main() -> int:
     check_channels(text)
     check_cli(text)
     check_layout(text)
-    check_mathatlas(text)
     check_pitfalls(text)
     check_gates(text)
     check_skill_size()
@@ -659,7 +623,7 @@ def main() -> int:
     skill_lines = len((ROOT / "SKILL.md").read_text(encoding="utf-8").splitlines())
     flow_lines = len((ROOT / "WORKFLOW.md").read_text(encoding="utf-8").splitlines())
     print(f"OK -- {n} channels, {len(st.GATES)} gates, all subcommands, the documented "
-          f"run layout, the MathAtlas bridge, the pointer and the ledger contract agree "
+          f"run layout, the pointer and the ledger contract agree "
           f"with the implementation; budgets {skill_lines}/{SKILL_MD_MAX_LINES} (pointer) "
           f"and {flow_lines}/{WORKFLOW_MD_MAX_LINES} (workflow)")
     return 0

@@ -469,6 +469,9 @@ delegate are in the same file.
   Admit useful concurrent work through `workflow/parallelism.md`, within actual
   aggregate agent capacity and joint resources; a per-role request list is not
   an unconditional one-worker-per-claim launch or evidence of actual execution.
+- Never continue a family of same-shape local results past its pattern trigger in
+  [generalization](generalization.md). The stated general candidate, its falsifier and the
+  general-attempt route are the next work; an instance never discharges the general target.
 - Check every registered claim. Required engine `kind: formal` claims need
   current Lean evidence; a missing channel remains unavailable, never PASS.
 - Never rely on `roundtrip.too_weak_probe` alone when a file carries more than one claim: it
@@ -510,7 +513,7 @@ delegate are in the same file.
   pays for a registration error with its terminal state. Declare the search on the positively
   stated claims it guards (`counterexample_search` on the claim), report its box and its counts in
   that claim's `gaps`, and do not give it a claim of its own. Demonstrated by run
-  `2027-10-11-masa-exception-orbit`, which registered such a claim and landed `PARTIAL` with the
+  `run-example`, which registered such a claim and landed `PARTIAL` with the
   criterion discharged; the engine half of the same defect is filed as an engine issue from that
   run.
 - Never let a claim's prose claim more than its evidence. `kind` is a commitment about how
@@ -713,17 +716,6 @@ provenance it must record -- is specified in `agents/arl-formalizer.md`.
 - `pdflatex` for the `.tex` deliverable is optional; the `.tex` is written as
   pure ASCII and asserted by byte scan.
 
-## MathAtlas bridge (optional, offline)
-
-`mathatlas/` is a vendored snapshot of a separate project, reachable through `ar mathatlas profile`, `ar mathatlas retrieve`,
-`ar mathatlas boundary` and `ar mathatlas selftest`. It sits **outside the phase machine**:
-nothing in it is a verification channel, nothing contributes to a claim verdict, and no run
-needs it to finish. Reach for it for a reading list or a share-boundary audit; otherwise
-ignore it. Two rules: **never widen `mathatlas/share_manifest.json`** -- that allowlist is
-the snapshot's governance -- and **never present ARL's policy as the snapshot's** (`ar
-mathatlas boundary --scope run` audits under ARL's own policy, `arl_run_boundary_v1`). Do
-not wire any of it into the battery. Exit codes, surfaces, provenance and the publishing
-constraint are in `references/mathatlas.md`.
 
 ## Recording the run
 
@@ -792,7 +784,6 @@ replaces the authorized scope. Read-only supervision limits do not bound scienti
 | `references/protocol.md` | phase and gate specification, claim schema, strategy ladder, the PRBench mapping, and Lean verification granularity and cost |
 | `references/dispatch.md` | the orchestrator/sub-agent specification: dispatch table, delegation contract, effort scaling, the criteria freeze |
 | `references/pitfalls.md` | defects found while building and testing this engine, each with the false verdict it would have produced; **the narrative of every rule stated in one line above** |
-| `references/mathatlas.md` | the vendored `mathatlas/` snapshot: provenance, the allowlist rule, what the bridge refuses, the licensing constraint |
 | `references/replay.md` | the Dream-RSI replay port: the discovery tree, the prefix-only evaluator, the `V` objective and its crossover, the incumbent-protected selection, and what a replay score cannot see |
 | `agents/` | the eight role definitions (markdown + YAML frontmatter), usable as-is or droppable into a runner's agents directory |
 | `workflow/workspace.md` | the one-copy architecture, attaching an agent, fork detection |
@@ -802,7 +793,7 @@ replaces the authorized scope. Read-only supervision limits do not bound scienti
 | `workflow/maintenance.md` | the weekly review contract and the bar for each kind of change |
 | `workflow/campaigns.md` | driving many questions at one target: the shape that works, the aim rule, host-crash discipline |
 | `workflow/templates/` | the templates `scripts/ledger.py` fills in; edit them here, not in run directories |
-| `scripts/check_docs.py` | asserts the channel set, gate list, CLI surface, documented layout, MathAtlas snapshot and generated agents agree with the implementation |
+| `scripts/check_docs.py` | asserts the channel set, gate list, CLI surface, documented layout and generated agents agree with the implementation |
 | `scripts/tests/` | the five suites covering the guards a doc check cannot (`test_anchor.py`, `test_delegation_gate.py`, `test_gate_guards.py`, `test_lean_path.py`, `test_replay.py`) |
 | `scripts/ledger.py` | the ledger tool: `open`, `record`, `issue`, `outputs`, `retro`, `close`, `index`, `check` |
 | `scripts/check_shared.py` | does every agent's skills directory still point here, or has a copy forked? |

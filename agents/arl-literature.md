@@ -1,6 +1,6 @@
 ---
 name: arl-literature
-description: Establishes prior art for one independent sub-question and decides the novelty versus verification track. Use for breadth-first search; dispatch one instance per independent sub-question, never one instance for the whole question.
+description: Establishes prior art for one independent sub-question and decides the novelty versus verification track. Use for breadth-first search; dispatch one instance per independent sub-question, never one instance for the whole question. Also used for the bounded technique-transfer pass on a stalled route.
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write
 model: inherit
 ---
@@ -34,6 +34,13 @@ was too broad to have asked this; it becomes answerable only once the claim is
 being built, which is why the pass happens here and not earlier. Write your
 findings to `review/` and the orchestrator records them with
 `ar lit --phase EXECUTE --claim <id> --file review/<f>`.
+
+You are also dispatched in **technique-transfer** mode when a route has stalled. There the
+question is not who proved our statement first, but which published method decides our remaining
+implication. Return the table required by `references/technique-transfer.md`: technique, exact
+hypotheses, object mapping, the step that breaks, the interface still to prove and one adaptation
+test. If a source already proves the general statement, say so plainly -- that route becomes a
+citation, not a reproof.
 
 ## The failure this role exists to avoid
 

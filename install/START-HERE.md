@@ -29,8 +29,8 @@ health; it must be disclosed, not hidden by a generic green claim or forced proj
 > | **one run's artefacts** (Lean source, tables, the paper) | unbounded | a data drive, **outside** the workspace (`ar init --run`) |
 >
 > Large things are **never copied into the workspace**; the environment is reached through
-> `ELAN_HOME` / `AR_LAKE` / `AR_MATHLIB` / `AR_PYTHON`. On Windows: install to `D:\lean\`, set those
-> variables when those LOCAL.md constraints apply. The concrete commands are in the **warning box at the start of §3**.
+> `ELAN_HOME` / `AR_LAKE` / `AR_MATHLIB` / `AR_PYTHON`. On Windows: install under `$HOME/lean` (or a
+> data drive with room), and set those variables when those LOCAL.md constraints apply. The concrete commands are in the **warning box at the start of §3**.
 >
 > **The converse also matters**: do not move the workspace around, or refuse to clone it, because of
 > "space" without measuring its actual retained history; and being cloneable / diffable / shareable is the whole reason it
@@ -64,7 +64,7 @@ of the two, because it looks like diligence while actually inflating novelty. Bo
 
 ## Optional GPU capability
 
-Numerical research can use an available CUDA GPU, including RTX 3080 Ti, following
+Numerical research can use an available CUDA GPU, including consumer CUDA GPUs, following
 `references/gpu-compute.md` and `workflow/parallelism.md`. GPU support is optional:
 a CPU-only installation remains valid, and numerical output does not become proof.
 Run `scripts/gpu_probe.py` with the intended campaign interpreter to record device and
@@ -84,7 +84,6 @@ and interpreter paths in LOCAL.md; keep portable policies hardware-independent.
 | elan + the Lean 4 toolchain | needed if you want formalisation | the three Lean channels `SKIP` and **theorem-style assertions cannot be verified** (see the important consequence in §5) |
 | mathlib4 (already compiled) | as above | as above; this is the only step that eats time |
 | `uv` + `lean-lsp-mcp` | optional | use available LSP when supported; bounded local CLI verification remains available |
-| anything for `ar mathatlas` | **do not install** | that is a separate offline snapshot and the loop does not need it; install `numpy onnxruntime tokenizers` only if you want to use it |
 
 **The core engine uses only the Python standard library.** The single third-party dependency is `sympy`,
 and it is there for the generated computation scripts.
@@ -176,12 +175,12 @@ when it cannot find sympy; it does not degrade silently.
 > it with environment variables**:
 >
 > ```sh
-> # Windows (Git Bash): install on D:, leave C: alone
-> export ELAN_HOME=/d/lean/elan            # PowerShell: $env:ELAN_HOME="D:\lean\elan"
-> export AR_LAKE=/d/lean/elan/bin/lake
-> export AR_MATHLIB=/d/lean/mathlib4
-> # same for the run directory -- do not let it land in a user directory on C:
-> #   ar init --run /d/arl-runs/<slug>
+> # Install on a drive with room; these are examples, not this machine's values.
+> export ELAN_HOME="$HOME/lean/elan"       # PowerShell: $env:ELAN_HOME="$env:USERPROFILE\lean\elan"
+> export AR_LAKE="$HOME/lean/elan/bin/lake"
+> export AR_MATHLIB="$HOME/lean/mathlib4"
+> # same for the run directory -- keep it outside the workspace:
+> #   ar init --run "$HOME/arl-runs/<slug>"
 > ```
 >
 > **Measure actual workspace size, including retained history.** Its location follows current storage constraints and
@@ -405,7 +404,7 @@ a retrospective). Every run record lands in the workspace, where an explicitly a
 
 - **No Lean toolchain and no mathlib4** (about 6-10 GB, against a 1.3 MB archive). Install them per §3.
 - **No `.git`**. This is a snapshot, not a repository clone. For history, go to
-  `github.com/kanghelyu/autonomous-research-loop` (private).
+  `github.com/kanghelyu/autonomous-research-loop` (upstream repository).
 - **No restoration of the absolute paths in `examples/`**: the absolute paths in the three example runs
   have been compressed to `~`. They are **evidence** (produced by the code of the time); do not
   regenerate them to make some check pass.

@@ -16,8 +16,9 @@ receipts/source hashes, missing implication, method/fallback, acceptance/falsify
 owner/exclusive paths, resources, bounds/checkpoint and released successors.
 
 Distinguish READY, RUNNING, CANDIDATE, REVIEW_PENDING, ACCEPTED, REFUTED, BLOCKED, DEFERRED.
-Select a ready antichain, prioritizing the scientific critical path and useful released successors;
-preserve review and physical/provenance capacity. Only real dependency edges require waiting.
+Select a ready antichain, prioritizing the scientific critical path, fired escalation triggers
+([generalization](../references/generalization.md)) and useful released successors; preserve
+review and physical/provenance capacity. Only real dependency edges require waiting.
 Candidate-dependent preparation is conditional and isolated; acceptance waits for accepted inputs.
 Changed/refuted inputs invalidate transitive consumers; unaffected work continues.
 

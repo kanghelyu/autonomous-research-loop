@@ -161,8 +161,7 @@ def _node_id(kind: str, idx: int, row: dict) -> str:
     ``dispatch`` and ``exec`` rows already key on their ordinal
     (``d0000``/``x0000``). The ``claim`` branch must too: a claim's own recorded
     ``id`` is **not unique within a run** -- measured, two corpus runs repeat claim
-    ids (``ar-run-masa-independent-lean-audit`` and
-    ``ar-run-masa-pair-locus-finer-axis-grid``, each 6 claim rows over 4 distinct
+    ids (each 6 claim rows over 4 distinct
     ids) -- so a key of the form ``c:{id}`` would drop rows while the node *count*
     still agreed. The key therefore includes the row ordinal **and** keeps the
     recorded id visible: ``c<NNNN>:<recorded id>``. The number of rows this

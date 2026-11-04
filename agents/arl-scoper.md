@@ -90,6 +90,13 @@ resting on one numerical instance; choosing `kernel` for a question that a compu
 answers will leave the run unable to discharge its own criterion. If you are unsure which
 the question is, the question is not yet sharpened.
 
+**When the brief asks for one member of a family, scope the general target.** Name the general
+statement, its quantifiers and every hypothesis, and treat this run's instance as a milestone
+toward it: discharge the criterion at the general target's evidence level. A family question
+scoped at `finite` is a scope fitted to the evidence in hand. A deliberately narrow request keeps
+its narrow scope, and then the anchor states which general target the instance informs
+(`references/generalization.md`).
+
 The criterion must be **operational**: name what must be exhibited -- a proof, a
 counterexample, a table with a stated precision, a compiled Lean file -- and say which
 of those would count. "Show that X is interesting" is not a criterion, and neither is

@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Turn this research note into a paper for Annals.",
+    "should_trigger": true
+  },
+  {
+    "query": "The results are done; rewrite the manuscript to top-journal standard.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write the abstract, introduction and main-results section for this proof repository.",
+    "should_trigger": true
+  },
+  {
+    "query": "Add a verification appendix that states exactly what is formalised.",
+    "should_trigger": true
+  },
+  {
+    "query": "Restructure the paper so the main theorem comes first.",
+    "should_trigger": true
+  },
+  {
+    "query": "Prove this lemma about the Weyl algebra.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix the typos and the inconsistent notation in section 3.",
+    "should_trigger": false
+  },
+  {
+    "query": "Integrate this newly validated theorem into the existing paper.",
+    "should_trigger": false
+  },
+  {
+    "query": "Design an experiment to test the conjecture numerically.",
+    "should_trigger": false
+  },
+  {
+    "query": "Check whether this cited theorem's hypotheses match our use.",
+    "should_trigger": false
+  }
+]
