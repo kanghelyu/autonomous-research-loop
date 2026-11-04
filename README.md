@@ -41,6 +41,29 @@ from the campaign before the first round. The suite deliberately ships no campai
 machine-specific absolute paths and no vendored third-party snapshots. The engine's `LOCAL.md` is
 created per host by `install/attach.sh` and is gitignored; see [workspace](workflow/workspace.md).
 
+## Optional agent dashboard
+
+[`swarmdesk/`](swarmdesk/README.md) is a local-first control plane for running a research campaign
+across several coding-agent runtimes. Codex, DSH, Qoder and any MCP-capable client share one board:
+issues are claimed under lease, Lean checks produce real kernel evidence, and an independent
+backtranslation review gates admission. It includes the mission board, dependency and agent graphs,
+Lean workbench, review queue, session scan and MCP/CLI/REST adapters.
+
+The dashboard is optional. It is not a skill, is not installed by `install/attach.sh`, and is not
+required for a research run. It needs Node.js 22.5 or newer; Lean is optional for the demo and
+required for real kernel checks.
+
+```sh
+cd swarmdesk
+npm install
+npm run build
+npm start
+# http://127.0.0.1:4317
+```
+
+See the [dashboard README](swarmdesk/README.md), [integration guide](swarmdesk/docs/INTEGRATION.md)
+and [demo runbook](swarmdesk/docs/DEMO.md).
+
 ## One canonical engine
 
 Use `$ARL_WORKSPACE`, default `$HOME/ARL`. Attached skills resolve to that complete tree;

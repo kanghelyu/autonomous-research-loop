@@ -1,0 +1,36 @@
+{
+  "name": "swarmdesk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first mission control for Codex, DSH, Qoder and Lean feedback loops.",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c cyan,magenta \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "node --watch server/src/index.mjs",
+    "dev:web": "npm --workspace web run dev",
+    "build": "npm --workspace web run build",
+    "start": "node server/src/index.mjs",
+    "seed": "node server/src/seed.mjs --reset",
+    "scan": "node server/src/sessions.mjs --scan",
+    "mcp": "node server/src/mcp-server.mjs",
+    "agentctl": "node server/cli/agentctl.mjs",
+    "test": "node scripts/ui-check.mjs",
+    "test:ui": "node scripts/ui-check.mjs",
+    "test:flow": "node scripts/flow-check.mjs",
+    "test:mcp": "node scripts/mcp-flow.mjs",
+    "test:import": "node scripts/import-check.mjs",
+    "test:scale": "node scripts/scale-check.mjs",
+    "test:drag": "node scripts/drag-check.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6",
+    "puppeteer-core": "^25.16.0"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
