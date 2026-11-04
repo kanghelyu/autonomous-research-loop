@@ -96,21 +96,24 @@ File: `~/.dsh/profiles/desktop/cordis.patch.yml`. DSH uses its `dsh-mcp-client` 
 `mcpServers` JSON file.
 
 ```yaml
-- id: mcp-swarmdesk
-  name: '@deepseek-ai/dsh-mcp-client'
-  config:
-    serverName: swarmdesk
-    transport: stdio
-    command: 'node'
-    args:
-      - '<repo>/server/src/mcp-server.mjs'
-    env:
-      SWARMDESK_URL: 'http://127.0.0.1:4317'
-      SWARMDESK_AGENT_ID: '<agent-id>'
-    failOnStartupError: false
+- insert:
+    - id: mcp-swarmdesk
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: swarmdesk
+        transport: stdio
+        command: 'node'
+        args:
+          - '<repo>/server/src/mcp-server.mjs'
+        env:
+          SWARMDESK_URL: 'http://127.0.0.1:4317'
+          SWARMDESK_AGENT_ID: '<agent-id>'
+        failOnStartupError: false
 ```
 
-Restart DSH after editing the profile; its active window does not reload a new top-level plugin entry.
+`cordis.patch.yml` is a patch layer: new plugin rows must be wrapped in `- insert:`. A plain
+`- id: mcp-swarmdesk` row is treated as an override of an existing row and is silently ignored.
+Restart DSH after editing the profile; its active window does not reload a new plugin entry.
 
 ### Codex TOML
 
