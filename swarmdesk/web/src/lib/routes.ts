@@ -19,7 +19,7 @@ export const ROUTE_META: Record<Route, { title: string; subtitle: string }> = {
   lean: { title: 'Lean workbench', subtitle: 'Formal ↔ natural language fidelity, kernel-checked' },
   reviews: { title: 'Review gate', subtitle: 'Independent backtranslation before admission' },
   activity: { title: 'Activity', subtitle: 'Every handoff, verdict and kernel result' },
-  connect: { title: 'Connect', subtitle: 'Bring Codex, DSH, Qoder and MCP clients onto the board' },
+  connect: { title: 'Connect', subtitle: 'Bring Qoder, Trae, WorkBuddy, DSH, Codex and MCP clients onto the board' },
 };
 
 export function readRoute(): { route: Route; param: string } {

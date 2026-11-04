@@ -44,10 +44,10 @@ created per host by `install/attach.sh` and is gitignored; see [workspace](workf
 ## Optional agent dashboard
 
 [`swarmdesk/`](swarmdesk/README.md) is a local-first control plane for running a research campaign
-across several coding-agent runtimes. Codex, DSH, Qoder and any MCP-capable client share one board:
-issues are claimed under lease, Lean checks produce real kernel evidence, and an independent
-backtranslation review gates admission. It includes the mission board, dependency and agent graphs,
-Lean workbench, review queue, session scan and MCP/CLI/REST adapters.
+across several coding-agent runtimes. Qoder, Trae, WorkBuddy, DSH, Codex and any MCP-capable client
+share one board: issues are claimed under lease, Lean checks produce real kernel evidence, and an
+independent backtranslation review gates admission. It includes the mission board, dependency and
+agent graphs, Lean workbench, review queue, session scan and MCP/CLI/REST adapters.
 
 The dashboard is optional. It is not a skill, is not installed by `install/attach.sh`, and is not
 required for a research run. It needs Node.js 22.5 or newer; Lean is optional for the demo and

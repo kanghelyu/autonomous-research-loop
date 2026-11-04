@@ -22,16 +22,19 @@ localhost; there is no authentication. Do not expose it to a network.
 ## 2. Attach one agent
 
 1. Open **Agents → Register agent** and register the runtime. Choose `codex`, `dsh`, `qoder` or
-   `custom`, and record a lane and model.
+   `custom` (Trae and WorkBuddy use `custom`), and record a lane and model.
 2. Copy the agent id from the card or from the registration response.
 3. Add the MCP server entry below with `SWARMDESK_AGENT_ID` set to that id.
-4. Restart the runtime so it loads the MCP server.
+4. Restart or reload the runtime so it loads the MCP server.
 5. Ask the agent to call `swarmdesk_overview`; the mission and its identity should appear.
 
 The Connect page generates these snippets with the absolute path of this checkout. The placeholders
-below are equivalent.
+below are equivalent. `node` may be replaced by the absolute Node executable if the runtime does not
+inherit your shell PATH.
 
-### Qoder / DSH JSON
+### Qoder JSON
+
+File: `~/.qoder-cn/settings.json`, key `mcpServers`.
 
 ```json
 {
@@ -48,7 +51,70 @@ below are equivalent.
 }
 ```
 
+### Trae CN JSON
+
+File: `%APPDATA%/Trae CN/User/mcp.json`.
+
+```json
+{
+  "mcpServers": {
+    "swarmdesk": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["<repo>/server/src/mcp-server.mjs"],
+      "env": {
+        "SWARMDESK_URL": "http://127.0.0.1:4317",
+        "SWARMDESK_AGENT_ID": "ag-..."
+      }
+    }
+  }
+}
+```
+
+### WorkBuddy JSON
+
+File: `~/.workbuddy/mcp.json`; the legacy `~/.workbuddy-ai/mcp.json` accepts the same entry.
+
+```json
+{
+  "mcpServers": {
+    "swarmdesk": {
+      "command": "node",
+      "args": ["<repo>/server/src/mcp-server.mjs"],
+      "env": {
+        "SWARMDESK_URL": "http://127.0.0.1:4317",
+        "SWARMDESK_AGENT_ID": "ag-..."
+      }
+    }
+  }
+}
+```
+
+### DSH YAML
+
+File: `~/.dsh/profiles/desktop/cordis.patch.yml`. DSH uses its `dsh-mcp-client` plugin, not an
+`mcpServers` JSON file.
+
+```yaml
+- id: mcp-swarmdesk
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: swarmdesk
+    transport: stdio
+    command: 'node'
+    args:
+      - '<repo>/server/src/mcp-server.mjs'
+    env:
+      SWARMDESK_URL: 'http://127.0.0.1:4317'
+      SWARMDESK_AGENT_ID: '<agent-id>'
+    failOnStartupError: false
+```
+
+Restart DSH after editing the profile; its active window does not reload a new top-level plugin entry.
+
 ### Codex TOML
+
+File: `~/.codex/config.toml`.
 
 ```toml
 [mcp_servers.swarmdesk]
@@ -199,6 +265,8 @@ transcripts into the database.
 | Codex | `~/.codex/sessions/**/rollout-*.jsonl` plus `session_index.jsonl` | 30 newest |
 | DSH | `~/.dsh/storages/session_projcache/sessions/*.json` | 30 newest |
 
+Trae and WorkBuddy attach over MCP; their transcript stores are not scanned by this version.
+
 Scan from **Connect → Observed sessions** or `POST /api/sessions/scan`. The API returns the 60 most
 recent sessions by default and accepts `?limit=` up to 200; the dashboard snapshot shows the 40 most
 recent. Import a session to create a board agent bound to that session id. The scan is read-only
@@ -206,12 +274,12 @@ against the runtime stores.
 
 ## 9. Process supervision
 
-**Connect → Runtime cards** detects installed Qoder, DSH and Codex applications. Launch creates a
-supervised agent record and starts the app or CLI. Stop kills only a process tree that SwarmDesk
-started; it refuses to stop a runtime it did not spawn. Logs are written under `data/logs/`.
+**Connect → Runtime cards** detects installed Qoder CN, Trae CN, WorkBuddy, DSH and Codex. Launch
+creates a supervised agent record and starts the app or CLI. Stop kills only a process tree that
+SwarmDesk started; it refuses to stop a runtime it did not spawn. Logs are written under `data/logs/`.
 
-Codex on this host was not installed, so its card is reported as not found. The detection is honest
-rather than simulated.
+Codex can be found through the desktop app, the `codex` CLI, or its local runtime bin directory. A
+missing binary is reported as not found rather than simulated.
 
 ## 10. Security and limits
 

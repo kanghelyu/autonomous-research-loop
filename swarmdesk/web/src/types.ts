@@ -179,7 +179,9 @@ export interface IntegrationInfo {
     mcpPath: string;
     cliPath: string;
     qoderJson: string;
-    dshJson: string;
+    traeJson: string;
+    workbuddyJson: string;
+    dshYaml: string;
     codexToml: string;
     cli: string;
     rest: string;

@@ -999,13 +999,14 @@ kbd {
 .app-card__mark--qoder { background: rgba(91, 157, 255, 0.1); color: #7db4ff; }
 .app-card__mark--dsh { background: rgba(177, 140, 255, 0.1); color: var(--violet); }
 .app-card__mark--codex { background: rgba(57, 217, 138, 0.1); color: var(--green); }
+.app-card__mark--custom { background: rgba(255, 200, 97, 0.1); color: var(--amber); }
 .app-card header > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .app-card header strong { font-size: 12.5px; }
 .app-card header small { font-size: 9px; color: var(--text-3); }
 .app-card__path { font-family: var(--mono); font-size: 8.5px; color: var(--text-3); background: rgba(8, 12, 19, 0.6); border: 1px solid var(--line); border-radius: 5px; padding: 5px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-card p { font-size: 10px; line-height: 1.55; color: var(--text-3); flex: 1; }
 .app-card footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 3px; }
-.code-tabs { display: flex; align-items: center; gap: 3px; margin-bottom: 9px; }
+.code-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-bottom: 9px; }
 .code-tabs button { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text-3); font-size: 9.5px; }
 .code-tabs button:hover { color: var(--text); }
 .code-tabs button.is-active { background: rgba(140, 165, 200, 0.08); border-color: var(--line); color: var(--text); }

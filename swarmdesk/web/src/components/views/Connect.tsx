@@ -35,7 +35,7 @@ import {
   Toggle,
 } from '../ui';
 
-type Tab = 'qoder' | 'dsh' | 'codex' | 'cli';
+type Tab = 'qoder' | 'trae' | 'workbuddy' | 'dsh' | 'codex' | 'cli';
 
 export function Connect({ onNavigate }: { onNavigate: (route: Route, param?: string) => void }) {
   const { state, mutate, toast } = useStore();
@@ -140,7 +140,7 @@ export function Connect({ onNavigate }: { onNavigate: (route: Route, param?: str
           <span className="eyebrow">control plane</span>
           <h2>One board. Every runtime.</h2>
           <p>
-            Point Codex, DSH, Qoder or any MCP client at this server. Agents claim issues under lease,
+            Point Qoder, Trae, WorkBuddy, DSH, Codex or any MCP client at this server. Agents claim issues under lease,
             report evidence, and submit independent backtranslations. No agent’s window is authoritative.
           </p>
         </div>
@@ -189,15 +189,17 @@ export function Connect({ onNavigate }: { onNavigate: (route: Route, param?: str
       <div className="grid grid--2-1">
         <Panel
           title="Attach the MCP server"
-          hint="The server exposes claim, report, Lean check and backtranslation tools"
+          hint="Qoder, Trae, WorkBuddy, DSH, Codex and any MCP client share one tool surface"
           action={<span className="pill pill--muted"><ShieldAlert size={12} /> local only</span>}
         >
           <div className="code-tabs">
             {([
-              ['qoder', 'Qoder JSON'],
-              ['dsh', 'DSH JSON'],
-              ['codex', 'Codex TOML'],
-              ['cli', 'CLI / hooks'],
+              ['qoder', 'Qoder'],
+              ['trae', 'Trae'],
+              ['workbuddy', 'WorkBuddy'],
+              ['dsh', 'DSH'],
+              ['codex', 'Codex'],
+              ['cli', 'CLI'],
             ] as [Tab, string][]).map(([value, label]) => (
               <button type="button" key={value} className={tab === value ? 'is-active' : ''} onClick={() => setTab(value)}>
                 <FileJson2 size={13} /> {label}
@@ -206,15 +208,19 @@ export function Connect({ onNavigate }: { onNavigate: (route: Route, param?: str
             <CopyButton
               text={
                 tab === 'qoder' ? info?.snippets.qoderJson || ''
-                  : tab === 'dsh' ? info?.snippets.dshJson || ''
-                    : tab === 'codex' ? info?.snippets.codexToml || ''
-                      : info?.snippets.cli || ''
+                  : tab === 'trae' ? info?.snippets.traeJson || ''
+                    : tab === 'workbuddy' ? info?.snippets.workbuddyJson || ''
+                      : tab === 'dsh' ? info?.snippets.dshYaml || ''
+                        : tab === 'codex' ? info?.snippets.codexToml || ''
+                          : info?.snippets.cli || ''
               }
             />
           </div>
           <pre className="code-snippet">
             {tab === 'qoder' && (info?.snippets.qoderJson || 'loading…')}
-            {tab === 'dsh' && (info?.snippets.dshJson || 'loading…')}
+            {tab === 'trae' && (info?.snippets.traeJson || 'loading…')}
+            {tab === 'workbuddy' && (info?.snippets.workbuddyJson || 'loading…')}
+            {tab === 'dsh' && (info?.snippets.dshYaml || 'loading…')}
             {tab === 'codex' && (info?.snippets.codexToml || 'loading…')}
             {tab === 'cli' && (info?.snippets.cli || 'loading…')}
           </pre>

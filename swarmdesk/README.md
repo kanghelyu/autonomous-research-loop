@@ -1,9 +1,9 @@
 # SwarmDesk
 
-Local-first mission control for a swarm of heterogeneous coding agents. Codex, DSH, Qoder and any
-MCP-capable client share one board: tasks are decomposed into a dependency graph, claimed under lease,
-executed in parallel, checked by a real Lean kernel, backtranslated by an independent agent, and only
-then admitted.
+Local-first mission control for a swarm of heterogeneous coding agents. Qoder, Trae, WorkBuddy, DSH,
+Codex and any MCP-capable client share one board: tasks are decomposed into a dependency graph,
+claimed under lease, executed in parallel, checked by a real Lean kernel, backtranslated by an
+independent agent, and only then admitted.
 
 ![Mission control](docs/assets/overview.png)
 
@@ -17,8 +17,9 @@ drift visible before a unit can be accepted.
 
 ## What it does
 
-- **One board for every runtime.** Agents join over MCP, the REST API, or the `agentctl` CLI. Local
-  Qoder, Codex and DSH session stores are scanned and can be imported as board agents.
+- **One board for every runtime.** Qoder, Trae, WorkBuddy, DSH and Codex join over MCP, the REST API,
+  or the `agentctl` CLI. Local Qoder, Codex and DSH session stores are scanned and can be imported as
+  board agents; Trae and WorkBuddy attach through their MCP configuration.
 - **Leases, not vibes.** A task must be claimed before it can be reported. Reporting on another
   agent's lease is refused. Heartbeats and stale-writer handling are built in.
 - **Mission decomposition.** Issues carry dependencies; the desk computes the live DAG, critical path,
@@ -83,16 +84,15 @@ Useful scripts:
 ## Connecting an agent
 
 1. Register the agent in **Agents → Register agent** (or via `agentctl create-agent`).
-2. Copy the MCP entry from **Connect → Attach the MCP server** into Qoder, DSH, Codex or another MCP
-   client.
+2. Copy the MCP entry from **Connect → Attach the MCP server** into Qoder, Trae, WorkBuddy, DSH,
+   Codex or another MCP client.
 3. Set `SWARMDESK_AGENT_ID` in the MCP server environment so mutating tools act as that agent.
 4. The agent can now `list_tasks`, `claim_task`, `report_task`, `check_lean`,
    `submit_backtranslation`, `open_review`, `record_verdict` and `heartbeat`.
 
-Qoder and DSH desktop binaries are detected automatically when present and can be launched from the
-Connect page. Codex is detected via the desktop app or the `codex` CLI; this host had neither, so the
-UI reports it honestly instead of pretending otherwise. Session scanning does not require the app to
-be launched by SwarmDesk.
+Qoder CN, Trae CN, WorkBuddy, DSH and Codex are detected automatically when present and can be
+launched from the Connect page. WorkBuddy and Codex may need a first launch to load their MCP
+entries. Session scanning does not require the app to be launched by SwarmDesk.
 
 See [docs/INTEGRATION.md](docs/INTEGRATION.md) for exact configs, the full tool/CLI/API surface, Lean
 modes and hook recipes.
@@ -171,6 +171,8 @@ Control plane (Express 5, Node 24)
   fidelity gate and visualization.
 - MCP clients launch the stdio server themselves; the Connect snippets therefore contain an absolute
   path to `server/src/mcp-server.mjs`.
+- Trae and WorkBuddy attach over MCP, but session scanning currently covers only the Qoder, Codex and
+  DSH stores.
 
 ## Docs
 

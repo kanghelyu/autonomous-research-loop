@@ -9,9 +9,9 @@ window, so work is duplicated or silently diverges. A natural-language claim and
 drift apart. A model reports "verified" without a kernel diagnostic. Nobody can tell which agent owns
 which issue, what was actually proved, or whether the reviewer was independent.
 
-SwarmDesk makes a shared board the source of truth. Codex, DSH, Qoder and any MCP-capable client
-claim issues under a lease, execute them, and submit evidence. Lean checks and independent
-backtranslations are gates on the board, not claims inside an agent transcript.
+SwarmDesk makes a shared board the source of truth. Qoder, Trae, WorkBuddy, DSH, Codex and any
+MCP-capable client claim issues under a lease, execute them, and submit evidence. Lean checks and
+independent backtranslations are gates on the board, not claims inside an agent transcript.
 
 ## 2. Users and jobs
 
@@ -51,7 +51,7 @@ part is implemented but a named integration is deliberately outside the server.
 
 | Requirement from the source discussion | Implementation | Evidence | Status |
 | --- | --- | --- | --- |
-| One dashboard for Codex, DSH, Qoder and similar software | Agent registry with runtime kind, lane, model, status; MCP/REST/CLI attachment; app detection and launch | 132 registered agents rendered; Qoder and DSH binaries detected; MCP flow passes | Done |
+| One dashboard for Qoder, Trae, WorkBuddy, DSH, Codex and similar software | Agent registry with runtime kind, lane, model, status; MCP/REST/CLI attachment; five runtime cards, launch presets and per-runtime snippets | 5/5 runtime cards detected; Qoder and Trae spawned live MCP children; 16 MCP tools; 132-agent board test | Done |
 | Hundreds of agents and issues | Registration APIs, lane filters, search, kanban, three graph modes, plan importer | 126 imported issues + 120 extra agents; 188 tasks and 243 edges rendered with zero console errors | Done at board scale; real concurrent runtimes were not load-tested |
 | Three hooks per agent | Claim, heartbeat, report. Optional messages and backtranslation/review tools | Lease integrity test refuses foreign and unclaimed reports | Done |
 | Automatic running | Demo clock advances demo agents; real agents self-drive through MCP tools | Simulator ticks; demo never simulates Lean | Done |

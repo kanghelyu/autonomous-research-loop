@@ -31,9 +31,29 @@ const APP_CANDIDATES = {
     path.join(os.homedir(), 'AppData/Local/Programs/Codex/Codex.exe'),
     'D:/Codex/Codex.exe',
   ],
+  trae: [
+    'D:/Trae CN/Trae CN.exe',
+    path.join(os.homedir(), 'AppData/Local/Programs/Trae CN/Trae CN.exe'),
+    'D:/Trae/Trae.exe',
+  ],
+  workbuddy: [
+    'D:/WorkBuddy/WorkBuddy.exe',
+    path.join(os.homedir(), 'AppData/Local/Programs/WorkBuddy/WorkBuddy.exe'),
+  ],
 };
 
 const FIRST_EXIST = (list) => list.find((candidate) => fs.existsSync(candidate)) || null;
+
+function codexLocalBins() {
+  const root = path.join(os.homedir(), 'AppData/Local/OpenAI/Codex/bin');
+  try {
+    return fs.readdirSync(root)
+      .map((entry) => path.join(root, entry, 'codex.exe'))
+      .filter((candidate) => fs.existsSync(candidate));
+  } catch {
+    return [];
+  }
+}
 
 function where(binary) {
   const probe = spawnSync(IS_WIN ? 'where' : 'which', [binary], { encoding: 'utf8', timeout: 8_000 });
@@ -44,7 +64,9 @@ function where(binary) {
 export function detectApps() {
   const qoder = FIRST_EXIST(APP_CANDIDATES.qoder);
   const dsh = FIRST_EXIST(APP_CANDIDATES.dsh);
-  const codex = FIRST_EXIST(APP_CANDIDATES.codex);
+  const codex = FIRST_EXIST([...APP_CANDIDATES.codex, ...codexLocalBins()]);
+  const trae = FIRST_EXIST(APP_CANDIDATES.trae);
+  const workbuddy = FIRST_EXIST(APP_CANDIDATES.workbuddy);
   const codexCli = where('codex');
   return [
     {
@@ -63,8 +85,18 @@ export function detectApps() {
       note: codexCli
         ? 'Codex CLI found on PATH; add the MCP server via config.toml or run agentctl from a hook.'
         : codex
-          ? 'Codex desktop app found. CLI not on PATH; add the MCP entry in the app settings.'
+          ? 'Codex runtime found. Add the MCP server through ~/.codex/config.toml.'
           : 'No Codex binary found on this host. Add the MCP entry manually once Codex is installed.',
+    },
+    {
+      id: 'trae', label: 'Trae CN', kind: 'custom',
+      available: Boolean(trae), path: trae, transport: 'mcp + skill tree',
+      note: 'Add the MCP entry to the Trae CN user mcp.json, or use the Trae tab in the connection panel.',
+    },
+    {
+      id: 'workbuddy', label: 'WorkBuddy', kind: 'custom',
+      available: Boolean(workbuddy), path: workbuddy, transport: 'mcp + connector runtime',
+      note: 'WorkBuddy reads mcpServers from its profile mcp.json. Restart WorkBuddy after changing the entry.',
     },
   ];
 }
@@ -72,42 +104,39 @@ export function detectApps() {
 export function integrationSnippets() {
   const mcp = path.join(ROOT, 'server', 'src', 'mcp-server.mjs').replace(/\\/g, '/');
   const cli = path.join(ROOT, 'server', 'cli', 'agentctl.mjs').replace(/\\/g, '/');
+  const node = process.execPath.replace(/\\/g, '/');
   const url = `http://127.0.0.1:${process.env.PORT || 4317}`;
+  const jsonEntry = { command: node, args: [mcp], env: { SWARMDESK_URL: url, SWARMDESK_AGENT_ID: '<agent-id>' } };
   return {
     url,
     mcpPath: mcp,
     cliPath: cli,
-    qoderJson: JSON.stringify(
-      {
-        mcpServers: {
-          swarmdesk: {
-            command: 'node',
-            args: [mcp],
-            env: { SWARMDESK_URL: url },
-          },
-        },
-      },
+    qoderJson: JSON.stringify({ mcpServers: { swarmdesk: jsonEntry } }, null, 2),
+    traeJson: JSON.stringify(
+      { mcpServers: { swarmdesk: { type: 'stdio', ...jsonEntry } } },
       null,
       2,
     ),
-    dshJson: JSON.stringify(
-      {
-        mcpServers: {
-          swarmdesk: {
-            command: 'node',
-            args: [mcp],
-            env: { SWARMDESK_URL: url },
-          },
-        },
-      },
-      null,
-      2,
-    ),
+    workbuddyJson: JSON.stringify({ mcpServers: { swarmdesk: jsonEntry } }, null, 2),
+    dshYaml: [
+      '- id: mcp-swarmdesk',
+      "  name: '@deepseek-ai/dsh-mcp-client'",
+      '  config:',
+      '    serverName: swarmdesk',
+      '    transport: stdio',
+      `    command: '${node}'`,
+      '    args:',
+      `      - '${mcp}'`,
+      '    env:',
+      `      SWARMDESK_URL: '${url}'`,
+      "      SWARMDESK_AGENT_ID: '<agent-id>'",
+      '    failOnStartupError: false',
+    ].join('\n'),
     codexToml: [
       '[mcp_servers.swarmdesk]',
-      'command = "node"',
+      `command = "${node}"`,
       `args = ["${mcp}"]`,
-      `env = { SWARMDESK_URL = "${url}" }`,
+      `env = { SWARMDESK_URL = "${url}", SWARMDESK_AGENT_ID = "<agent-id>" }`,
     ].join('\n'),
     cli: [
       `node "${cli}" tasks --status ready`,
