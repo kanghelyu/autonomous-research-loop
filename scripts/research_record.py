@@ -97,9 +97,36 @@ def lock(record,timeout=15):
                 import fcntl
                 fcntl.flock(stream.fileno(),fcntl.LOCK_UN)
 
+GENESIS_PIN=None
+
+def pin_preamble(preamble):
+    # Only a caller-supplied pin turns the internal anchor into an authenticity check.
+    # No value is baked in here: another record has another genesis.
+    if GENESIS_PIN is not None and digest(preamble)!=GENESIS_PIN:
+        raise ValueError(f'genesis pin mismatch: the record preamble hashes to {digest(preamble)}, not the pinned {GENESIS_PIN}; this is a different record, not a preamble drift')
+    return preamble
+
+def preamble_of(raw):
+    # The literal preamble stays the primary acceptance path. A record written by an
+    # earlier writer version can carry a different literal and still be the same chain:
+    # its first entry anchors the genesis bytes, so sha256(preamble) must equal that
+    # entry's previous_sha256. That proves internal consistency, not authenticity; a
+    # supplied GENESIS_PIN is what proves this is the expected record.
+    if raw.startswith(PREAMBLE):return pin_preamble(PREAMBLE)
+    index=raw.find(MARKER)
+    if index<=0:return None
+    end=raw.find(b' -->\n',index)
+    if end<0:return None
+    try:first=json.loads(raw[index+len(MARKER):end])
+    except json.JSONDecodeError:return None
+    if first.get('previous_sha256')!=digest(raw[:index]):return None
+    print('genesis-anchored preamble',file=sys.stderr)
+    return pin_preamble(raw[:index])
+
 def scan(raw):
-    if not raw.startswith(PREAMBLE):raise ValueError('record preamble differs; refusing to overwrite or silently adopt another record')
-    pos=len(PREAMBLE);previous=digest(PREAMBLE);entries=[];ids=set()
+    preamble=preamble_of(raw)
+    if preamble is None:raise ValueError('record preamble differs; refusing to overwrite or silently adopt another record')
+    pos=len(preamble);previous=digest(preamble);entries=[];ids=set()
     while pos<len(raw):
         if not raw.startswith(MARKER,pos):raise ValueError(f'uncommitted or malformed tail at byte {pos}')
         end=raw.find(b' -->\n',pos)
@@ -111,9 +138,9 @@ def scan(raw):
         footer=('<!-- ARL-END '+meta['id']+' -->\n\n').encode()
         if len(body)!=size or not raw.startswith(footer,stop):raise ValueError('incomplete entry; retain the tail for recovery, do not report completion')
         if meta['schema']!=SCHEMA or meta['sequence']!=len(entries)+1 or meta['id'] in ids:raise ValueError('schema, order or entry identity mismatch')
-        if meta['previous_sha256']!=previous or digest(body)!=meta['body_sha256']:raise ValueError('record chain or body digest mismatch')
+        if meta['previous_sha256']!=previous or digest(body)!=meta['body_sha256']:raise ValueError(f'entry {len(entries)+1} at byte {pos}: record chain or body digest mismatch')
         claimed=meta['entry_sha256'];unsigned=dict(meta);del unsigned['entry_sha256']
-        if digest(canonical(unsigned)+b'\n'+body)!=claimed:raise ValueError('entry digest mismatch')
+        if digest(canonical(unsigned)+b'\n'+body)!=claimed:raise ValueError(f'entry {len(entries)+1} at byte {pos}: entry digest mismatch')
         entries.append((meta,start,stop));ids.add(meta['id']);previous=claimed;pos=stop+len(footer)
     return entries,previous
 
@@ -229,6 +256,7 @@ def check_record(record,round_id=None,agent=None,campaign=None,archives=False):
 def main(argv=None):
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--record',type=Path,default=default_record(),help='the shared record; override only for an authorized host mapping or isolated tests')
+    ap.add_argument('--genesis-sha256',help='pin the sha256 of the genesis preamble; operator-supplied, never defaulted, and what separates an authenticity check from the internal-consistency check of the self-anchored branch')
     sub=ap.add_subparsers(dest='action',required=True)
     sub.add_parser('init')
     p=sub.add_parser('begin')
@@ -240,6 +268,10 @@ def main(argv=None):
     p=sub.add_parser('show');p.add_argument('--id',required=True);p.add_argument('--offset-chars',type=int,default=0);p.add_argument('--max-chars',type=int,default=16000)
     p=sub.add_parser('source');p.add_argument('--sha256',required=True)
     args=ap.parse_args(argv);record=args.record.resolve()
+    global GENESIS_PIN
+    pin=(args.genesis_sha256 or os.environ.get('ARL_GENESIS_SHA256') or '').strip().lower()
+    if pin and not re.fullmatch('[0-9a-f]{64}',pin):raise ValueError('genesis pin must be 64 lowercase hex characters')
+    GENESIS_PIN=pin or None
     if args.action=='init':
         with lock(record):
             if record.exists():scan(record.read_bytes())
