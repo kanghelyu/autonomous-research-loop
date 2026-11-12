@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "compare": {
+    "mode": "sha256_only",
+    "ignored_fields": ["mtime", "mtime_iso", "duplicate_of", "status", "supersedes"],
+    "note": "Drift is decided only by a row/key whose sha256 differs or appears/disappears. Timestamps and duplicate bookkeeping never fail a check."
+  },
+  "exclude": {
+    "note": "Filtered before hashing. Every excluded file is counted per rule in registry.exclusions.json so a smaller row count is explainable.",
+    "path_components": [
+      {"value": ".git", "reason": "Git bookkeeping; changes on every commit, never a research artifact"},
+      {"value": ".lake", "reason": "Lean toolchain/package tree; rebuildable"},
+      {"value": "__pycache__", "reason": "Python bytecode cache; rebuildable"},
+      {"value": ".pytest_cache", "reason": "pytest cache; rebuildable"},
+      {"value": "node_modules", "reason": "package cache; rebuildable"}
+    ],
+    "extensions": [
+      {"value": ".olean", "reason": "Lean build output; rebuildable"},
+      {"value": ".ilean", "reason": "Lean build output; rebuildable"},
+      {"value": ".trace", "reason": "Lean profiler trace; rebuildable"},
+      {"value": ".pyc", "reason": "Python bytecode; rebuildable"},
+      {"value": ".private", "reason": "Lean private output; rebuildable"},
+      {"value": ".ir", "reason": "Lean IR output; rebuildable"},
+      {"value": ".c", "reason": "Lean generated C output; rebuildable"},
+      {"value": ".barrel", "reason": "Lean barrel output; rebuildable"},
+      {"value": ".o", "reason": "object file; rebuildable"},
+      {"value": ".a", "reason": "static library; rebuildable"},
+      {"value": ".so", "reason": "shared library; rebuildable"},
+      {"value": ".dll", "reason": "shared library; rebuildable"},
+      {"value": ".dylib", "reason": "shared library; rebuildable"},
+      {"value": ".pack", "reason": "Git pack; bookkeeping"},
+      {"value": ".idx", "reason": "Git pack index; bookkeeping"},
+      {"value": ".rev", "reason": "Git pack reverse index; bookkeeping"},
+      {"value": ".obj", "reason": "object file; rebuildable"},
+      {"value": ".lib", "reason": "static library; rebuildable"},
+      {"value": ".exe", "reason": "executable; rebuildable"}
+    ]
+  },
+  "advisory": {
+    "note": "Rows under these path rules are always reported, never blocking. The rules are path globs, not a list of remembered directories.",
+    "globs": [
+      {"glob": "records/trae-lane-*/build/**", "reason": "lane Lean build tree written every few seconds by farm cells"},
+      {"glob": "records/*/probes/**", "reason": "lane probe/instrument output written continuously"},
+      {"glob": "records/*/scratch/**", "reason": "lane scratch working files written continuously"},
+      {"glob": "records/*/probe_*", "reason": "lane probe script or capture written during a live run"},
+      {"glob": "records/*/run_*", "reason": "lane run log or output written during a live run"},
+      {"glob": "records/*/measure_*", "reason": "lane measurement script or output written during a live run"},
+      {"glob": "records/*/*.out", "reason": "lane stdout capture written during a live run"},
+      {"glob": "records/*/*.out.txt", "reason": "lane stdout capture written during a live run"},
+      {"glob": "records/*/*.log", "reason": "lane log written during a live run"}
+    ]
+  }
+}
