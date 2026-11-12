@@ -1,0 +1,175 @@
+# Patch 2: `force_job=True` on the two `lake env lean` trees in arlib/lean.py -- UNAPPLIED.
+#
+# What it changes: `baseline_seconds` and `compile_file` stop calling `subprocess.run` directly
+# and call a new `_run()`, which routes the `lake env lean` tree through lean_delivery.process()
+# -- create suspended, assign to the commit-capped job, resume, read the peak back. The driver
+# is imported lazily inside the call. Membership is borrowed by inserting the argv[0] stem into
+# JOB_MEMBERS for one call and discarding it afterwards. The compile cache key gains a
+# "job"/"uncapped" token, and each compile result reports its job scope, peak and limit.
+#
+# Q1 -- is arlib/lean.py inside any pin?
+#   NO. In the delivered receipt line for run e1c17908c28843dba739c14a1372982c:
+#     "lean.py" occurs 0 times in the line;
+#     tools (6 entries) has no lean.py -- the pair is lean_delivery.py + LeanDeliveryProbe.lean;
+#     engine.stage_hashes (5 samples) covers only that pair;
+#     libraries (7,396) and dependencies (35,688) name toolchain artifacts only.
+#   So applying this patch moves no pin, and the delivered receipt stays current either way.
+#   That is also the finding: the module that governs which compiles run under a ceiling is
+#   itself unpinned, so no receipt can attest which ceiling its interactive compiles used. This
+#   patch makes the answer recordable per compile ("job" in the result), but binding it would
+#   need lean.py added to `tools` at the next re-delivery -- a deliberate change, not this patch.
+#
+# Q2 -- do the two patches apply in either order?
+#   EITHER ORDER, because their file sets are disjoint:
+#     patch 1 (lean_delivery-foldback.patch): lean_delivery.py, verify.py, lean_evidence.py
+#     patch 2 (this patch):                   lean.py
+#   Proof, run 2026-11-12 on four clean copies of the same base bytes: p1 alone, p2 alone,
+#   p1-then-p2 and p2-then-p1 all exit 0 on `git apply -p1 --check`, and the two resulting
+#   trees hash identically (lean.py fcfee46a97…, lean_delivery.py b9fc724708…, verify.py
+#   486251b284…; lean_evidence.py gone). The commits are therefore order-independent.
+#
+#   They differ only by consequence, and that was measured rather than predicted:
+#     * Shared job, when this session can assign into it: JOB_MAX_PROCESSES = 9 fits a `lake`
+#       root plus its `lean` child. Patch 2 alone is usable.
+#     * Shared job refusing membership (error 5/1816) -- the state of this machine on
+#       2026-11-12: the tree falls back to the private job at ActiveProcessLimit = 1 and dies
+#       with `os error 1816` at peak 1.75 MiB, before `lean` is even started. Customary
+#       fix: patch 1's `JOB_MAX_PROCESSES`. Same tree, same 12 GiB memory policy, that value
+#       runs it: exit 0 in 4.55 s, peak 956.6 MiB, scope recorded.
+#   So patch 2 is not independently deployable on a machine whose shared job is denied. If the
+#   two are ever split, patch 1 lands first; both belong to the from-zero re-delivery anyway.
+#
+# Base bytes this was cut from:
+#   lean.py 7959323a6bb7115237e1915d7b0050c234a332e31af75d6bd39da65b9f6e87ba  (25,040 B, 556 lines)
+# Resulting lean.py: fcfee46a970ee75e95e697baaa67b139eda88ccff0abb2f7452eaed703272c17
+#
+# Apply with:  git -C D:/ARL/engine/scripts apply -p1 --check lean_env_job.patch
+#              git -C D:/ARL/engine/scripts apply -p1 lean_env_job.patch
+
+--- a/arlib/lean.py
++++ b/arlib/lean.py
+@@ -239,7 +239,57 @@
+     return tuple(out)
+ 
+ 
+-def baseline_seconds(lake: str, mathlib: str, path, timeout: int = 600, run=None):
++def _member_stem(argv) -> str:
++    return pathlib.Path(str(argv[0])).stem.lower()
++
++
++def _run(argv, cwd, timeout: int, force_job: bool = False):
++    """Run a `lake env lean` tree, optionally as a member of the commit-capped job.
++
++    A `lake env lean` tree is three processes, and the delivery driver decides membership by
++    argv[0]'s stem (`JOB_MEMBERS` is `lean` and `leanchecker`). `lake` is first, so the tree is
++    not a member: `lean` runs under no ceiling while the transcript reports the ceiling that
++    was never applied to it. That is the same class as the single-process `leanchecker` escape,
++    and it is worse here because the escapee is a tree.
++
++    With `force_job`, the tree is routed through the driver's `process()`, which creates the
++    child suspended, assigns it to the job, resumes it and reads the peak back -- so the
++    ceiling is installed before the child executes anything, and the tree inherits the job.
++    The driver is imported lazily and inside the call: it imports nothing from this module
++    today, and a top-level import here would be the one cycle that makes either unimportable.
++
++    Membership is borrowed by inserting the stem into `JOB_MEMBERS` for the duration of the
++    call and discarding it afterwards, so no other caller inherits the widening and a file
++    that is not a member by nature does not silently become one everywhere. The set is
++    process-local: a caller that runs two of these on two threads at once must serialise
++    them, because the discard would drop the other call's membership.
++
++    The environment is the caller's, not `clean_environment()`: these invocations are meant to
++    run inside the Mathlib project with the lake variables the caller set up. The driver's
++    hermetic environment is for staged builds and would strip every `LEAN_`/`LAKE_` variable.
++    """
++    if not force_job:
++        return subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout)
++    from . import lean_delivery
++    stem = _member_stem(argv)
++    added = stem not in lean_delivery.JOB_MEMBERS
++    if added:
++        lean_delivery.JOB_MEMBERS.add(stem)
++    try:
++        proc = lean_delivery.process(argv, cwd, dict(os.environ), timeout)
++    finally:
++        if added:
++            lean_delivery.JOB_MEMBERS.discard(stem)
++    # `process()` captures bytes because it is shared with leanchecker; these call sites read
++    # `proc.stdout` as text. Decode once here so both paths return the same shape.
++    if isinstance(proc.stdout, bytes):
++        proc.stdout = proc.stdout.decode("utf-8", "replace")
++        proc.stderr = proc.stderr.decode("utf-8", "replace")
++    return proc
++
++
++def baseline_seconds(lake: str, mathlib: str, path, timeout: int = 600, run=None,
++                     force_job: bool = True):
+     """How much of a compile is the **import tax**, measured rather than guessed.
+ 
+     On a narrow import this is milliseconds; on `import Mathlib` it is most of the wall clock, and
+@@ -293,8 +343,8 @@
+                       file=probe.name, timeout_s=timeout)
+     t0 = time.time()
+     try:
+-        subprocess.run([lake, "env", "lean", *lean_opts(), str(probe)],
+-                       cwd=mathlib, capture_output=True, text=True, timeout=timeout)
++        _run([lake, "env", "lean", *lean_opts(), str(probe)],
++             cwd=mathlib, timeout=timeout, force_job=force_job)
+     except (subprocess.TimeoutExpired, OSError):
+         if run:
+             run.heartbeat("lean.baseline", result="timeout",
+@@ -314,7 +364,8 @@
+     return secs
+ 
+ 
+-def compile_file(lake: str, mathlib: str, path, timeout: int = 600, run=None) -> dict:
++def compile_file(lake: str, mathlib: str, path, timeout: int = 600, run=None,
++                 force_job: bool = True) -> dict:
+     """Compile one .lean file inside the mathlib project; return diagnostics.
+ 
+     Cached on the *inputs that determine the result*: the file's content hash, the lake binary,
+@@ -341,7 +392,8 @@
+         sha = None
+     tid = toolchain_id(lake, mathlib)
+     opts = lean_opts()
+-    key = (str(path), sha, lake, mathlib, tid, timeout) + opts if sha else None
++    key = ((str(path), sha, lake, mathlib, tid, timeout, "job" if force_job else "uncapped")
++           + opts) if sha else None
+     if key and key in _COMPILE_CACHE:
+         if run:
+             run.heartbeat("lean.compile", file=path.name, result="cache-hit",
+@@ -367,12 +419,11 @@
+                       timeout_s=timeout, cwd=mathlib, toolchain=tid, opts=" ".join(opts))
+     t0 = time.time()
+     try:
+-        proc = subprocess.run(
++        proc = _run(
+             [lake, "env", "lean", *opts, str(path)],
+             cwd=mathlib,
+-            capture_output=True,
+-            text=True,
+             timeout=timeout,
++            force_job=force_job,
+         )
+     except subprocess.TimeoutExpired:
+         if run:
+@@ -397,7 +448,8 @@
+             break
+     seconds = round(time.time() - t0, 1)
+     at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+-    base = baseline_seconds(lake, mathlib, path, timeout=timeout, run=run)
++    base = baseline_seconds(lake, mathlib, path, timeout=timeout, run=run,
++                            force_job=force_job)
+     out = {
+         "returncode": proc.returncode,
+         "log": log,
+@@ -412,6 +464,9 @@
+         "exhausted": exhausted,
+         "max_heartbeats": LEAN_HEARTBEATS,
+         "import_baseline_s": base,
++        "job": {"scope": getattr(proc, "job_scope", None),
++                "peak_commit_bytes": getattr(proc, "peak_commit", None),
++                "limit_bytes": getattr(proc, "commit_limit", None)},
+     }
+     if run:
+         run.heartbeat("lean.compile", file=path.name, result="done",

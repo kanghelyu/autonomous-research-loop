@@ -1,0 +1,566 @@
+# Fold-back patch for arlib/lean_delivery.py -- UNAPPLIED. Apply only at a re-delivery.
+#
+# What it changes:
+#   1. moves the three receipt comparisons (stage samples vs the instrument on disk, the
+#      declaration total vs the pinned inventories, the census budgets vs the recorded build
+#      limits) and the (bool, str) return into lean_delivery.py itself, points verify.py at
+#      them, and deletes the now-duplicate lean_evidence.py;
+#   2. sets the private job fallback's active-process limit to JOB_MAX_PROCESSES (9)
+#      instead of 1 -- one process cannot host leanchecker (1816 at 12 MiB), and cannot host
+#      a `lake env lean` tree either;
+#   3. makes process() enforce its own invariant: every child it creates is either resumed and
+#      reaped, or terminated before the exception leaves the function. Before this, any
+#      exception other than TimeoutExpired out of communicate() (KeyboardInterrupt included)
+#      unwound past a running child, and the shared job carries no KILL_ON_JOB_CLOSE, so
+#      nothing else reaps it.
+#
+# What it invalidates: every receipt whose `tools` records the old driver, i.e. all of them.
+# The driver is pinned by its own bytes, so this patch and the re-pin are one event.
+#
+# Base bytes this was cut from:
+#   lean_delivery.py 8ac4feca2ff4f303d3cf8f0e1dd005da8fa269cdd186692aa1761399790fc672
+#   verify.py        c2f9e863208d2c2c1ee179fdf71bfb8245bd3b8a5102a352fd40ca5eab107605
+#   lean_evidence.py e75dd0ca72c82b58d13ae8d69807f3a4bf831e22debcffd4b90801968cbc137c
+#
+# Resulting driver: 9d44bc7bda0fa992d8c58018bc513d1e6792a2037ed3194a1ee395285d1c448d
+# (supersedes b9fc7247..., which was this patch before the process() fix. If the applied
+#  driver does not hash to the value above, the base moved -- stop and re-cut.)
+#
+# Apply with:  git -C D:/ARL/engine/scripts apply -p1 --check lean_delivery-foldback.patch
+#              git -C D:/ARL/engine/scripts apply -p1 lean_delivery-foldback.patch
+# (paths are a/arlib/... relative to D:/ARL/engine/scripts, so -p1 strips a/)
+
+--- a/arlib/lean_delivery.py
++++ b/arlib/lean_delivery.py
+@@ -520,7 +520,7 @@
+     private = _K32.CreateJobObjectW(None, None)
+     require(private, f"CreateJobObjectW failed for the private job: error {ctypes.get_last_error()}")
+     try:
+-        contender = _install_policy(private, JOB_LIMIT_FLAGS | 0x00002000, 1,
++        contender = _install_policy(private, JOB_LIMIT_FLAGS | 0x00002000, JOB_MAX_PROCESSES,
+                                     JOB_COMMIT_LIMIT, JOB_COMMIT_LIMIT)
+         require(_K32.AssignProcessToJobObject(private, ctypes.c_void_p(int(handle))),
+                 f"AssignProcessToJobObject failed on the private job: error "
+@@ -625,13 +625,15 @@
+     proc = subprocess.Popen(argv, cwd=cwd, env=env,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             creationflags=_CREATE_SUSPENDED)
++    job = None
++    reaped = False
+     try:
+-        job = _attach_job(getattr(proc, "_handle", None))
+-    except BaseException:
+-        proc.kill()                      # still suspended: it has executed nothing
+-        proc.communicate()
+-        raise
+-    try:
++        try:
++            job = _attach_job(getattr(proc, "_handle", None))
++        except BaseException:
++            proc.kill()                  # still suspended: it has executed nothing
++            proc.communicate()
++            raise
+         resumed = _NTDLL.NtResumeProcess(ctypes.c_void_p(int(proc._handle)))
+         if resumed != 0:
+             proc.kill()                  # never leave a member holding a shared slot
+@@ -643,17 +645,30 @@
+             proc.kill()
+             proc.communicate()
+             raise
++        reaped = True
+         peak = job.peak_commit()
+         limit = job.limit_bytes()
+         scope = job.scope
+     finally:
+-        job.close()
++        # The window between "created suspended" and "exited" is the only place in this
++        # module where a child can outlive it. An assign error, a failed resume, a timeout,
++        # a KeyboardInterrupt or any other exception out of communicate() must leave an
++        # exited child, not a suspended or running one holding commit with nothing to show.
++        # The shared job carries no KILL_ON_JOB_CLOSE (closing our handle must never kill
++        # another lane's children), so nothing beyond this function reaps it.
++        if not reaped and proc.poll() is None:
++            proc.kill()
++            try:
++                proc.communicate()
++            except BaseException:
++                pass                     # already dead; draining the pipes is best effort
++        if job is not None:
++            job.close()
+     result = subprocess.CompletedProcess(argv, proc.returncode, stdout, stderr)
+     result.peak_commit = peak
+     result.commit_limit = limit
+     result.job_scope = scope
+     return result
+-
+ 
+ def plain(args, cwd: Path, env: dict) -> str:
+     return plain_bytes(args, cwd, env).decode("utf-8").strip()
+@@ -1148,53 +1163,185 @@
+ 
+ def evidence_current(bundle: Path, evidence: dict) -> bool:
+     """Check the receipt line, its historic prefix, and all current byte pins."""
++    return evidence_reason(bundle, evidence)[0]
++
++
++def evidence_reason(bundle: Path, evidence: dict) -> tuple[bool, str]:
++    """(still_current, reason). `reason` is empty only when `still_current` is True."""
+     try:
+-        root = bundle.resolve(strict=True)
+-        receipt = owned(root, RECEIPT).read_bytes()
+-        matched = None
+-        for line, entry in receipt_entries(receipt):
+-            if sha(line) == evidence.get("receipt_sha256"):
+-                matched = entry
+-        if matched is None:
+-            return False
+-        modules, source_pins = source_inputs(root)
+-        module_witnesses, claims, pins = witness(root, source_pins, None)
+-        log_names = {"build-order.json", "build.json", "witness.json", "ARLDeliveryWitness.lean"}
+-        log_names.update(log for log, _ in replay_batches(modules))
+-        log_names.update(f"{prefix}-{module}.json" for module in modules
+-                         for prefix in ("build", "audit", "inventory"))
+-        expected_logs = {f".lean-delivery/{matched['receipt']}/{name}" for name in log_names}
+-        keys = ("version", "verdict", "receipt", "targets", "source_review")
+-        current = read_trust(root)
+-        if current["tier"] != matched["trust_base"]["tier"]:
+-            return False
+-        if current["tier"] == "mathlib":
+-            declared = current["mathlib"]
+-            recorded = matched["trust_base"]["mathlib"]
+-            if (declared["commit"] != recorded.get("commit")
+-                    or declared["manifest_sha256"] != recorded.get("manifest_sha256")
+-                    or (declared.get("diff_sha256") is not None
+-                        and declared["diff_sha256"] != recorded.get("diff_sha256"))):
+-                return False
+-        return (
+-            matched["version"] == EVIDENCE_VERSION and matched["verdict"] == "PASS"
+-            and all(matched[key] == evidence.get(key) for key in keys)
+-            and matched["inputs"] == pins and matched["source_review"] == claims
+-            and matched["targets"] == list(claims)
+-            and matched["audit"]["verdict"] == "PASS"
+-            and matched["audit"]["module_witnesses"] == module_witnesses
+-            and [row["module"] for row in matched["build"]] == modules
+-            and all(row["artifacts"] and all(row[key] == 0 for key in ("EXIT", "error", "warning", "sorry"))
+-                    for row in matched["build"])
+-            and matched["tools"] and set(matched["logs"]) == expected_logs
+-            and all(measure(owned(root, k)) == v for k, v in matched["logs"].items())
+-            and all(measure(Path(k)) == v for group in ("tools", "libraries", "dependencies")
+-                    for k, v in matched[group].items())
+-        )
+-    except (OSError, ValueError, KeyError, TypeError):
+-        pass
+-    return False
+-
++        return _evidence_reason(bundle, evidence)
++    except (OSError, ValueError, KeyError, TypeError) as error:
++        return False, f"the receipt could not be re-derived: {type(error).__name__}: {error}"
++
++
++def _evidence_reason(bundle: Path, evidence: dict) -> tuple[bool, str]:
++    root = bundle.resolve(strict=True)
++    receipt = owned(root, RECEIPT).read_bytes()
++    matched = None
++    for line, entry in receipt_entries(receipt):
++        if sha(line) == evidence.get("receipt_sha256"):
++            matched = entry
++    if matched is None:
++        return False, ("no line of RECEIPT.jsonl hashes to the recorded receipt_sha256; the "
++                       "receipt was rewritten or the stored digest belongs to another run")
++
++    modules, source_pins = source_inputs(root)
++    module_witnesses, claims, pins = witness(root, source_pins, None)
++
++    current = read_trust(root)
++    recorded_trust = matched["trust_base"]
++    if current["tier"] != recorded_trust["tier"]:
++        return False, (f"declared trust tier changed: receipt {recorded_trust['tier']!r}, "
++                       f"{ENV_FILE} now {current['tier']!r}")
++    if current["tier"] == "mathlib":
++        declared, recorded = current["mathlib"], recorded_trust["mathlib"]
++        for field in ("commit", "manifest_sha256"):
++            if declared[field] != recorded.get(field):
++                return False, (f"Mathlib {field} changed: receipt {recorded.get(field)}, "
++                               f"declared {declared[field]}")
++        if declared.get("diff_sha256") is not None and declared["diff_sha256"] != recorded.get("diff_sha256"):
++            return False, "Mathlib diff_sha256 changed since the receipt"
++
++    if matched["version"] != EVIDENCE_VERSION:
++        return False, f"receipt version {matched['version']!r} is not {EVIDENCE_VERSION!r}"
++    if matched["verdict"] != "PASS":
++        return False, f"receipt verdict is {matched['verdict']!r}, not PASS"
++    for key in ("version", "verdict", "receipt", "targets", "source_review"):
++        if matched[key] != evidence.get(key):
++            return False, f"the stored evidence and the receipt line disagree on {key!r}"
++
++    if matched["inputs"] != pins:
++        names = sorted(set(matched["inputs"]) ^ set(pins)) or sorted(
++            name for name in pins if matched["inputs"].get(name) != pins[name])
++        return False, f"pinned input bytes changed since the receipt: {', '.join(names)}"
++    if matched["source_review"] != claims:
++        return False, "the witness claim rows changed since the receipt"
++    if matched["targets"] != list(claims):
++        return False, "the receipt's target list no longer equals the witness declarations"
++    if matched["audit"]["verdict"] != "PASS":
++        return False, f"receipt audit verdict is {matched['audit']['verdict']!r}, not PASS"
++    if matched["audit"]["module_witnesses"] != module_witnesses:
++        return False, "the module-to-declaration witness map changed since the receipt"
++    if [row["module"] for row in matched["build"]] != modules:
++        return False, ("the recorded build order differs from the ORDER in build_all.sh: "
++                       f"receipt {[row['module'] for row in matched['build']]}, "
++                       f"current {modules}")
++    for row in matched["build"]:
++        if not (row["artifacts"] and all(row[key] == 0 for key in ("EXIT", "error", "warning", "sorry"))):
++            return False, (f"{row['module']}: recorded build row has EXIT={row.get('EXIT')} "
++                           f"error={row.get('error')} warning={row.get('warning')} sorry={row.get('sorry')}")
++
++    log_names = {"build-order.json", "build.json", "witness.json", "ARLDeliveryWitness.lean"}
++    log_names.update(log for log, _ in replay_batches(modules))
++    log_names.update(f"{prefix}-{module}.json" for module in modules
++                     for prefix in ("build", "audit", "inventory"))
++    expected_logs = {f".lean-delivery/{matched['receipt']}/{name}" for name in log_names}
++    if not matched["tools"]:
++        return False, "the receipt records no instrument hashes"
++    if set(matched["logs"]) != expected_logs:
++        return False, (f"the recorded evidence-log set differs from the run's log set: "
++                       f"missing {sorted(expected_logs - set(matched['logs']))}, "
++                       f"unexpected {sorted(set(matched['logs']) - expected_logs)}")
++    for name, pin in matched["logs"].items():
++        if measure(owned(root, name)) != pin:
++            return False, f"evidence log changed since the receipt: {name}"
++    for group in ("tools", "libraries", "dependencies"):
++        for name, pin in matched[group].items():
++            if measure(Path(name)) != pin:
++                return False, f"{group} artifact changed since the receipt: {name}"
++
++    for reason in (_stage_hashes(matched, root),
++                   _declarations(matched, root),
++                   _census(matched, root)):
++        if reason:
++            return False, reason
++    return True, ""
++
++
++def _tool(entry: dict, suffix: str) -> str | None:
++    """The recorded tool path whose file name ends with `suffix`."""
++    tools = entry.get("tools") or {}
++    for name in tools:
++        if Path(name).name == suffix:
++            return name
++    return None
++
++
++def _stage_hashes(entry: dict, root: Path) -> str | None:
++    """Every stage sample must equal the instrument on disk, not merely the tools record."""
++    stages = (entry.get("engine") or {}).get("stage_hashes")
++    if not isinstance(stages, dict) or not stages:
++        return None
++    driver, probe = _tool(entry, "lean_delivery.py"), _tool(entry, "LeanDeliveryProbe.lean")
++    if not (driver and probe):
++        return None
++    pair = {"driver": measure(Path(driver))["sha256"], "probe": measure(Path(probe))["sha256"]}
++    for stage, sample in sorted(stages.items()):
++        if not isinstance(sample, dict) or sample != pair:
++            driver_sha = (sample or {}).get("driver", "?") if isinstance(sample, dict) else "?"
++            probe_sha = (sample or {}).get("probe", "?") if isinstance(sample, dict) else "?"
++            return (f"stage {stage!r} records driver {str(driver_sha)[:12]} / probe "
++                    f"{str(probe_sha)[:12]}, but the pinned instrument is driver "
++                    f"{pair['driver'][:12]} / probe {pair['probe'][:12]}")
++    return None
++
++
++def _inventories(entry: dict) -> list[str]:
++    return sorted(name for name in (entry.get("logs") or {})
++                  if Path(name).name.startswith("inventory-"))
++
++
++def _declarations(entry: dict, root: Path) -> str | None:
++    """The headline census count must equal the pinned inventories it summarises."""
++    audit = entry.get("audit") or {}
++    if "declarations" not in audit:
++        return None
++    names = _inventories(entry)
++    if not names:
++        return None
++    total, per_module = 0, {}
++    for name in names:
++        data = json.loads(owned(root, name).read_bytes())
++        declarations = data.get("declarations")
++        if not isinstance(declarations, list):
++            return f"{Path(name).name} carries no declaration list"
++        per_module[Path(name).stem.split("inventory-", 1)[1]] = len(declarations)
++        total += len(declarations)
++    if total != audit["declarations"]:
++        return (f"the receipt claims {audit['declarations']} declarations but the pinned "
++                f"inventories hold {total} (per module: {per_module})")
++    return None
++
++
++def _census(entry: dict, root: Path) -> str | None:
++    """The census must have run at the budget the build used and the receipt declares."""
++    census = entry.get("census") or {}
++    declared = {key: census[key] for key in ("maxRecDepth", "maxHeartbeats") if key in census}
++    if declared:
++        for row in entry.get("build") or []:
++            limits = row.get("limits") or {}
++            for key, value in declared.items():
++                if key in limits and limits[key] != value:
++                    return (f"{row.get('module')} was built at {key}={limits[key]} but the "
++                            f"receipt's census declares {key}={value}")
++        for name in _inventories(entry):
++            limits = json.loads(owned(root, name).read_bytes()).get("limits") or {}
++            for key, value in declared.items():
++                cell = limits.get(key)
++                got = cell.get("value") if isinstance(cell, dict) else cell
++                if got is not None and got != value:
++                    return (f"{Path(name).name} was censused at {key}={got}, the receipt "
++                            f"declares {key}={value}")
++    batch = census.get("replayBatchSize")
++    if batch is not None:
++        for name in entry.get("logs") or {}:
++            if not Path(name).name.startswith("kernel-replay-"):
++                continue
++            command = json.loads(owned(root, name).read_bytes()).get("command") or []
++            if len(command) - 1 != batch:
++                return (f"{Path(name).name} replayed {len(command) - 1} module(s) but the "
++                        f"receipt declares replayBatchSize={batch}")
++    return None
+ 
+ def main() -> int:
+     parser = argparse.ArgumentParser(description=__doc__)
+--- a/arlib/verify.py
++++ b/arlib/verify.py
+@@ -37,22 +37,23 @@
+     symb = None
+ 
+ from . import exec as ex
+-from . import lean_evidence
+-from .lean_delivery import DeliveryError, EVIDENCE_VERSION, audit_bundle
++from .lean_delivery import (DeliveryError, EVIDENCE_VERSION, audit_bundle,
++                            evidence_reason as _delivery_reason)
+ 
+ 
+ def evidence_current(bundle, evidence) -> bool:
+     """Does this receipt still match the current source, order and audit evidence?
+ 
+     The verdict alone; `evidence_reason` carries the mismatch for the messages in
+-    `state.py` and `cli.py`. Both read the same check in `lean_evidence`.
++    `state.py` and `cli.py`.
+     """
+-    return lean_evidence.check(bundle, evidence)[0]
++    return _delivery_reason(bundle, evidence)[0]
+ 
+ 
+ def evidence_reason(bundle, evidence) -> tuple[bool, str]:
+     """(still_current, reason) -- the same check, with the field that disagreed named."""
+-    return lean_evidence.check(bundle, evidence)
++    return _delivery_reason(bundle, evidence)
++
+ 
+ #: Returned by every channel that needs sympy when sympy is unavailable.
+ #: SKIP, never FAIL: an absent tool is not a refuted claim, and SKIP does not
+--- a/arlib/lean_evidence.py
++++ /dev/null
+@@ -1,202 +0,0 @@
+-"""Re-derive a Lean delivery receipt against the current tree, and name the mismatch.
+-
+-`lean_delivery.evidence_current` answers the same question with a bare `bool`, so every
+-failure -- a changed source byte, a reordered ORDER, a rewritten census, a receipt from
+-another run -- reads identically to its callers. This module repeats that check and carries
+-the reason out as text.
+-
+-It lives beside `lean_delivery.py` rather than inside it on purpose. Every receipt pins the
+-driver by its bytes (`tools`), so editing the driver makes every existing receipt stale on the
+-instrument pin. These checks are additive and can be folded back into the driver at the next
+-re-delivery, when a new `tools` pin is written anyway.
+-
+-Three fields the driver records and never compares are checked here, and only when present:
+-`engine.stage_hashes`, `audit.declarations` and the `census` budgets. A receipt written
+-before a field existed is left with the behaviour it had -- absence is "no opinion", never
+-"stale".
+-"""
+-from __future__ import annotations
+-
+-import json
+-from pathlib import Path
+-
+-from .lean_delivery import (ENV_FILE, EVIDENCE_VERSION, RECEIPT, measure, owned, read_trust,
+-                            receipt_entries, replay_batches, sha, source_inputs, witness)
+-
+-
+-def check(bundle: Path, evidence: dict) -> tuple[bool, str]:
+-    """(still_current, reason). `reason` is empty only when `still_current` is True."""
+-    try:
+-        return _check(bundle, evidence)
+-    except (OSError, ValueError, KeyError, TypeError) as error:
+-        return False, f"the receipt could not be re-derived: {type(error).__name__}: {error}"
+-
+-
+-def _check(bundle: Path, evidence: dict) -> tuple[bool, str]:
+-    root = bundle.resolve(strict=True)
+-    receipt = owned(root, RECEIPT).read_bytes()
+-    matched = None
+-    for line, entry in receipt_entries(receipt):
+-        if sha(line) == evidence.get("receipt_sha256"):
+-            matched = entry
+-    if matched is None:
+-        return False, ("no line of RECEIPT.jsonl hashes to the recorded receipt_sha256; the "
+-                       "receipt was rewritten or the stored digest belongs to another run")
+-
+-    modules, source_pins = source_inputs(root)
+-    module_witnesses, claims, pins = witness(root, source_pins, None)
+-
+-    current = read_trust(root)
+-    recorded_trust = matched["trust_base"]
+-    if current["tier"] != recorded_trust["tier"]:
+-        return False, (f"declared trust tier changed: receipt {recorded_trust['tier']!r}, "
+-                       f"{ENV_FILE} now {current['tier']!r}")
+-    if current["tier"] == "mathlib":
+-        declared, recorded = current["mathlib"], recorded_trust["mathlib"]
+-        for field in ("commit", "manifest_sha256"):
+-            if declared[field] != recorded.get(field):
+-                return False, (f"Mathlib {field} changed: receipt {recorded.get(field)}, "
+-                               f"declared {declared[field]}")
+-        if declared.get("diff_sha256") is not None and declared["diff_sha256"] != recorded.get("diff_sha256"):
+-            return False, "Mathlib diff_sha256 changed since the receipt"
+-
+-    if matched["version"] != EVIDENCE_VERSION:
+-        return False, f"receipt version {matched['version']!r} is not {EVIDENCE_VERSION!r}"
+-    if matched["verdict"] != "PASS":
+-        return False, f"receipt verdict is {matched['verdict']!r}, not PASS"
+-    for key in ("version", "verdict", "receipt", "targets", "source_review"):
+-        if matched[key] != evidence.get(key):
+-            return False, f"the stored evidence and the receipt line disagree on {key!r}"
+-
+-    if matched["inputs"] != pins:
+-        names = sorted(set(matched["inputs"]) ^ set(pins)) or sorted(
+-            name for name in pins if matched["inputs"].get(name) != pins[name])
+-        return False, f"pinned input bytes changed since the receipt: {', '.join(names)}"
+-    if matched["source_review"] != claims:
+-        return False, "the witness claim rows changed since the receipt"
+-    if matched["targets"] != list(claims):
+-        return False, "the receipt's target list no longer equals the witness declarations"
+-    if matched["audit"]["verdict"] != "PASS":
+-        return False, f"receipt audit verdict is {matched['audit']['verdict']!r}, not PASS"
+-    if matched["audit"]["module_witnesses"] != module_witnesses:
+-        return False, "the module-to-declaration witness map changed since the receipt"
+-    if [row["module"] for row in matched["build"]] != modules:
+-        return False, ("the recorded build order differs from the ORDER in build_all.sh: "
+-                       f"receipt {[row['module'] for row in matched['build']]}, "
+-                       f"current {modules}")
+-    for row in matched["build"]:
+-        if not (row["artifacts"] and all(row[key] == 0 for key in ("EXIT", "error", "warning", "sorry"))):
+-            return False, (f"{row['module']}: recorded build row has EXIT={row.get('EXIT')} "
+-                           f"error={row.get('error')} warning={row.get('warning')} sorry={row.get('sorry')}")
+-
+-    log_names = {"build-order.json", "build.json", "witness.json", "ARLDeliveryWitness.lean"}
+-    log_names.update(log for log, _ in replay_batches(modules))
+-    log_names.update(f"{prefix}-{module}.json" for module in modules
+-                     for prefix in ("build", "audit", "inventory"))
+-    expected_logs = {f".lean-delivery/{matched['receipt']}/{name}" for name in log_names}
+-    if not matched["tools"]:
+-        return False, "the receipt records no instrument hashes"
+-    if set(matched["logs"]) != expected_logs:
+-        return False, (f"the recorded evidence-log set differs from the run's log set: "
+-                       f"missing {sorted(expected_logs - set(matched['logs']))}, "
+-                       f"unexpected {sorted(set(matched['logs']) - expected_logs)}")
+-    for name, pin in matched["logs"].items():
+-        if measure(owned(root, name)) != pin:
+-            return False, f"evidence log changed since the receipt: {name}"
+-    for group in ("tools", "libraries", "dependencies"):
+-        for name, pin in matched[group].items():
+-            if measure(Path(name)) != pin:
+-                return False, f"{group} artifact changed since the receipt: {name}"
+-
+-    for reason in (_stage_hashes(matched, root),
+-                   _declarations(matched, root),
+-                   _census(matched, root)):
+-        if reason:
+-            return False, reason
+-    return True, ""
+-
+-
+-def _tool(entry: dict, suffix: str) -> str | None:
+-    """The recorded tool path whose file name ends with `suffix`."""
+-    tools = entry.get("tools") or {}
+-    for name in tools:
+-        if Path(name).name == suffix:
+-            return name
+-    return None
+-
+-
+-def _stage_hashes(entry: dict, root: Path) -> str | None:
+-    """Every stage sample must equal the instrument on disk, not merely the tools record."""
+-    stages = (entry.get("engine") or {}).get("stage_hashes")
+-    if not isinstance(stages, dict) or not stages:
+-        return None
+-    driver, probe = _tool(entry, "lean_delivery.py"), _tool(entry, "LeanDeliveryProbe.lean")
+-    if not (driver and probe):
+-        return None
+-    pair = {"driver": measure(Path(driver))["sha256"], "probe": measure(Path(probe))["sha256"]}
+-    for stage, sample in sorted(stages.items()):
+-        if not isinstance(sample, dict) or sample != pair:
+-            driver_sha = (sample or {}).get("driver", "?") if isinstance(sample, dict) else "?"
+-            probe_sha = (sample or {}).get("probe", "?") if isinstance(sample, dict) else "?"
+-            return (f"stage {stage!r} records driver {str(driver_sha)[:12]} / probe "
+-                    f"{str(probe_sha)[:12]}, but the pinned instrument is driver "
+-                    f"{pair['driver'][:12]} / probe {pair['probe'][:12]}")
+-    return None
+-
+-
+-def _inventories(entry: dict) -> list[str]:
+-    return sorted(name for name in (entry.get("logs") or {})
+-                  if Path(name).name.startswith("inventory-"))
+-
+-
+-def _declarations(entry: dict, root: Path) -> str | None:
+-    """The headline census count must equal the pinned inventories it summarises."""
+-    audit = entry.get("audit") or {}
+-    if "declarations" not in audit:
+-        return None
+-    names = _inventories(entry)
+-    if not names:
+-        return None
+-    total, per_module = 0, {}
+-    for name in names:
+-        data = json.loads(owned(root, name).read_bytes())
+-        declarations = data.get("declarations")
+-        if not isinstance(declarations, list):
+-            return f"{Path(name).name} carries no declaration list"
+-        per_module[Path(name).stem.split("inventory-", 1)[1]] = len(declarations)
+-        total += len(declarations)
+-    if total != audit["declarations"]:
+-        return (f"the receipt claims {audit['declarations']} declarations but the pinned "
+-                f"inventories hold {total} (per module: {per_module})")
+-    return None
+-
+-
+-def _census(entry: dict, root: Path) -> str | None:
+-    """The census must have run at the budget the build used and the receipt declares."""
+-    census = entry.get("census") or {}
+-    declared = {key: census[key] for key in ("maxRecDepth", "maxHeartbeats") if key in census}
+-    if declared:
+-        for row in entry.get("build") or []:
+-            limits = row.get("limits") or {}
+-            for key, value in declared.items():
+-                if key in limits and limits[key] != value:
+-                    return (f"{row.get('module')} was built at {key}={limits[key]} but the "
+-                            f"receipt's census declares {key}={value}")
+-        for name in _inventories(entry):
+-            limits = json.loads(owned(root, name).read_bytes()).get("limits") or {}
+-            for key, value in declared.items():
+-                cell = limits.get(key)
+-                got = cell.get("value") if isinstance(cell, dict) else cell
+-                if got is not None and got != value:
+-                    return (f"{Path(name).name} was censused at {key}={got}, the receipt "
+-                            f"declares {key}={value}")
+-    batch = census.get("replayBatchSize")
+-    if batch is not None:
+-        for name in entry.get("logs") or {}:
+-            if not Path(name).name.startswith("kernel-replay-"):
+-                continue
+-            command = json.loads(owned(root, name).read_bytes()).get("command") or []
+-            if len(command) - 1 != batch:
+-                return (f"{Path(name).name} replayed {len(command) - 1} module(s) but the "
+-                        f"receipt declares replayBatchSize={batch}")
+-    return None
